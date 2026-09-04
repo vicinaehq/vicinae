@@ -17,7 +17,7 @@ public:
 
   void registerSnippet(snippet_gen::CreateSnippetRequest payload) override;
   void unregisterSnippet(std::string_view keyword) override;
-  void setKeymap(snippet_gen::LayoutInfo info) override;
+  void setLayoutOverride(std::optional<std::string> layout) override;
   void resetContext() override;
 
   void injectExpand(const std::string &text, unsigned charsToDelete, unsigned prePasteDelayUs, bool terminal,

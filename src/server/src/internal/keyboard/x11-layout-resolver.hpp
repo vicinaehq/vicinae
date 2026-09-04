@@ -1,6 +1,5 @@
 #pragma once
 #include "xkb-layout-resolver.hpp"
-#include <QObject>
 #include <QSocketNotifier>
 #include <cstdint>
 
@@ -8,7 +7,7 @@ struct xcb_connection_t;
 
 namespace Keyboard {
 
-class X11LayoutResolver : public QObject, public XkbLayoutResolver {
+class X11LayoutResolver : public XkbLayoutResolver {
 public:
   X11LayoutResolver();
   ~X11LayoutResolver() override;

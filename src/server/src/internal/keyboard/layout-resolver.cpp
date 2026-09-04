@@ -18,10 +18,17 @@ std::unique_ptr<LayoutResolver> createLayoutResolver() {
 #elifdef Q_OS_WIN
   return std::make_unique<WindowsLayoutResolver>();
 #elifdef Q_OS_LINUX
-  if (Environment::isX11()) { return std::make_unique<X11LayoutResolver>(); }
-  if (Environment::isWaylandSession()) { return std::make_unique<WaylandLayoutResolver>(); }
+  return createXkbLayoutResolver();
 #endif
   return nullptr;
 }
+
+#ifdef Q_OS_LINUX
+std::unique_ptr<XkbLayoutResolver> createXkbLayoutResolver() {
+  if (Environment::isX11()) { return std::make_unique<X11LayoutResolver>(); }
+  if (Environment::isWaylandSession()) { return std::make_unique<WaylandLayoutResolver>(); }
+  return nullptr;
+}
+#endif
 
 } // namespace Keyboard

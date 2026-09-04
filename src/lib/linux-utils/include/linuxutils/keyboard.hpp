@@ -56,6 +56,17 @@ public:
   void setKeyDelay(int us) { m_keyDelayUs = us; }
   void setKeymap(const xkb_rule_names *rules);
 
+  // shares a keymap the caller already compiled, taking a reference of its own
+  void useKeymap(xkb_keymap *keymap);
+
+  /**
+   * evdev keycode that produces `c` with no modifier held, or nullopt when `c` is unmapped
+   * or only reachable through one. Character shortcuts must be injected through this rather
+   * than the matching KEY_* constant, which is a physical position: injecting KEY_V sends
+   * ctrl+k on Dvorak and ctrl+c on Workman.
+   */
+  std::optional<int> unmodifiedKeyForChar(char c) const;
+
   int fd() const { return m_fd; }
   std::optional<std::string> error() const { return m_error; }
 
@@ -67,7 +78,9 @@ private:
 
   static constexpr size_t CHARMAP_SIZE = 128;
 
-  void buildCharMap(const xkb_rule_names *rules);
+  bool ensureContext();
+  void applyKeymap(xkb_keymap *keymap);
+  void buildCharMap();
   void sync();
   void keyup(int code);
   void keydown(int code);

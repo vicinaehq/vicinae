@@ -169,7 +169,7 @@ void MacosSnippetServer::unregisterSnippet(std::string_view keyword) {
   std::erase_if(m_snippets, [&](auto &&s) { return s.trigger == keyword; });
 }
 
-void MacosSnippetServer::setKeymap(snippet_gen::LayoutInfo) {
+void MacosSnippetServer::setLayoutOverride(std::optional<std::string>) {
   // TODO: the tap is automatically using the right keymap, this is mostly a Linux problem
   // Maybe we want to remove this from the abstract interface
 }

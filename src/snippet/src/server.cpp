@@ -17,9 +17,13 @@
 #include <algorithm>
 
 static constexpr size_t MAX_BUFFER_SIZE = 32;
-static constexpr uint32_t MAX_MESSAGE_SIZE = 64 * 1024;
+// sanity bound on the length prefix, not a real protocol limit: a setCompiledKeymap is
+// 60-75KB on its own (more with several layouts configured).
+static constexpr uint32_t MAX_MESSAGE_SIZE = 1024 * 1024;
 static constexpr const char *VIRTUAL_KB_NAME = "vicinae-snippet-virtual-keyboard";
 static constexpr std::string_view INPUT_EVENT_PREFIX = "/dev/input/event";
+// character of the paste shortcut, resolved to a keycode against the active layout
+static constexpr char PASTE_CHAR = 'v';
 
 static bool isWordSeparator(char c) {
   return std::isspace(static_cast<unsigned char>(c)) || std::ispunct(static_cast<unsigned char>(c));
@@ -116,7 +120,28 @@ std::vector<std::string> SnippetService::enumerateDevices(const char *property) 
 }
 
 std::expected<void, std::string> SnippetService::setKeymap(snippet_gen::LayoutInfo info) {
-  setLayout(info);
+  const auto toPtr = [](const std::optional<std::string> &str) {
+    return str.transform([](auto &&str) { return str.c_str(); }).value_or(nullptr);
+  };
+  const xkb_rule_names rules{.rules = toPtr(info.rules),
+                             .model = toPtr(info.model),
+                             .layout = info.layout.c_str(),
+                             .variant = toPtr(info.variant),
+                             .options = toPtr(info.options)};
+
+  if (adoptKeymap(xkb_keymap_new_from_names(m_xkb, &rules, XKB_KEYMAP_COMPILE_NO_FLAGS))) {
+    std::cerr << "changed keyboard layout to " << info.layout << '\n';
+  }
+
+  return {};
+}
+
+std::expected<void, std::string> SnippetService::setCompiledKeymap(std::string keymap) {
+  if (adoptKeymap(xkb_keymap_new_from_string(m_xkb, keymap.c_str(), XKB_KEYMAP_FORMAT_TEXT_V1,
+                                             XKB_KEYMAP_COMPILE_NO_FLAGS))) {
+    std::cerr << "changed keyboard layout to the session keymap\n";
+  }
+
   return {};
 }
 
@@ -140,12 +165,10 @@ std::expected<void, std::string> SnippetService::resetContext() {
 }
 
 std::expected<void, std::string> SnippetService::injectExpand(snippet_gen::InjectExpandRequest req) {
-  using Mod = linuxutils::UInputKeyboard::Modifier;
-
   m_keyboard.repeatKey(KEY_BACKSPACE, req.charsToDelete);
 
   if (req.prePasteDelayUs > 0) { usleep(req.prePasteDelayUs); }
-  m_keyboard.sendKey(KEY_V, static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
+  sendPaste(req.terminal, req.pasteKey);
 
   if (req.cursorLeftMoves > 0) {
     drainInputEvents();
@@ -178,9 +201,22 @@ std::expected<void, std::string> SnippetService::injectUndo(snippet_gen::InjectU
 }
 
 std::expected<void, std::string> SnippetService::injectPaste(snippet_gen::InjectPasteRequest req) {
-  using Mod = linuxutils::UInputKeyboard::Modifier;
-  m_keyboard.sendKey(KEY_V, static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
+  sendPaste(req.terminal, req.pasteKey);
   return {};
+}
+
+// Applications resolve ctrl+v from the keysym the pressed key produces under the active
+// layout, so we press whichever key types a 'v': KEY_V on qwerty and azerty, KEY_DOT on
+// Dvorak, KEY_C on turkish F... The client resolves it against the active layout group, which
+// only it can see; our own keymap is the fallback. Non latin layouts have no 'v' and keep
+// KEY_V, which is what they want since latin shortcuts are matched against the latin group.
+void SnippetService::sendPaste(bool terminal, std::optional<std::uint32_t> pasteKey) {
+  using Mod = linuxutils::UInputKeyboard::Modifier;
+  const int code = pasteKey.transform([](std::uint32_t key) { return static_cast<int>(key); })
+                       .or_else([&] { return m_keyboard.unmodifiedKeyForChar(PASTE_CHAR); })
+                       .value_or(KEY_V);
+
+  m_keyboard.sendKey(code, static_cast<int>(terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
 }
 
 std::expected<void, std::string> SnippetService::setKeyDelay(int delayUs) {
@@ -256,24 +292,27 @@ void SnippetService::removeDevice(std::vector<InputDevice>::iterator it) {
   m_devices.erase(it);
 }
 
-void SnippetService::setLayout(const LayoutInfo &info) {
-  const auto toPtr = [](const std::optional<std::string> &str) {
-    return str.transform([](auto &&str) { return str.c_str(); }).value_or(nullptr);
-  };
-  const xkb_rule_names rules{.rules = toPtr(info.rules),
-                             .model = toPtr(info.model),
-                             .layout = info.layout.c_str(),
-                             .variant = toPtr(info.variant),
-                             .options = toPtr(info.options)};
-  auto keymap = xkb_keymap_new_from_names(m_xkb, &rules, XKB_KEYMAP_COMPILE_NO_FLAGS);
-  auto state = xkb_state_new(keymap);
+bool SnippetService::adoptKeymap(xkb_keymap *keymap) {
+  if (!keymap) {
+    std::cerr << "failed to compile keymap, keeping the current layout\n";
+    return false;
+  }
+
+  auto *state = xkb_state_new(keymap);
+
+  if (!state) {
+    xkb_keymap_unref(keymap);
+    std::cerr << "failed to create xkb state, keeping the current layout\n";
+    return false;
+  }
 
   xkb_state_unref(m_kbState);
   xkb_keymap_unref(m_keymap);
   m_keymap = keymap;
   m_kbState = state;
-  m_keyboard.setKeymap(&rules);
-  std::cerr << "changed keyboard layout to " << rules.layout << '\n';
+  m_keyboard.useKeymap(keymap);
+
+  return true;
 }
 
 void SnippetService::listen(snippet_gen::Server &rpcServer) {

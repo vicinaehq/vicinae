@@ -98,9 +98,10 @@ public:
     m_keyDelayUs = us;
     m_server.setKeyDelay(us);
   }
+  // an empty preference means the layout is detected from the session
   void setLayout(const std::string &layout) {
-    m_layout = layout;
-    if (!layout.empty()) { m_server.setKeymap({.layout = layout}); }
+    m_layout = layout.empty() ? std::nullopt : std::optional{layout};
+    m_server.setLayoutOverride(m_layout);
   }
 
   SnippetDatabase *database() { return &m_db; }
@@ -146,7 +147,7 @@ private:
       }
     }
 
-    if (!m_layout.empty()) { m_server.setKeymap({.layout = m_layout}); }
+    m_server.setLayoutOverride(m_layout);
     if (m_keyDelayUs != DEFAULT_KEY_DELAY_US) { m_server.setKeyDelay(m_keyDelayUs); }
   }
 
@@ -225,6 +226,6 @@ private:
   bool m_undoEnabled = true;
   int m_prePasteDelay = DEFAULT_PRE_PASTE_DELAY_MS;
   int m_keyDelayUs = DEFAULT_KEY_DELAY_US;
-  std::string m_layout;
+  std::optional<std::string> m_layout;
   std::optional<UndoRecord> m_undoRecord;
 };

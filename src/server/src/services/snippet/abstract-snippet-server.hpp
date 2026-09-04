@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+#include <string>
 #include <QObject>
 #include "generated/snippet-client.hpp"
 
@@ -16,7 +18,8 @@ public:
 
   virtual void registerSnippet(snippet_gen::CreateSnippetRequest payload) = 0;
   virtual void unregisterSnippet(std::string_view keyword) = 0;
-  virtual void setKeymap(snippet_gen::LayoutInfo info) = 0;
+  // XKB layout name for backends that cannot see the session's own, nullopt to detect it again
+  virtual void setLayoutOverride(std::optional<std::string> layout) = 0;
   virtual void resetContext() = 0;
 
   virtual void injectExpand(const std::string &text, unsigned charsToDelete, unsigned prePasteDelayUs,

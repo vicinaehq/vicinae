@@ -237,7 +237,7 @@ void WindowsSnippetServer::unregisterSnippet(std::string_view keyword) {
   std::erase_if(m_snippets, [&](auto &&s) { return s.trigger == keyword; });
 }
 
-void WindowsSnippetServer::setKeymap(snippet_gen::LayoutInfo) {
+void WindowsSnippetServer::setLayoutOverride(std::optional<std::string>) {
   // the hook resolves the foreground window's layout per keystroke, so nothing to configure
 }
 
