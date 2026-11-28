@@ -44,9 +44,6 @@ Window {
     }
     readonly property int sidebarWidth: 240
     readonly property real sidebarTopPadding: Style.sidebarTopInset
-    readonly property real paneInset: Style.paneInset
-    readonly property real paneLeftInset: Style.paneLeftInset
-    readonly property real paneRadius: Style.paneRadius
 
     width: 980
     height: 680
@@ -84,51 +81,19 @@ Window {
             color: Theme.background
         }
 
-        Item {
+        Rectangle {
             visible: root.nativeChrome
-            anchors.fill: parent
+            width: root.sidebarWidth
+            height: parent.height
+            color: Config.withAlpha(Theme.background, 0.8)
+        }
 
-            readonly property real paneWidth: root.paneInset + root.sidebarWidth - root.paneLeftInset
-
-            Rectangle {
-                width: root.paneLeftInset
-                height: parent.height
-                color: Theme.background
-            }
-
-            Rectangle {
-                x: root.paneLeftInset
-                width: parent.paneWidth
-                height: root.paneInset
-                color: Theme.background
-            }
-
-            Rectangle {
-                x: root.paneLeftInset
-                y: parent.height - root.paneInset
-                width: parent.paneWidth
-                height: root.paneInset
-                color: Theme.background
-            }
-
-            Rectangle {
-                x: root.paneInset + root.sidebarWidth
-                width: parent.width - root.paneInset - root.sidebarWidth
-                height: parent.height
-                color: Theme.background
-            }
-
-            SourceBlendRect {
-                x: root.paneLeftInset
-                y: root.paneInset
-                width: parent.paneWidth
-                height: parent.height - 2 * root.paneInset
-                radius: root.paneRadius
-                backgroundColor: Theme.background
-                color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.8)
-                borderWidth: 1
-                borderColor: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.06)
-            }
+        Rectangle {
+            visible: root.nativeChrome
+            x: root.sidebarWidth
+            width: parent.width - x
+            height: parent.height
+            color: Theme.background
         }
 
         RowLayout {
@@ -137,21 +102,18 @@ Window {
 
             Item {
                 Layout.fillHeight: true
-                Layout.preferredWidth: root.paneInset + root.sidebarWidth
+                Layout.preferredWidth: root.sidebarWidth
 
                 SettingsSidebar {
                     id: sidebar
                     anchors.fill: parent
-                    anchors.leftMargin: root.paneLeftInset
-                    anchors.topMargin: root.paneInset
-                    anchors.bottomMargin: root.paneInset
                     nativeSurface: root.nativeChrome
                     topInset: root.sidebarTopPadding
                 }
             }
 
             ViciDivider {
-                visible: !root.nativeChrome
+                color: root.nativeChrome ? Config.withAlpha(Theme.foreground, 0.08) : Theme.divider
                 vertical: true
                 Layout.fillHeight: true
             }
@@ -340,8 +302,8 @@ Window {
 
         Item {
             visible: root.nativeChrome
-            width: root.paneInset + root.sidebarWidth
-            height: root.paneInset + root.sidebarTopPadding
+            width: root.sidebarWidth
+            height: root.sidebarTopPadding
 
             DragHandler {
                 target: null

@@ -20,9 +20,6 @@ private:
   // Space pages reserve for the overlaid window header.
   Q_PROPERTY(qreal contentTopInset READ contentTopInset CONSTANT)
   Q_PROPERTY(qreal switchKnobWidth READ switchKnobWidth CONSTANT)
-  Q_PROPERTY(qreal paneInset READ paneInset CONSTANT)
-  Q_PROPERTY(qreal paneLeftInset READ paneLeftInset CONSTANT)
-  Q_PROPERTY(qreal paneRadius READ paneRadius CONSTANT)
   Q_PROPERTY(qreal sidebarTopInset READ sidebarTopInset CONSTANT)
   Q_PROPERTY(qreal sidebarContentInset READ sidebarContentInset CONSTANT)
 
@@ -48,30 +45,10 @@ public:
 #endif
   }
 
-  // Floating sidebar pane (settings window native chrome). Zero insets mean
-  // the sidebar is a flush panel.
-  qreal paneInset() const {
-#ifdef Q_OS_MACOS
-    return 6;
-#else
-    return 0;
-#endif
-  }
-
-  qreal paneLeftInset() const {
-#ifdef Q_OS_MACOS
-    return 6;
-#else
-    return 0;
-#endif
-  }
-
-  qreal paneRadius() const { return 16; }
-
   // Clearance under the native titlebar buttons overlaying the sidebar top.
   qreal sidebarTopInset() const {
 #ifdef Q_OS_MACOS
-    return 34;
+    return 40;
 #else
     return 0;
 #endif
