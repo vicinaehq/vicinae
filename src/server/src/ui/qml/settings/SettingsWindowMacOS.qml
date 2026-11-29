@@ -5,6 +5,9 @@ import Vicinae
 SettingsWindow {
     id: root
     nativeChrome: true
+    sidebarSelectionFill: MaterialColorsMacOS.selection(true)
+    sidebarSelectionText: Theme.foreground
+    sidebarHoverFill: MaterialColorsMacOS.hover
     headerAccessory: MacOSSettingsNavigation {
         canGoBack: Settings.canGoBack
         canGoForward: Settings.canGoForward
