@@ -1,5 +1,6 @@
 #include "extension/views/extension-grid-model.hpp"
 
+#include <cstdlib>
 #include <utility>
 #include "common/types.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
@@ -109,6 +110,11 @@ std::unique_ptr<QMimeData> ExtensionGridSection::dragMimeData(int i) const {
   return item && item->dragContent ? Clipboard::mimeDataForContent(*item->dragContent) : nullptr;
 }
 
+bool ExtensionGridSection::actionPanelPending(int i) const {
+  const auto *item = itemAt(i);
+  return item && item->deferredActions && !item->deferredActions->mounted;
+}
+
 std::unique_ptr<ActionPanelState> ExtensionGridSection::actionPanel(int i) const {
   if (auto *it = itemAt(i); it && it->actionPannel) {
     return ExtensionActionPanelBuilder::build(*it->actionPannel, m_notify,
@@ -123,8 +129,48 @@ std::unique_ptr<ActionPanelState> ExtensionGridSection::actionPanel(int i) const
 
 // --- ExtensionGridModel ---
 
+// rows of items on each side of the selection whose actions are loaded ahead of it, and rows that keep theirs
+static constexpr int DEFERRED_LOAD_ROWS = 2;
+static constexpr int DEFERRED_KEEP_ROWS = 6;
+
 ExtensionGridModel::ExtensionGridModel(NotifyFn notify, QObject *parent)
-    : SectionGridModel(parent), m_notify(std::move(notify)) {}
+    : SectionGridModel(parent), m_notify(std::move(notify)) {
+  connect(&m_deferredActions, &DeferredActionsLoader::timedOut, this, [this] { scope().clearActions(); });
+  connect(this, &SectionGridModel::actionPanelRefreshed, this, &ExtensionGridModel::syncDeferredActions);
+}
+
+const GridItemViewModel *ExtensionGridModel::itemAtGlobal(int idx) const {
+  if (idx < 0 || idx >= totalItemCount()) return nullptr;
+
+  int section = 0;
+  int item = 0;
+  int sourceIdx = 0;
+  int itemIdx = 0;
+  fromGlobal(idx, section, item);
+  if (!resolveSelection(section, item, sourceIdx, itemIdx)) return nullptr;
+
+  return m_ownedSections.at(sourceIdx)->itemAt(itemIdx);
+}
+
+void ExtensionGridModel::syncDeferredActions() {
+  const int selected = toGlobal(selectedSection(), selectedItem());
+  const int loadRadius = DEFERRED_LOAD_ROWS * columns();
+  const int keepRadius = DEFERRED_KEEP_ROWS * columns();
+  const DeferredActions *current = nullptr;
+  std::vector<const DeferredActions *> near;
+  std::vector<const DeferredActions *> far;
+
+  for (int idx = selected - keepRadius; idx <= selected + keepRadius; ++idx) {
+    const auto *item = itemAtGlobal(idx);
+    if (!item || !item->deferredActions) continue;
+
+    const auto *panel = &*item->deferredActions;
+    if (idx == selected) current = panel;
+    (std::abs(idx - selected) <= loadRadius ? near : far).emplace_back(panel);
+  }
+
+  m_deferredActions.sync(current, near, far);
+}
 
 void ExtensionGridModel::setExtensionData(const GridModel &model, bool resetSelection) {
   m_model = model;
@@ -249,6 +295,8 @@ ImageUrl ExtensionGridModel::emptyIcon() const {
 }
 
 void ExtensionGridModel::onSelectionCleared() {
+  m_deferredActions.selectionCleared();
+
   std::unique_ptr<ActionPanelState> panel;
 
   if (m_model.emptyView && m_model.emptyView->actions) {

@@ -118,6 +118,10 @@ public:
   Void::Future pushView() override {
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
+    connect(host, &ExtensionViewHost::deferredRequested, this,
+            [this](const std::vector<std::string> &mount, const std::vector<std::string> &release) {
+              emitdeferredRequested(mount, release);
+            });
 
     m_navigation->pushView(host);
     m_navigation->setNavigationTitle(m_command->name());

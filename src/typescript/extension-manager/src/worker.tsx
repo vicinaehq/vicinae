@@ -80,6 +80,23 @@ client.EventCore.handlerActivated((id, data) => {
 	callbackManager.activateHandler(id, data);
 });
 
+client.UI.deferredRequested((mount, release) => {
+	const renderer = globalState.renderer;
+	if (!renderer) return;
+
+	// the launcher may ask about a node the extension removed in the meantime
+	const setMounted = (ids: string[], mounted: boolean) => {
+		for (const id of ids) {
+			if (callbackManager.has(id))
+				callbackManager.activateHandler(id, [mounted]);
+		}
+	};
+
+	setMounted(mount, true);
+	setMounted(release, false);
+	renderer.flushSoon();
+});
+
 const mapLaunchType = (t: extensionServer.LaunchType) => {
 	switch (t) {
 		case "User":

@@ -18,6 +18,7 @@ struct ListItemViewModel {
   std::optional<ImageLikeModel> icon;
   std::optional<DetailModel> detail;
   std::optional<ActionPannelModel> actionPannel;
+  std::optional<DeferredActions> deferredActions;
   std::vector<AccessoryModel> accessories;
   std::vector<std::string> keywords;
   std::optional<Clipboard::Content> dragContent;

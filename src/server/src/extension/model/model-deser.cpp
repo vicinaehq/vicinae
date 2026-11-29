@@ -289,11 +289,24 @@ struct EmptyViewModelWire {
   std::vector<SingleAPChild> children;
 };
 
-using ListItemChild = std::variant<ActionPannelModelWire, DetailModelWire>;
+struct DeferredWire {
+  bool mounted = false;
+  std::string onMount;
+  std::vector<SingleAPChild> children;
+};
+
+using ItemActionsChild = std::variant<ActionPannelModelWire, DeferredWire>;
+
+template <> struct glz::meta<ItemActionsChild> {
+  static constexpr std::string_view tag = TAG;
+  static constexpr auto ids = std::array{"action-panel", "deferred"};
+};
+
+using ListItemChild = std::variant<ActionPannelModelWire, DetailModelWire, DeferredWire>;
 
 template <> struct glz::meta<ListItemChild> {
   static constexpr std::string_view tag = TAG;
-  static constexpr auto ids = std::array{"action-panel", "list-item-detail"};
+  static constexpr auto ids = std::array{"action-panel", "list-item-detail", "deferred"};
 };
 
 struct ClipboardContentWire {
@@ -365,7 +378,7 @@ struct GridItemViewModelWire {
   std::optional<std::string> tooltip;
   std::vector<std::string> keywords;
   std::optional<ClipboardContentWire> dragContent;
-  std::vector<SingleAPChild> children;
+  std::vector<ItemActionsChild> children;
 };
 
 struct GridSectionModelWire {
@@ -795,6 +808,14 @@ static std::optional<Clipboard::Content> toClipboardContent(std::optional<Clipbo
   return std::nullopt;
 }
 
+static void takeDeferredActions(DeferredWire &w, std::optional<DeferredActions> &deferred,
+                                std::optional<ActionPannelModel> &panel) {
+  deferred = DeferredActions{.handler = std::move(w.onMount), .mounted = w.mounted};
+  for (auto &child : w.children) {
+    panel = toActionPannelModel(std::move(std::get<ActionPannelModelWire>(child)));
+  }
+}
+
 static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
   ListItemViewModel m;
   m.changed = true;
@@ -811,7 +832,8 @@ static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
   for (auto &child : w.children) {
     match(
         child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },
-        [&](DetailModelWire &c) { m.detail = toDetailModel(std::move(c)); });
+        [&](DetailModelWire &c) { m.detail = toDetailModel(std::move(c)); },
+        [&](DeferredWire &c) { takeDeferredActions(c, m.deferredActions, m.actionPannel); });
   }
   return m;
 }
@@ -876,8 +898,9 @@ static GridItemViewModel toGridItemViewModel(GridItemViewModelWire w) {
   m.keywords = std::move(w.keywords);
   m.dragContent = toClipboardContent(std::move(w.dragContent));
   for (auto &child : w.children) {
-    if (auto *ap = std::get_if<ActionPannelModelWire>(&child))
-      m.actionPannel = toActionPannelModel(std::move(*ap));
+    match(
+        child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },
+        [&](DeferredWire &c) { takeDeferredActions(c, m.deferredActions, m.actionPannel); });
   }
   return m;
 }
