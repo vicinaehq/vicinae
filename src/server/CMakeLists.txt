@@ -1681,7 +1681,13 @@ if(APPLE)
 	list(APPEND VICINAE_QML_SOURCES
 		src/ui/quick/macos-chrome-attached.hpp
 		src/ui/quick/macos-chrome-attached.mm
+		src/ui/quick/macos-notes-toolbar.hpp
+		src/ui/quick/macos-notes-toolbar.mm
+		src/ui/quick/macos-settings-navigation.hpp
+		src/ui/quick/macos-settings-navigation.mm
 	)
+	set_source_files_properties(src/ui/quick/macos-notes-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	set_source_files_properties(src/ui/quick/macos-settings-navigation.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
 if(WIN32)

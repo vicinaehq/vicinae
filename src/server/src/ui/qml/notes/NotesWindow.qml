@@ -18,9 +18,10 @@ Window {
     property real headerHeight: 48
     property real toolbarCenterY: headerHeight / 2
     property real toolbarLeftInset: 12
-    readonly property real toolbarButtonSize: 30
+    property real toolbarButtonSize: 30
+    property Component toolbarComponent: null
     readonly property real scrollFade: 12
-    readonly property list<Item> titlebarControls: [titleInput, searchButton, newButton, editButton, splitButton, previewButton, moreButton]
+    readonly property list<Item> titlebarControls: [titleInput, toolbarSlot]
     readonly property bool splitView: NotesWindowHost.viewMode === NotesWindowHost.Split
     readonly property bool previewOnly: NotesWindowHost.viewMode === NotesWindowHost.Preview
     width: 800
@@ -36,9 +37,14 @@ Window {
     onClosing: event => event.accepted = NotesWindowHost.requestClose()
 
     Rectangle {
+        anchors.fill: parent
+        visible: root.nativeChrome
+        color: root.translucentBackground ? Config.withAlpha(Theme.background, root.bodyOpacity) : Theme.background
+    }
+    Rectangle {
         width: parent.width - root.titlebarRightInset
         height: root.headerHeight
-        color: root.translucentBackground ? Config.withAlpha(Theme.background, root.headerOpacity) : Theme.background
+        color: root.nativeChrome ? "transparent" : root.translucentBackground ? Config.withAlpha(Theme.background, root.headerOpacity) : Theme.background
         DragHandler {
             target: null
             onActiveChanged: if (active)
@@ -85,7 +91,7 @@ Window {
             Accessible.name: qsTr("Note title")
             onTextEdited: NotesWindowHost.title = text
             onAccepted: editor.focusEditor()
-            KeyNavigation.tab: editor
+            KeyNavigation.tab: (nativeToolbar.item as Item) ?? editor
             ToolTip.visible: titleInput.hovered && !titleInput.activeFocus && titleInput.contentWidth > titleInput.width - titleInput.leftPadding - titleInput.rightPadding
             ToolTip.delay: 600
             ToolTip.text: text
@@ -97,137 +103,158 @@ Window {
             font.pointSize: Theme.smallerFontSize
             elide: Text.ElideRight
         }
-        ViciButton {
-            id: searchButton
-            implicitHeight: root.toolbarButtonSize
-            iconSource: Img.icon(BuiltinIcon.MagnifyingGlass)
-            accessibleName: qsTr("Find in Note")
-            activeFocusOnTab: true
-            onClicked: root.openFind()
-            ToolTip.visible: hovered
-            ToolTip.delay: 600
-            ToolTip.text: accessibleName
-        }
-        ViciButton {
-            id: newButton
-            implicitHeight: root.toolbarButtonSize
-            iconSource: Img.icon(BuiltinIcon.Plus)
-            accessibleName: qsTr("Create Note")
-            activeFocusOnTab: true
-            onClicked: NotesWindowHost.newNote()
-            ToolTip.visible: hovered
-            ToolTip.delay: 600
-            ToolTip.text: qsTr("Create Note")
-        }
-        Rectangle {
-            implicitWidth: 1
-            implicitHeight: 16
-            color: Theme.divider
-        }
-        Rectangle {
-            implicitWidth: 122
-            implicitHeight: root.toolbarButtonSize
-            radius: 7
-            color: Config.withAlpha(Theme.foreground, 0.025)
-            border.color: Theme.divider
-            enabled: !NotesWindowHost.loading
-            Row {
-                anchors.centerIn: parent
-                spacing: 2
+        Item {
+            id: toolbarSlot
+            Layout.preferredWidth: (nativeToolbar.item as Item)?.implicitWidth ?? defaultToolbar.implicitWidth
+            Layout.preferredHeight: root.toolbarButtonSize
+            enabled: !noteActionDialog.visible
+
+            Loader {
+                id: nativeToolbar
+                anchors.fill: parent
+                active: root.toolbarComponent !== null
+                sourceComponent: root.toolbarComponent
+            }
+
+            RowLayout {
+                id: defaultToolbar
+                anchors.fill: parent
+                spacing: 6
+                visible: root.toolbarComponent === null
                 ViciButton {
-                    id: editButton
-                    width: 38
-                    height: root.toolbarButtonSize - 4
-                    radius: 5
-                    iconSource: Img.icon(BuiltinIcon.Pencil).withFillColor(NotesWindowHost.viewMode === NotesWindowHost.Edit ? Theme.foreground : Theme.textMuted)
-                    accessibleName: qsTr("Edit note")
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.checkable: true
-                    Accessible.checked: NotesWindowHost.viewMode === NotesWindowHost.Edit
-                    Accessible.onToggleAction: editButton.clicked()
+                    id: searchButton
+                    implicitHeight: root.toolbarButtonSize
+                    iconSource: Img.icon(BuiltinIcon.MagnifyingGlass)
+                    accessibleName: qsTr("Find in Note")
                     activeFocusOnTab: true
-                    variant: NotesWindowHost.viewMode === NotesWindowHost.Edit ? "secondary" : "ghost"
+                    onClicked: root.openFind()
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
                     ToolTip.text: accessibleName
-                    onClicked: NotesWindowHost.viewMode = NotesWindowHost.Edit
                 }
                 ViciButton {
-                    id: splitButton
-                    width: 38
-                    height: root.toolbarButtonSize - 4
-                    radius: 5
-                    iconSource: Img.icon(BuiltinIcon.AppWindowSidebarRight).withFillColor(root.splitView ? Theme.foreground : Theme.textMuted)
-                    accessibleName: qsTr("Side by side")
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.checkable: true
-                    Accessible.checked: root.splitView
-                    Accessible.onToggleAction: splitButton.clicked()
+                    id: newButton
+                    implicitHeight: root.toolbarButtonSize
+                    iconSource: Img.icon(BuiltinIcon.Plus)
+                    accessibleName: qsTr("Create Note")
                     activeFocusOnTab: true
-                    variant: root.splitView ? "secondary" : "ghost"
+                    onClicked: NotesWindowHost.newNote()
                     ToolTip.visible: hovered
                     ToolTip.delay: 600
-                    ToolTip.text: accessibleName
-                    onClicked: NotesWindowHost.viewMode = NotesWindowHost.Split
+                    ToolTip.text: qsTr("Create Note")
+                }
+                Rectangle {
+                    implicitWidth: 1
+                    implicitHeight: 16
+                    color: Theme.divider
+                }
+                Rectangle {
+                    implicitWidth: 122
+                    implicitHeight: root.toolbarButtonSize
+                    radius: 7
+                    color: Config.withAlpha(Theme.foreground, 0.025)
+                    border.color: Theme.divider
+                    enabled: !NotesWindowHost.loading
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 2
+                        ViciButton {
+                            id: editButton
+                            width: 38
+                            height: root.toolbarButtonSize - 4
+                            radius: 5
+                            iconSource: Img.icon(BuiltinIcon.Pencil).withFillColor(NotesWindowHost.viewMode === NotesWindowHost.Edit ? Theme.foreground : Theme.textMuted)
+                            accessibleName: qsTr("Edit note")
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checkable: true
+                            Accessible.checked: NotesWindowHost.viewMode === NotesWindowHost.Edit
+                            Accessible.onToggleAction: editButton.clicked()
+                            activeFocusOnTab: true
+                            variant: NotesWindowHost.viewMode === NotesWindowHost.Edit ? "secondary" : "ghost"
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: accessibleName
+                            onClicked: NotesWindowHost.viewMode = NotesWindowHost.Edit
+                        }
+                        ViciButton {
+                            id: splitButton
+                            width: 38
+                            height: root.toolbarButtonSize - 4
+                            radius: 5
+                            iconSource: Img.icon(BuiltinIcon.AppWindowSidebarRight).withFillColor(root.splitView ? Theme.foreground : Theme.textMuted)
+                            accessibleName: qsTr("Side by side")
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checkable: true
+                            Accessible.checked: root.splitView
+                            Accessible.onToggleAction: splitButton.clicked()
+                            activeFocusOnTab: true
+                            variant: root.splitView ? "secondary" : "ghost"
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: accessibleName
+                            onClicked: NotesWindowHost.viewMode = NotesWindowHost.Split
+                        }
+                        ViciButton {
+                            id: previewButton
+                            width: 38
+                            height: root.toolbarButtonSize - 4
+                            radius: 5
+                            iconSource: Img.icon(BuiltinIcon.Eye).withFillColor(root.previewOnly ? Theme.foreground : Theme.textMuted)
+                            accessibleName: qsTr("Preview note")
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.checkable: true
+                            Accessible.checked: root.previewOnly
+                            Accessible.onToggleAction: previewButton.clicked()
+                            activeFocusOnTab: true
+                            variant: root.previewOnly ? "secondary" : "ghost"
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 600
+                            ToolTip.text: accessibleName
+                            onClicked: NotesWindowHost.viewMode = NotesWindowHost.Preview
+                        }
+                    }
                 }
                 ViciButton {
-                    id: previewButton
-                    width: 38
-                    height: root.toolbarButtonSize - 4
-                    radius: 5
-                    iconSource: Img.icon(BuiltinIcon.Eye).withFillColor(root.previewOnly ? Theme.foreground : Theme.textMuted)
-                    accessibleName: qsTr("Preview note")
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.checkable: true
-                    Accessible.checked: root.previewOnly
-                    Accessible.onToggleAction: previewButton.clicked()
+                    id: moreButton
+                    implicitHeight: root.toolbarButtonSize
+                    enabled: !NotesWindowHost.loading
+                    iconSource: Img.icon(BuiltinIcon.Ellipsis)
+                    accessibleName: qsTr("Note Actions")
                     activeFocusOnTab: true
-                    variant: root.previewOnly ? "secondary" : "ghost"
-                    ToolTip.visible: hovered
-                    ToolTip.delay: 600
-                    ToolTip.text: accessibleName
-                    onClicked: NotesWindowHost.viewMode = NotesWindowHost.Preview
+                    onClicked: root.openActions()
                 }
             }
         }
-        ViciButton {
-            id: moreButton
-            implicitHeight: root.toolbarButtonSize
-            enabled: !NotesWindowHost.loading
-            iconSource: Img.icon(BuiltinIcon.Ellipsis)
-            accessibleName: qsTr("Note Actions")
-            activeFocusOnTab: true
-            onClicked: actions.popup()
-            ViciMenu {
-                id: actions
-                ViciMenuItem {
-                    text: qsTr("Search Notes…")
-                    onTriggered: NotesWindowHost.search(moreButton)
-                }
-                ViciMenuItem {
-                    text: qsTr("Keep on Top")
-                    visible: root.supportsKeepOnTop
-                    checkable: true
-                    checked: root.keepOnTop
-                    onToggled: root.keepOnTop = checked
-                }
-                ViciMenuItem {
-                    text: qsTr("Save")
-                    enabled: !NotesWindowHost.readOnly
-                    onTriggered: NotesWindowHost.save()
-                }
-                ViciMenuItem {
-                    text: qsTr("Save a Copy")
-                    onTriggered: NotesWindowHost.saveCopy()
-                }
-                ViciMenuItem {
-                    text: qsTr("Delete Note…")
-                    enabled: !NotesWindowHost.readOnly
-                    onTriggered: {
-                        noteActionDialog.reloadFile = false;
-                        noteActionDialog.open();
-                    }
-                }
+    }
+
+    ViciMenu {
+        id: actions
+        ViciMenuItem {
+            text: qsTr("Search Notes…")
+            onTriggered: NotesWindowHost.search(toolbarSlot)
+        }
+        ViciMenuItem {
+            text: qsTr("Keep on Top")
+            visible: root.supportsKeepOnTop
+            checkable: true
+            checked: root.keepOnTop
+            onToggled: root.keepOnTop = checked
+        }
+        ViciMenuItem {
+            text: qsTr("Save")
+            enabled: !NotesWindowHost.readOnly
+            onTriggered: NotesWindowHost.save()
+        }
+        ViciMenuItem {
+            text: qsTr("Save a Copy")
+            onTriggered: NotesWindowHost.saveCopy()
+        }
+        ViciMenuItem {
+            text: qsTr("Delete Note…")
+            enabled: !NotesWindowHost.readOnly
+            onTriggered: {
+                noteActionDialog.reloadFile = false;
+                noteActionDialog.open();
             }
         }
     }
@@ -235,12 +262,13 @@ Window {
     Rectangle {
         anchors.fill: parent
         anchors.topMargin: root.headerHeight
-        color: root.translucentBackground ? Config.withAlpha(Theme.background, root.bodyOpacity) : Theme.background
+        color: root.nativeChrome ? "transparent" : root.translucentBackground ? Config.withAlpha(Theme.background, root.bodyOpacity) : Theme.background
 
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
             Rectangle {
+                visible: !root.nativeChrome
                 Layout.fillWidth: true
                 implicitHeight: 1
                 color: Theme.divider
@@ -485,6 +513,9 @@ Window {
             }
         }
     }
+    function openActions() {
+        actions.popup(toolbarSlot, Math.max(0, toolbarSlot.width - actions.width), toolbarSlot.height);
+    }
     function closeFind() {
         findBar.visible = false;
         editor.focusEditor();
@@ -530,7 +561,7 @@ Window {
     }
     Shortcut {
         sequence: "Ctrl+Shift+F"
-        onActivated: NotesWindowHost.search(moreButton)
+        onActivated: NotesWindowHost.search(toolbarSlot)
     }
     Shortcut {
         sequence: "Ctrl+Shift+P"
