@@ -10,8 +10,9 @@
 #include "ui/image/url.hpp"
 #include "ui/views/view-utils.hpp"
 
-template <> struct fuzzy::FuzzySearchable<GridItemViewModel> {
-  static fuzzy::Match score(const GridItemViewModel &item, const fuzzy::Query &query) {
+template <> struct fuzzy::FuzzySearchable<GridItemPtr> {
+  static fuzzy::Match score(const GridItemPtr &ptr, const fuzzy::Query &query) {
+    const auto &item = *ptr;
     std::vector<fuzzy::WeightedField> fields;
     fields.reserve(2 + item.keywords.size());
     fields.push_back({item.title, 1.0});
@@ -25,7 +26,7 @@ template <> struct fuzzy::FuzzySearchable<GridItemViewModel> {
 
 // --- ExtensionGridSection ---
 
-ExtensionGridSection::ExtensionGridSection(std::string name, std::vector<GridItemViewModel> items,
+ExtensionGridSection::ExtensionGridSection(std::string name, std::vector<GridItemPtr> items,
                                            std::optional<int> columns, std::optional<double> aspectRatio,
                                            std::optional<GridInset> inset, bool filtering, NotifyFn notify,
                                            const std::optional<ActionPannelModel> *globalActions)
@@ -45,7 +46,7 @@ int ExtensionGridSection::count() const {
 void ExtensionGridSection::setFilter(std::string_view query) {
   m_query = std::string(query);
   if (!m_filtering) return;
-  fuzzy::fuzzyFilter<GridItemViewModel>(std::span<const GridItemViewModel>(m_items), m_query, m_filtered);
+  fuzzy::fuzzyFilter<GridItemPtr>(std::span<const GridItemPtr>(m_items), m_query, m_filtered);
 }
 
 void ExtensionGridSection::onSelected(int i) {
@@ -55,10 +56,10 @@ void ExtensionGridSection::onSelected(int i) {
 const GridItemViewModel *ExtensionGridSection::itemAt(int i) const {
   if (m_filtering && !m_query.empty()) {
     if (i < 0 || std::cmp_greater_equal(i, m_filtered.size())) return nullptr;
-    return &m_items[m_filtered[i].data];
+    return m_items[m_filtered[i].data].get();
   }
   if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return nullptr;
-  return &m_items[i];
+  return m_items[i].get();
 }
 
 std::optional<ImageURL> ExtensionGridSection::itemIcon(int i) const {
@@ -201,7 +202,7 @@ void ExtensionGridModel::rebuildFromSections(bool resetSelection) {
   m_ownedSections.clear();
 
   std::string freeItems;
-  std::vector<GridItemViewModel> freeBuf;
+  std::vector<GridItemPtr> freeBuf;
 
   auto flushFree = [&]() {
     if (freeBuf.empty()) return;
@@ -220,7 +221,7 @@ void ExtensionGridModel::rebuildFromSections(bool resetSelection) {
   };
 
   for (const auto &child : m_model.items) {
-    if (auto item = std::get_if<GridItemViewModel>(&child)) {
+    if (auto item = std::get_if<GridItemPtr>(&child)) {
       freeBuf.push_back(*item);
     } else if (auto sec = std::get_if<GridSectionModel>(&child)) {
       flushFree();

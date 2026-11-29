@@ -16,7 +16,7 @@ class ExtensionGridSection : public GridSource {
 public:
   using NotifyFn = ExtensionActionPanelBuilder::NotifyFn;
 
-  ExtensionGridSection(std::string name, std::vector<GridItemViewModel> items, std::optional<int> columns,
+  ExtensionGridSection(std::string name, std::vector<GridItemPtr> items, std::optional<int> columns,
                        std::optional<double> aspectRatio, std::optional<GridInset> inset, bool filtering,
                        NotifyFn notify, const std::optional<ActionPannelModel> *globalActions);
 
@@ -46,7 +46,7 @@ public:
 
 private:
   std::string m_name;
-  std::vector<GridItemViewModel> m_items;
+  std::vector<GridItemPtr> m_items;
   std::vector<Scored<int>> m_filtered;
   std::optional<int> m_columns;
   std::optional<double> m_aspectRatio;

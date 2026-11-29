@@ -8,6 +8,7 @@
 #include "extension/model/dropdown-model.hpp"
 #include "extension/model/pagination-model.hpp"
 #include "services/clipboard/clipboard-content.hpp"
+#include <memory>
 
 struct ListItemViewModel {
   bool changed = false;
@@ -24,13 +25,16 @@ struct ListItemViewModel {
   std::optional<Clipboard::Content> dragContent;
 };
 
+// an item is parsed once and shared for as long as the extension does not change it
+using ListItemPtr = std::shared_ptr<const ListItemViewModel>;
+
 struct ListSectionModel {
   std::string title;
   std::string subtitle;
-  std::vector<ListItemViewModel> children;
+  std::vector<ListItemPtr> children;
 };
 
-using ListChild = std::variant<ListItemViewModel, ListSectionModel>;
+using ListChild = std::variant<ListItemPtr, ListSectionModel>;
 
 using ListSearchBarAccessory = std::variant<DropdownModel>;
 

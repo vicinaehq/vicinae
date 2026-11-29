@@ -9,8 +9,9 @@
 #include "ui/views/view-utils.hpp"
 #include "ui/image/url.hpp"
 
-template <> struct fuzzy::FuzzySearchable<ListItemViewModel> {
-  static fuzzy::Match score(const ListItemViewModel &item, const fuzzy::Query &query) {
+template <> struct fuzzy::FuzzySearchable<ListItemPtr> {
+  static fuzzy::Match score(const ListItemPtr &ptr, const fuzzy::Query &query) {
+    const auto &item = *ptr;
     std::vector<fuzzy::WeightedField> fields;
     fields.reserve(2 + item.keywords.size());
     fields.push_back({item.title, 1.0});
@@ -24,8 +25,8 @@ template <> struct fuzzy::FuzzySearchable<ListItemViewModel> {
 
 // --- ExtensionListSection ---
 
-ExtensionListSection::ExtensionListSection(std::string name, std::vector<ListItemViewModel> items,
-                                           bool filtering, NotifyFn notify,
+ExtensionListSection::ExtensionListSection(std::string name, std::vector<ListItemPtr> items, bool filtering,
+                                           NotifyFn notify,
                                            const std::optional<ActionPannelModel> *globalActions)
     : m_name(std::move(name)), m_items(std::move(items)), m_filtering(filtering), m_notify(std::move(notify)),
       m_globalActions(globalActions) {}
@@ -36,14 +37,14 @@ int ExtensionListSection::count() const {
 }
 
 const ListItemViewModel &ExtensionListSection::itemAt(int i) const {
-  if (m_filtering && !m_query.empty()) return m_items[m_filtered[i].data];
-  return m_items[i];
+  if (m_filtering && !m_query.empty()) return *m_items[m_filtered[i].data];
+  return *m_items[i];
 }
 
 void ExtensionListSection::setFilter(std::string_view query) {
   m_query = std::string(query);
   if (!m_filtering) return;
-  fuzzy::fuzzyFilter<ListItemViewModel>(std::span<const ListItemViewModel>(m_items), m_query, m_filtered);
+  fuzzy::fuzzyFilter<ListItemPtr>(std::span<const ListItemPtr>(m_items), m_query, m_filtered);
 }
 
 void ExtensionListSection::onSelected(int i) {
@@ -154,7 +155,7 @@ void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSele
   m_ownedSections.clear();
 
   std::string freeItems;
-  std::vector<ListItemViewModel> freeBuf;
+  std::vector<ListItemPtr> freeBuf;
 
   auto flushFree = [&]() {
     if (freeBuf.empty()) return;
@@ -168,7 +169,7 @@ void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSele
   };
 
   for (const auto &child : model.items) {
-    if (auto item = std::get_if<ListItemViewModel>(&child)) {
+    if (auto item = std::get_if<ListItemPtr>(&child)) {
       freeBuf.push_back(*item);
     } else if (auto sec = std::get_if<ListSectionModel>(&child)) {
       flushFree();

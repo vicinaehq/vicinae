@@ -19,21 +19,16 @@ bool isNode(std::string_view json) { return json.size() > 2 && json.front() == '
 // glaze can only reflect types that have linkage
 namespace render_tree {
 
-struct View {
-  std::uint32_t root = 0;
-  bool dirty = true;
-};
-
 struct Batch {
   std::vector<std::tuple<std::uint32_t, glz::raw_json_view>> nodes;
   std::vector<std::tuple<std::uint32_t, std::vector<std::uint32_t>>> children;
   std::vector<std::uint32_t> removed;
-  std::vector<View> views;
+  std::vector<RenderTree::View> views;
 };
 
 } // namespace render_tree
 
-std::optional<std::string> RenderTree::apply(std::string_view json) {
+std::optional<std::vector<RenderTree::View>> RenderTree::apply(std::string_view json) {
   render_tree::Batch batch;
 
   if (const auto err = glz::read<PARSE_OPTS>(batch, json)) {
@@ -53,36 +48,43 @@ std::optional<std::string> RenderTree::apply(std::string_view json) {
   }
 
   for (auto &[id, children] : batch.children) {
-    if (const auto it = m_nodes.find(id); it != m_nodes.end()) it->second.children = std::move(children);
+    auto *node = find(id);
+    if (!node) continue;
+
+    for (NodeId const childId : children) {
+      if (auto *child = find(childId)) child->parent = id;
+    }
+    node->children = std::move(children);
   }
 
   for (NodeId const id : batch.removed) {
     remove(id);
   }
 
-  std::string out;
-  out.reserve(m_payloadSize);
-  out += R"({"views":[)";
-
-  for (const render_tree::View &view : batch.views) {
-    if (out.back() != '[') out += ',';
-
-    const auto it = view.dirty ? m_nodes.find(view.root) : m_nodes.end();
-
-    if (it == m_nodes.end()) {
-      out += view.dirty ? R"({"dirty":true})" : R"({"dirty":false})";
-      continue;
-    }
-
-    out += R"({"dirty":true,"root":)";
-    write(out, it->second, 0);
-    out += '}';
+  for (const auto &node : batch.nodes) {
+    touch(std::get<0>(node));
   }
 
-  out += "]}";
-  m_payloadSize = out.size();
+  for (const auto &node : batch.children) {
+    touch(std::get<0>(node));
+  }
 
-  return out;
+  return std::move(batch.views);
+}
+
+RenderTree::Node *RenderTree::find(NodeId id) {
+  const auto it = m_nodes.find(id);
+  return it == m_nodes.end() ? nullptr : &it->second;
+}
+
+// a change invalidates what was made of the node and of everything above it
+void RenderTree::touch(NodeId id) {
+  auto *node = find(id);
+
+  for (int depth = 0; node && depth < MAX_DEPTH; ++depth) {
+    node->parsed.reset();
+    node = find(node->parent);
+  }
 }
 
 void RenderTree::remove(NodeId id) {
@@ -93,6 +95,8 @@ void RenderTree::remove(NodeId id) {
     remove(child);
   }
 }
+
+void RenderTree::write(std::string &out, const Node &node) const { write(out, node, 0); }
 
 void RenderTree::write(std::string &out, const Node &node, int depth) const {
   if (node.children.empty() || depth >= MAX_DEPTH) {
