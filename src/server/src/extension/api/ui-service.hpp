@@ -219,8 +219,8 @@ private:
 
     m_modelWatcher.setFuture(
         QtConcurrent::run([tree = m_renderTree, batch = std::move(json)]() -> ParsedRenderData {
-          auto payload = tree->apply(batch);
-          return payload ? parseRenderPayload(*payload) : ParsedRenderData{};
+          const auto views = tree->apply(batch);
+          return views ? parseRenderViews(*tree, *views) : ParsedRenderData{};
         }));
   }
 

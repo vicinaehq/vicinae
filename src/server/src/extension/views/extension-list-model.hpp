@@ -16,8 +16,8 @@ class ExtensionListSection : public SectionSource {
 public:
   using NotifyFn = ExtensionActionPanelBuilder::NotifyFn;
 
-  ExtensionListSection(std::string name, std::vector<ListItemViewModel> items, bool filtering,
-                       NotifyFn notify, const std::optional<ActionPannelModel> *globalActions);
+  ExtensionListSection(std::string name, std::vector<ListItemPtr> items, bool filtering, NotifyFn notify,
+                       const std::optional<ActionPannelModel> *globalActions);
 
   QString sectionName() const override { return QString::fromStdString(m_name); }
   int count() const override;
@@ -47,7 +47,7 @@ protected:
 
 private:
   std::string m_name;
-  std::vector<ListItemViewModel> m_items;
+  std::vector<ListItemPtr> m_items;
   std::vector<Scored<int>> m_filtered;
   bool m_filtering;
   std::string m_query;
