@@ -181,6 +181,7 @@ public:
 
 private slots:
   void modelCreated() {
+    m_renderInFlight = false;
     auto models = m_modelWatcher.result();
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
@@ -204,10 +205,12 @@ private slots:
 
 private:
   void processNextRender() {
-    if (m_modelWatcher.isRunning() || m_renderQueue.empty()) return;
+    if (m_renderInFlight || m_renderQueue.empty()) return;
 
     auto json = std::move(m_renderQueue.front());
     m_renderQueue.pop();
+
+    m_renderInFlight = true;
 
     m_modelWatcher.setFuture(QtConcurrent::run(
         [json = std::move(json)]() -> ParsedRenderData { return parseRenderPayload(json); }));
@@ -286,6 +289,9 @@ private:
   std::vector<ViewEntry> m_views;
   std::queue<std::string> m_renderQueue;
   QFutureWatcher<ParsedRenderData> m_modelWatcher;
+  // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
+  // and giving it a new future in between would discard the result
+  bool m_renderInFlight = false;
   NavigationController *m_navigation;
   std::shared_ptr<ExtensionCommand> m_command;
   tsapi::AbstractEventCore *m_eventCore;
