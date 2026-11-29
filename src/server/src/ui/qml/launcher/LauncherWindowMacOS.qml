@@ -4,7 +4,9 @@ import Vicinae
 
 LauncherWindow {
     id: root
-    appearance: LauncherAppearanceMacOS {}
+    appearance: LauncherAppearanceMacOS {
+        active: root.active
+    }
     searchBarComponent: SearchBarMacOS {
         commandView: root.commandView
     }

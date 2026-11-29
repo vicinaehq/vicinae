@@ -38,6 +38,9 @@ Window {
     property bool nativeChrome: false
     property real titlebarRightInset: 0
     property real headerHeight: 44
+    property color sidebarSelectionFill: Theme.listItemSelectionBg
+    property color sidebarSelectionText: Theme.listItemSelectionFg
+    property color sidebarHoverFill: Config.withAlpha(Theme.listItemHoverBg, 1)
     readonly property list<Item> titlebarControls: [sidebar, headerAccessoryLoader, provenanceIcon, headerToggle]
     property Component headerAccessory: Component {
         SettingsNavButtons {}
@@ -109,6 +112,9 @@ Window {
                     anchors.fill: parent
                     nativeSurface: root.nativeChrome
                     topInset: root.sidebarTopPadding
+                    selectionFill: root.sidebarSelectionFill
+                    selectionText: root.sidebarSelectionText
+                    hoverFill: root.sidebarHoverFill
                 }
             }
 
