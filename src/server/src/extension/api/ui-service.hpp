@@ -1,6 +1,7 @@
 #pragma once
 #include "extension/model/model-deser.hpp"
 #include "extension/extension-command.hpp"
+#include "extension/render-tree.hpp"
 #include "extension/api/tsapi-image.hpp"
 #include "generated/tsapi.hpp"
 #include "glaze-qt.hpp"
@@ -212,8 +213,11 @@ private:
 
     m_renderInFlight = true;
 
-    m_modelWatcher.setFuture(QtConcurrent::run(
-        [json = std::move(json)]() -> ParsedRenderData { return parseRenderPayload(json); }));
+    m_modelWatcher.setFuture(
+        QtConcurrent::run([tree = m_renderTree, batch = std::move(json)]() -> ParsedRenderData {
+          auto payload = tree->apply(batch);
+          return payload ? parseRenderPayload(*payload) : ParsedRenderData{};
+        }));
   }
 
   ExtensionActionPanelBuilder::NotifyFn makeNotifyFn() {
@@ -288,6 +292,8 @@ private:
 
   std::vector<ViewEntry> m_views;
   std::queue<std::string> m_renderQueue;
+  // only touched by the task that parses a render, and a single one of those runs at a time
+  std::shared_ptr<RenderTree> m_renderTree = std::make_shared<RenderTree>();
   QFutureWatcher<ParsedRenderData> m_modelWatcher;
   // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
   // and giving it a new future in between would discard the result

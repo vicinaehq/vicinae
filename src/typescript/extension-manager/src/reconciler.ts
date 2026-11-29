@@ -6,7 +6,19 @@ import { callbackManager } from "./callback";
 
 type InstanceType = string;
 type InstanceProps = Record<string, any>;
-type Instance = { $t: string; children?: Instance[]; [key: string]: any };
+
+type Instance = {
+	id: number;
+	props: Record<string, any>;
+	parent?: Instance;
+	children: Instance[];
+	handlers: Map<string, string>;
+	dirtyGen: number;
+	// false while React is still building the subtree the node belongs to
+	attached: boolean;
+	propsPending: boolean;
+	childrenPending: boolean;
+};
 type Container = Instance;
 
 type TextInstance = Instance;
@@ -19,29 +31,51 @@ type ChildSet = {};
 type MyTimeoutHandle = number;
 type NoTimeout = number;
 
-const ctx: HostContext = {};
-const TEXT_TAG = "#text";
-let frameGen = 0;
-let hasTextNodes = false;
-
-const isText = (node: unknown): boolean =>
-	(node as Instance | null | undefined)?.$t === TEXT_TAG;
-
-const initMeta = (
-	instance: Instance,
-	dirty: boolean,
-	handlers: Map<string, string>,
-) => {
-	Object.defineProperties(instance, {
-		_dirtyGen: { value: dirty ? frameGen : -1, writable: true },
-		_parent: { value: undefined, writable: true },
-		_handlers: { value: handlers, writable: true },
-	});
+/**
+ * What changed since the previous batch, to apply to the copy of the tree kept on the native side.
+ * A changed node comes with all its props, a changed parent with its whole list of children,
+ * and a removed subtree with its root only.
+ */
+export type RenderBatch = {
+	nodes: [id: number, props: Record<string, any>][];
+	children: [id: number, children: number[]][];
+	removed: number[];
+	views: { root: number; dirty: boolean }[];
 };
 
+const ctx: HostContext = {};
+const TEXT_TAG = "#text";
+const ROOT_ID = 0;
+let frameGen = 0;
+let nextNodeId = ROOT_ID + 1;
+
+const pending = {
+	nodes: [] as Instance[],
+	children: [] as Instance[],
+	removed: [] as number[],
+};
+
+const createNode = (id: number, type: string): Instance => ({
+	id,
+	props: { $t: type },
+	parent: undefined,
+	children: [],
+	handlers: new Map(),
+	dirtyGen: -1,
+	attached: false,
+	propsPending: false,
+	childrenPending: false,
+});
+
+// never sent: only kept so that React can position other nodes relative to them
+const isText = (node: Instance): boolean => node.props.$t === TEXT_TAG;
+
 const releaseHandler = (instance: Instance, prop: string) => {
-	callbackManager.deferRemoval(instance._handlers.get(prop));
-	instance._handlers.delete(prop);
+	const id = instance.handlers.get(prop);
+	if (!id) return;
+
+	callbackManager.deferRemoval(id);
+	instance.handlers.delete(prop);
 };
 
 const isPlain = (proto: unknown) =>
@@ -80,10 +114,78 @@ const isWireEqual = (a: unknown, b: unknown): boolean => {
 const emitDirty = (instance?: Instance) => {
 	let current = instance;
 	while (current) {
-		if (current._dirtyGen === frameGen) break;
-		current._dirtyGen = frameGen;
-		current = current._parent;
+		if (current.dirtyGen === frameGen) break;
+		current.dirtyGen = frameGen;
+		current = current.parent;
 	}
+};
+
+const queueProps = (instance: Instance) => {
+	if (instance.propsPending) return;
+	instance.propsPending = true;
+	pending.nodes.push(instance);
+};
+
+const queueChildren = (instance: Instance) => {
+	if (instance.childrenPending) return;
+	instance.childrenPending = true;
+	pending.children.push(instance);
+};
+
+const attach = (instance: Instance) => {
+	if (isText(instance)) return;
+
+	instance.attached = true;
+	queueProps(instance);
+	if (instance.children.length > 0) queueChildren(instance);
+	for (const child of instance.children) attach(child);
+};
+
+const detach = (instance: Instance) => {
+	instance.attached = false;
+	for (const handler of instance.handlers.values())
+		callbackManager.deferRemoval(handler);
+	for (const child of instance.children) detach(child);
+};
+
+const place = (parent: Instance, child: Instance, before?: Instance) => {
+	// React also calls this to move a child it already placed
+	const current = parent.children.indexOf(child);
+	if (current !== -1) parent.children.splice(current, 1);
+
+	if (before) {
+		const idx = parent.children.indexOf(before);
+		if (idx === -1) throw new Error("Unreachable");
+		parent.children.splice(idx, 0, child);
+	} else {
+		parent.children.push(child);
+	}
+
+	child.parent = parent;
+
+	// a parent that is not attached yet is sent whole once it is
+	if (!parent.attached || isText(child)) return;
+
+	if (!child.attached) attach(child);
+	queueChildren(parent);
+	emitDirty(child);
+};
+
+const unplace = (parent: Instance, child: Instance) => {
+	const idx = parent.children.indexOf(child);
+	if (idx === -1) return;
+
+	parent.children.splice(idx, 1);
+	child.parent = undefined;
+
+	const wasAttached = child.attached;
+	detach(child);
+
+	if (!wasAttached) return;
+
+	pending.removed.push(child.id);
+	queueChildren(parent);
+	emitDirty(parent);
 };
 
 function traceWrap(hostConfig: any) {
@@ -97,14 +199,6 @@ function traceWrap(hostConfig: any) {
 	});
 	return traceWrappedHostConfig;
 }
-
-const detachInstance = (instance: Instance) => {
-	for (const handler of instance._handlers.values())
-		callbackManager.deferRemoval(handler);
-	if (instance.children) {
-		for (const child of instance.children) detachInstance(child);
-	}
-};
 
 type FormInstance = any;
 
@@ -131,8 +225,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 
 		createInstance(type, props, root, ctx, handle): Instance {
 			const { children, key, ...rest } = props;
-			const handlers = new Map<string, string>();
-			const instance: Instance = { $t: type };
+			const instance = createNode(nextNodeId++, type);
 
 			for (const [k, v] of Object.entries(rest)) {
 				if (React.isValidElement(v)) {
@@ -141,26 +234,23 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				}
 				if (typeof v === "function") {
 					const { id } = callbackManager.subscribe(v);
-					instance[k] = id;
-					handlers.set(k, id);
+					instance.props[k] = id;
+					instance.handlers.set(k, id);
 				} else {
-					instance[k] = v;
+					instance.props[k] = v;
 				}
 			}
 
-			initMeta(instance, true, handlers);
 			return instance;
 		},
 
-		createTextInstance(text: string) {
-			const instance: TextInstance = { $t: TEXT_TAG, text };
-			initMeta(instance, true, new Map());
-			hasTextNodes = true;
-			return instance;
+		createTextInstance() {
+			return createNode(ROOT_ID, TEXT_TAG);
 		},
 
 		appendInitialChild(parent, child) {
-			hostConfig.appendChild?.(parent, child);
+			parent.children.push(child);
+			child.parent = parent;
 		},
 
 		finalizeInitialChildren(instance, type, props, root, ctx) {
@@ -215,78 +305,26 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 
 		detachDeletedInstance(instance) {},
 
-		appendChild(parent: Instance, child: Instance) {
-			if (parent.children) {
-				const selfIdx = parent.children.indexOf(child);
-				if (selfIdx !== -1) parent.children.splice(selfIdx, 1);
-				parent.children.push(child);
-			} else {
-				parent.children = [child];
-			}
-
-			child._parent = parent;
-			emitDirty(parent);
-		},
-
-		appendChildToContainer(container: Instance, child: Instance) {
-			hostConfig.appendChild?.(container, child);
-		},
-
-		insertBefore(parent, child, beforeChild) {
-			if (!parent.children) parent.children = [];
-
-			const selfIdx = parent.children.indexOf(child);
-			if (selfIdx !== -1) parent.children.splice(selfIdx, 1);
-
-			const beforeIndex = parent.children.indexOf(beforeChild);
-			if (beforeIndex === -1) {
-				throw new Error("Unreachable");
-			}
-
-			parent.children.splice(beforeIndex, 0, child);
-			child._parent = parent;
-			emitDirty(parent);
-		},
-
-		insertInContainerBefore(container, child, beforeChild) {
-			hostConfig.insertBefore?.(container, child, beforeChild);
-		},
-
-		removeChild(parent: Instance, child: Instance) {
-			if (!parent.children) return;
-			const idx = parent.children.indexOf(child);
-			if (idx === -1) return;
-
-			emitDirty(parent);
-			parent.children.splice(idx, 1);
-			if (parent.children.length === 0) delete parent.children;
-
-			child._parent = undefined;
-			detachInstance(child);
-		},
-
-		removeChildFromContainer(container: Instance, child: Instance) {
-			hostConfig.removeChild?.(container, child);
-		},
+		appendChild: (parent, child) => place(parent, child),
+		appendChildToContainer: (container, child) => place(container, child),
+		insertBefore: place,
+		insertInContainerBefore: place,
+		removeChild: unplace,
+		removeChildFromContainer: unplace,
 
 		resetTextContent() {},
-		commitTextUpdate(
-			textInstance: TextInstance,
-			_oldText: string,
-			newText: string,
-		) {
-			textInstance.text = newText;
-		},
+		commitTextUpdate() {},
 		commitMount() {},
 
 		commitUpdate(instance: Instance, type, prevProps, nextProps, handle) {
+			const props = instance.props;
 			let changed = false;
 
-			for (const key of Object.keys(instance)) {
-				if (key === "$t" || key === "children") continue;
+			for (const key of Object.keys(props)) {
+				if (key === "$t") continue;
 				if (!(key in nextProps)) {
-					if (instance._handlers.has(key)) releaseHandler(instance, key);
-					delete instance[key];
+					if (instance.handlers.has(key)) releaseHandler(instance, key);
+					delete props[key];
 					changed = true;
 				}
 			}
@@ -295,7 +333,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				if (k === "children" || k === "key") continue;
 				if (React.isValidElement(v)) continue;
 
-				const handlerId = instance._handlers.get(k);
+				const handlerId = instance.handlers.get(k);
 
 				if (typeof v === "function") {
 					if (handlerId) {
@@ -303,20 +341,23 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 						continue;
 					}
 					const { id } = callbackManager.subscribe(v);
-					instance._handlers.set(k, id);
-					instance[k] = id;
+					instance.handlers.set(k, id);
+					props[k] = id;
 					changed = true;
 					continue;
 				}
 
 				if (handlerId) releaseHandler(instance, k);
-				else if (isWireEqual(instance[k], v)) continue;
+				else if (isWireEqual(props[k], v)) continue;
 
-				instance[k] = v;
+				props[k] = v;
 				changed = true;
 			}
 
-			if (changed) emitDirty(instance);
+			if (changed && instance.attached) {
+				queueProps(instance);
+				emitDirty(instance);
+			}
 		},
 
 		replaceContainerChildren() {},
@@ -326,7 +367,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 		unhideTextInstance() {},
 
 		clearContainer(container) {
-			delete container.children;
+			for (const child of [...container.children]) unplace(container, child);
 		},
 
 		NotPendingTransition: null,
@@ -372,66 +413,69 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 	return hostConfig;
 };
 
-export type ViewData = {
-	dirty: boolean;
-	root?: Record<string, any>;
-};
-
 export type RendererConfig = {
 	maxRendersPerSecond?: number;
-	onInitialRender: (views: ViewData[]) => void;
-	onUpdate?: (views: ViewData[]) => void;
+	onInitialRender: (batch: RenderBatch) => void;
+	onUpdate?: (batch: RenderBatch) => void;
 };
 
 const MAX_RENDER_PER_SECOND = 60;
 
-const stripTextNodes = (key: string, value: unknown) =>
-	key === "children" && Array.isArray(value) && value.some(isText)
-		? value.filter((node) => !isText(node))
-		: value;
+const wireChildren = (instance: Instance) =>
+	instance.children.filter((child) => !isText(child));
 
-// a replacer makes serialization about three times slower, most trees have no text node
-export const serializeViews = (views: ViewData[]) =>
-	JSON.stringify({ views }, hasTextNodes ? stripTextNodes : undefined);
+const takeBatch = (container: Container): RenderBatch => {
+	const batch: RenderBatch = {
+		nodes: [],
+		children: [],
+		removed: pending.removed,
+		views: wireChildren(container).map((view) => {
+			const root = wireChildren(view).at(-1);
+			return {
+				root: root?.id ?? ROOT_ID,
+				dirty: !root || view.dirtyGen === frameGen,
+			};
+		}),
+	};
+
+	for (const node of pending.nodes) {
+		node.propsPending = false;
+		if (node.attached) batch.nodes.push([node.id, node.props]);
+	}
+
+	for (const node of pending.children) {
+		node.childrenPending = false;
+		if (!node.attached || node === container) continue;
+
+		batch.children.push([node.id, wireChildren(node).map((child) => child.id)]);
+	}
+
+	pending.nodes = [];
+	pending.children = [];
+	pending.removed = [];
+
+	return batch;
+};
 
 export const createRenderer = (config: RendererConfig) => {
-	const container: Container = { $t: "root", children: [] };
-	initMeta(container, true, new Map());
+	const container = createNode(ROOT_ID, "root");
+	container.attached = true;
+	container.dirtyGen = frameGen;
 
 	let root: OpaqueRoot | undefined;
 	let debounce: NodeJS.Timer | null = null;
 	const debounceInterval = 1000 / MAX_RENDER_PER_SECOND;
-	//let lastRender = performance.now();
 
 	const renderImpl = () => {
 		if (!debounce) {
 			debounce = setTimeout(() => {
 				debounce = null;
 
-				if (container._dirtyGen !== frameGen) return;
+				if (container.dirtyGen !== frameGen) return;
 
-				//const start = performance.now();
-
-				const views = (container.children ?? []).map<ViewData>((viewSlot) => {
-					const viewRoot = viewSlot.children?.at(-1);
-					if (!viewRoot || isText(viewRoot)) return { dirty: true };
-
-					const dirty = viewRoot._dirtyGen === frameGen;
-					return { dirty, root: dirty ? viewRoot : undefined };
-				});
-
-				config.onUpdate?.(views);
+				config.onUpdate?.(takeBatch(container));
 				callbackManager.flushDeferredRemovals();
 				frameGen++;
-
-				//const end = performance.now();
-
-				/*
-				console.error(
-					`[PERF] reconciler frame: ${(end - start).toFixed(2)}ms (since last: ${(end - lastRender).toFixed(1)}ms)`,
-				);
-				*/
-				//lastRender = end;
 			}, debounceInterval);
 		}
 	};

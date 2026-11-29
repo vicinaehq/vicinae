@@ -326,6 +326,7 @@ set(SRCS
 	src/extension/model/accessory-model.cpp
 	src/extension/model/model-deser.cpp
 	src/extension/model/form-model.hpp
+	src/extension/render-tree.cpp
 
 	src/services/image-fetcher/image-fetcher.hpp
 
@@ -1853,10 +1854,12 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/audio-control/pactl/pactl-audio-control.cpp
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
+		src/extension/render-tree.cpp
 		src/utils/utils.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
+		tests/render-tree.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)
