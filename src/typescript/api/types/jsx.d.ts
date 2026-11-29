@@ -31,6 +31,11 @@ declare module "react" {
 			view: {
 				children: React.ReactNode;
 			};
+			deferred: {
+				mounted: boolean;
+				onMount: (mounted: boolean) => void;
+				children?: React.ReactNode;
+			};
 			detail: {
 				navigationTitle?: string;
 				markdown: string;

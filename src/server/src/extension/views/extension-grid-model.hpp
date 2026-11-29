@@ -4,6 +4,7 @@
 #include "extension/model/grid-model.hpp"
 #include "ui/image/image-url.hpp"
 #include "extension/extension-action-panel-builder.hpp"
+#include "extension/views/deferred-actions-loader.hpp"
 #include "fuzzy/scored.hpp"
 #include "ui/views/grid-source.hpp"
 #include "ui/views/section-grid-model.hpp"
@@ -34,6 +35,7 @@ public:
   const GridItemViewModel *itemAt(int i) const;
 
   std::unique_ptr<ActionPanelState> actionPanel(int i) const override;
+  bool actionPanelPending(int i) const override;
   QString itemTitle(int i) const override;
   QString itemSubtitle(int i) const override;
   QString itemTooltip(int i) const override;
@@ -76,6 +78,7 @@ public:
   QString emptyDescription() const override;
   ImageUrl emptyIcon() const override;
   int fit() const { return static_cast<int>(m_fit); }
+  const DeferredActionsLoader &deferredActions() const { return m_deferredActions; }
 
 signals:
   void fitChanged();
@@ -85,8 +88,11 @@ protected:
 
 private:
   void rebuildFromSections(bool resetSelection);
+  const GridItemViewModel *itemAtGlobal(int idx) const;
+  void syncDeferredActions();
 
   NotifyFn m_notify;
+  DeferredActionsLoader m_deferredActions;
   std::vector<std::unique_ptr<ExtensionGridSection>> m_ownedSections;
   GridModel m_model;
   ObjectFit m_fit = ObjectFit::Contain;

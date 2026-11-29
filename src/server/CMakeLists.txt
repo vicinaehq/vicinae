@@ -799,6 +799,8 @@ set(SRCS
 	src/ui/views/app-selector-model.cpp
 	src/builtins/shortcut/shortcut-form-view-host.hpp
 	src/builtins/shortcut/shortcut-form-view-host.cpp
+	src/extension/views/deferred-actions-loader.hpp
+	src/extension/views/deferred-actions-loader.cpp
 	src/extension/views/extension-list-model.hpp
 	src/extension/views/extension-list-model.cpp
 	src/extension/views/extension-grid-model.hpp
@@ -1861,11 +1863,14 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
 		src/extension/render-tree.cpp
+		src/extension/views/deferred-actions-loader.hpp
+		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
+		tests/deferred-actions-loader.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)

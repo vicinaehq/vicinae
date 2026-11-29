@@ -1,6 +1,7 @@
 #include "extension/views/extension-list-model.hpp"
 
 #include <chrono>
+#include <cstdlib>
 #include <ranges>
 #include <utility>
 #include "fuzzy/fuzzy-searchable.hpp"
@@ -86,6 +87,11 @@ QHash<int, QByteArray> ExtensionListSection::customRoleNames() const { return {{
 
 QHash<int, QVariant> ExtensionListSection::customRoleDefaults() const { return {{IsActiveRole, false}}; }
 
+bool ExtensionListSection::actionPanelPending(int i) const {
+  const auto &deferred = itemAt(i).deferredActions;
+  return deferred && !deferred->mounted;
+}
+
 std::unique_ptr<ActionPanelState> ExtensionListSection::actionPanel(int i) const {
   const auto &item = itemAt(i);
   if (item.actionPannel) {
@@ -102,11 +108,41 @@ std::unique_ptr<ActionPanelState> ExtensionListSection::actionPanel(int i) const
 // --- ExtensionListModel ---
 
 static constexpr std::chrono::milliseconds DETAIL_CLEAR_DEBOUNCE(150);
+// rows on each side of the selection whose actions are loaded ahead of it, and rows that keep theirs
+static constexpr int DEFERRED_LOAD_RADIUS = 5;
+static constexpr int DEFERRED_KEEP_RADIUS = 15;
 
 ExtensionListModel::ExtensionListModel(NotifyFn notify, QObject *parent)
     : SectionListModel(parent), m_notify(std::move(notify)) {
   m_detailClearTimer.setSingleShot(true);
   connect(&m_detailClearTimer, &QTimer::timeout, this, [this]() { refreshCurrentDetail(); });
+  connect(&m_deferredActions, &DeferredActionsLoader::timedOut, this, [this] { scope().clearActions(); });
+  connect(this, &SectionListModel::itemSelected, this, &ExtensionListModel::syncDeferredActions);
+}
+
+const ListItemViewModel *ExtensionListModel::itemAtRow(int row) const {
+  int sourceIdx = 0;
+  int itemIdx = 0;
+  if (!dataItemAt(row, sourceIdx, itemIdx)) return nullptr;
+  return &m_ownedSections.at(sourceIdx)->itemAt(itemIdx);
+}
+
+void ExtensionListModel::syncDeferredActions() {
+  const int selected = selectedIndex();
+  const DeferredActions *current = nullptr;
+  std::vector<const DeferredActions *> near;
+  std::vector<const DeferredActions *> far;
+
+  for (int row = selected - DEFERRED_KEEP_RADIUS; row <= selected + DEFERRED_KEEP_RADIUS; ++row) {
+    const auto *item = itemAtRow(row);
+    if (!item || !item->deferredActions) continue;
+
+    const auto *panel = &*item->deferredActions;
+    if (row == selected) current = panel;
+    (std::abs(row - selected) <= DEFERRED_LOAD_RADIUS ? near : far).emplace_back(panel);
+  }
+
+  m_deferredActions.sync(current, near, far);
 }
 
 void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSelection) {
@@ -230,6 +266,8 @@ bool ExtensionListModel::isShowingDetail() const { return m_model.isShowingDetai
 QString ExtensionListModel::detailMarkdown() const { return m_detailMarkdown; }
 
 void ExtensionListModel::onSelectionCleared() {
+  m_deferredActions.selectionCleared();
+
   std::unique_ptr<ActionPanelState> panel;
 
   if (m_model.emptyView && m_model.emptyView->actions) {

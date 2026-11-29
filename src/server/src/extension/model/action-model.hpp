@@ -66,3 +66,9 @@ struct ActionPannelModel {
   std::vector<ActionPannelItem> children;
   std::optional<std::string> stableId;
 };
+
+/** An action panel the extension only renders when asked to, through `handler`. */
+struct DeferredActions {
+  std::string handler;
+  bool mounted = false;
+};

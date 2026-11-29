@@ -16,6 +16,10 @@ class CallbackManager {
 		handler(...args);
 	}
 
+	has(id: string): boolean {
+		return this.handlers.has(id);
+	}
+
 	removeHandler(id: string): void {
 		this.handlers.delete(id);
 	}

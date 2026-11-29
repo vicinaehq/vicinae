@@ -35,6 +35,7 @@ struct GridItemViewModel {
   std::optional<std::string> tooltip;
   std::vector<std::string> keywords;
   std::optional<ActionPannelModel> actionPannel;
+  std::optional<DeferredActions> deferredActions;
   std::optional<Clipboard::Content> dragContent;
 };
 

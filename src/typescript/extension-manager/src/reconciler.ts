@@ -463,21 +463,30 @@ export const createRenderer = (config: RendererConfig) => {
 	container.dirtyGen = frameGen;
 
 	let root: OpaqueRoot | undefined;
-	let debounce: NodeJS.Timer | null = null;
+	let debounce: NodeJS.Timeout | null = null;
 	const debounceInterval = 1000 / MAX_RENDER_PER_SECOND;
 
+	let flushOnCommit = false;
+
+	const flush = () => {
+		if (debounce) clearTimeout(debounce);
+		debounce = null;
+
+		if (container.dirtyGen !== frameGen) return;
+
+		config.onUpdate?.(takeBatch(container));
+		callbackManager.flushDeferredRemovals();
+		frameGen++;
+	};
+
 	const renderImpl = () => {
-		if (!debounce) {
-			debounce = setTimeout(() => {
-				debounce = null;
-
-				if (container.dirtyGen !== frameGen) return;
-
-				config.onUpdate?.(takeBatch(container));
-				callbackManager.flushDeferredRemovals();
-				frameGen++;
-			}, debounceInterval);
+		if (flushOnCommit) {
+			flushOnCommit = false;
+			flush();
+			return;
 		}
+
+		debounce ??= setTimeout(flush, debounceInterval);
 	};
 
 	const hostConfig = createHostConfig({}, renderImpl);
@@ -487,6 +496,14 @@ export const createRenderer = (config: RendererConfig) => {
 
 	return {
 		flushSync: (reconciler as any).flushSyncFromReconciler.bind(reconciler),
+		/**
+		 * Sends what the launcher is waiting for without the delay that groups ordinary updates:
+		 * right away if it is already committed, with the next commit otherwise.
+		 */
+		flushSoon() {
+			if (container.dirtyGen === frameGen) flush();
+			else flushOnCommit = true;
+		},
 		render(element: ReactElement) {
 			if (!root) {
 				root = reconciler.createContainer(

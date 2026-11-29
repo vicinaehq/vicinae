@@ -18,6 +18,7 @@ import {
 import { Dropdown } from "./dropdown";
 import { usePagination } from "./pagination";
 import { Clipboard } from "../clipboard";
+import { Deferred } from "./deferred";
 
 /**
  * A List component that can be used to render a list of items sharing a similar representation.
@@ -385,7 +386,7 @@ const ListItem: React.FC<List.Item.Props> = ({
 			id={id}
 		>
 			{detail}
-			{actions}
+			{actions ? <Deferred>{actions}</Deferred> : null}
 		</list-item>
 	);
 };

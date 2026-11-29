@@ -3,6 +3,7 @@
 #include "extension/model/list-model.hpp"
 #include "ui/image/image-url.hpp"
 #include "extension/extension-action-panel-builder.hpp"
+#include "extension/views/deferred-actions-loader.hpp"
 #include "fuzzy/scored.hpp"
 #include "ui/views/section-list-model.hpp"
 #include "ui/views/section-source.hpp"
@@ -36,6 +37,7 @@ protected:
   std::optional<ImageURL> itemIcon(int i) const override;
   AccessoryList itemAccessories(int i) const override;
   std::unique_ptr<ActionPanelState> actionPanel(int i) const override;
+  bool actionPanelPending(int i) const override;
   bool isDraggable(int i) const override;
   std::unique_ptr<QMimeData> dragMimeData(int i) const override;
 
@@ -83,6 +85,8 @@ public:
   QString detailMarkdown() const;
   QVariantList detailMetadata() const { return m_detailMetadata; }
 
+  const DeferredActionsLoader &deferredActions() const { return m_deferredActions; }
+
 signals:
   void detailChanged();
   void isShowingDetailChanged();
@@ -96,8 +100,11 @@ private:
   void refreshCurrentDetail();
   void setCurrentDetail(const DetailModel *detail);
   void scheduleDetailClear();
+  const ListItemViewModel *itemAtRow(int row) const;
+  void syncDeferredActions();
 
   NotifyFn m_notify;
+  DeferredActionsLoader m_deferredActions;
   QTimer m_detailClearTimer;
   QString m_detailMarkdown;
   QVariantList m_detailMetadata;

@@ -6,6 +6,7 @@ import { Dropdown } from "./dropdown";
 import { useEventCounted } from "../hooks/use-event-counted";
 import { usePagination } from "./pagination";
 import { Clipboard } from "../clipboard";
+import { Deferred } from "./deferred";
 
 enum GridInset {
 	Zero = "zero",
@@ -293,7 +294,7 @@ const GridItem: React.FC<Grid.Item.Props> = ({
 			id={id}
 		>
 			{detail}
-			{actions}
+			{actions ? <Deferred>{actions}</Deferred> : null}
 		</grid-item>
 	);
 };
