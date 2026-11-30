@@ -56,13 +56,15 @@ Window {
         y: Math.round(root.toolbarCenterY - height / 2)
         width: parent.width - x - 12 - root.titlebarRightInset
         height: root.toolbarButtonSize
-        spacing: 6
+        spacing: 0
         TextField {
             id: titleInput
+            readonly property real fittingWidth: Math.ceil(implicitWidth)
             readOnly: NotesWindowHost.readOnly || NotesWindowHost.loading
             Layout.fillWidth: true
             Layout.minimumWidth: 60
-            Layout.maximumWidth: Math.max(120, implicitWidth)
+            Layout.preferredWidth: fittingWidth
+            Layout.maximumWidth: Math.max(120, fittingWidth)
             Layout.fillHeight: true
             padding: 6
             Binding on text {
@@ -98,6 +100,9 @@ Window {
         }
         Text {
             Layout.fillWidth: true
+            // Only takes what the title leaves over.
+            Layout.preferredWidth: 0
+            Layout.leftMargin: text.length > 0 ? 6 : 0
             text: NotesWindowHost.status
             color: Theme.textMuted
             font.pointSize: Theme.smallerFontSize
@@ -105,6 +110,7 @@ Window {
         }
         Item {
             id: toolbarSlot
+            Layout.leftMargin: 6
             Layout.preferredWidth: (nativeToolbar.item as Item)?.implicitWidth ?? defaultToolbar.implicitWidth
             Layout.preferredHeight: root.toolbarButtonSize
             enabled: !noteActionDialog.visible
