@@ -7,6 +7,7 @@ import Vicinae
 Item {
     id: root
     property bool nativeChrome: false
+    property bool showHeaderControls: true
     required property real headerHeight
     signal hideRequested
     signal moveRequested
@@ -71,6 +72,7 @@ Item {
             }
             RowLayout {
                 id: toolbarButtons
+                visible: root.showHeaderControls
                 spacing: 4
                 ViciButton {
                     implicitHeight: 28
