@@ -27,6 +27,11 @@ FocusScope {
     property bool readOnly: false
     property var pasteHandler: null
     property bool canPasteAttachment: false
+    property Menu contextMenu: null
+    readonly property bool hasSelection: edit.selectionStart !== edit.selectionEnd
+    readonly property bool canUndo: !readOnly && edit.canUndo
+    readonly property bool canRedo: !readOnly && edit.canRedo
+    readonly property bool canPaste: !readOnly && (edit.canPaste || canPasteAttachment)
     property bool _formattingDismissed: false
 
     function applyFormat(format) {
@@ -38,6 +43,21 @@ FocusScope {
 
     function focusEditor() {
         edit.forceActiveFocus();
+    }
+    function undo() {
+        edit.undo();
+    }
+    function redo() {
+        edit.redo();
+    }
+    function cut() {
+        edit.cut();
+    }
+    function copy() {
+        edit.copy();
+    }
+    function selectAll() {
+        edit.selectAll();
     }
     function paste() {
         if (root.readOnly)
@@ -292,7 +312,7 @@ FocusScope {
         height: implicitHeight
         x: Math.max(6, Math.min(root.width - width - 6, anchorX - width / 2))
         y: Math.max(6, Math.min(root.height - height - 6, above ? selectionTop - height - 8 : selectionTop + startRect.height + 8))
-        visible: !root.readOnly && hasSelection && root.Window.active && !root._formattingDismissed && !edit.inputMethodComposing && !selectionPointer.active && !viewport.moving && !dropArea.containsDrag && !editMenu.visible && root.activeFocus && selectionTop < root.height && selectionBottom > 0
+        visible: !root.readOnly && hasSelection && root.Window.active && !root._formattingDismissed && !edit.inputMethodComposing && !selectionPointer.active && !viewport.moving && !dropArea.containsDrag && !root.contextMenu?.visible && root.activeFocus && selectionTop < root.height && selectionBottom > 0
         onFormatRequested: format => root.applyFormat(format)
         onDismissed: {
             root._formattingDismissed = true;
@@ -309,42 +329,9 @@ FocusScope {
         enabled: !root.readOnly && root.activeFocus && !edit.inputMethodComposing
         onActivated: root.applyFormat(MarkdownEditorDocument.Italic)
     }
-    Menu {
-        id: editMenu
-        popupType: Popup.Native
-        MenuItem {
-            text: qsTr("Undo")
-            enabled: !root.readOnly && edit.canUndo
-            onTriggered: edit.undo()
-        }
-        MenuItem {
-            text: qsTr("Redo")
-            enabled: !root.readOnly && edit.canRedo
-            onTriggered: edit.redo()
-        }
-        MenuSeparator {}
-        MenuItem {
-            text: qsTr("Cut")
-            enabled: !root.readOnly && edit.selectedText.length > 0
-            onTriggered: edit.cut()
-        }
-        MenuItem {
-            text: qsTr("Copy")
-            enabled: edit.selectedText.length > 0
-            onTriggered: edit.copy()
-        }
-        MenuItem {
-            text: qsTr("Paste")
-            enabled: !root.readOnly && (edit.canPaste || root.canPasteAttachment)
-            onTriggered: root.paste()
-        }
-        MenuItem {
-            text: qsTr("Select All")
-            onTriggered: edit.selectAll()
-        }
-    }
     TapHandler {
         acceptedButtons: Qt.RightButton
-        onTapped: editMenu.popup()
+        enabled: root.contextMenu !== null
+        onTapped: eventPoint => root.contextMenu.popup(root, eventPoint.position)
     }
 }

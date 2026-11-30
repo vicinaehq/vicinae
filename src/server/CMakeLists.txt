@@ -1478,6 +1478,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/controls/ViciModal.qml
 	src/ui/qml/controls/ViciMenu.qml
 	src/ui/qml/controls/ViciMenuItem.qml
+	src/ui/qml/controls/ViciMenuSeparator.qml
 	src/ui/qml/controls/AudioLevelMeter.qml
 	src/ui/qml/controls/AudioWaveform.qml
 	src/ui/qml/views/TranscribeView.qml

@@ -347,6 +347,38 @@ Window {
                         readOnly: NotesWindowHost.readOnly || NotesWindowHost.loading
                         canPasteAttachment: NotesWindowHost.canPasteAttachments
                         pasteHandler: (start, end) => NotesWindowHost.paste(start, end)
+                        contextMenu: ViciMenu {
+                            ViciMenuItem {
+                                text: qsTr("Undo")
+                                enabled: editor.canUndo
+                                onTriggered: editor.undo()
+                            }
+                            ViciMenuItem {
+                                text: qsTr("Redo")
+                                enabled: editor.canRedo
+                                onTriggered: editor.redo()
+                            }
+                            ViciMenuSeparator {}
+                            ViciMenuItem {
+                                text: qsTr("Cut")
+                                enabled: !editor.readOnly && editor.hasSelection
+                                onTriggered: editor.cut()
+                            }
+                            ViciMenuItem {
+                                text: qsTr("Copy")
+                                enabled: editor.hasSelection
+                                onTriggered: editor.copy()
+                            }
+                            ViciMenuItem {
+                                text: qsTr("Paste")
+                                enabled: editor.canPaste
+                                onTriggered: editor.paste()
+                            }
+                            ViciMenuItem {
+                                text: qsTr("Select All")
+                                onTriggered: editor.selectAll()
+                            }
+                        }
                         foreground: Theme.foreground
                         mutedForeground: Theme.textPlaceholder
                         selectionColor: Theme.textSelectionBg
