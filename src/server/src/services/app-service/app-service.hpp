@@ -68,6 +68,9 @@ public:
    * The following fields are searched, in order:
    * - application id (for non-apple UNIXes, with or without the .desktop extension)
    * - window manager class, if applicable
+   * - the path the application is installed at, be it a bundle, a manifest, or an executable
+   * - the display name
+   * Paths are compared on disk rather than as strings, so a path only matches an installed application.
    */
   std::shared_ptr<AbstractApplication> find(const QString &target) const;
   std::shared_ptr<AbstractApplication> findDefaultOpener(const QString &target) const;
