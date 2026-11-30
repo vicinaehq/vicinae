@@ -4,7 +4,8 @@ import { transformApp } from "./system.js";
 /**
  * An appPicker preference arrives as a vicinae `Application`, while Raycast extensions read the
  * fields of a Raycast `Application`, `bundleId` above all. A preference holds a string, a number, a
- * boolean, or an application, so the shape is enough to tell an application apart from the rest.
+ * boolean, an application, or a list of those, so the shape is enough to tell an application apart
+ * from the rest.
  */
 const isApplication = (value: unknown): value is vicinae.Application => {
 	if (typeof value !== "object" || value === null) return false;
