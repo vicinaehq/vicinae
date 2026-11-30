@@ -211,8 +211,7 @@ struct WindowConfig {
   // Text-heavy popups use their own tint so content behind the material stays subdued.
   float resolvedPopupOpacity(bool liquidGlassAvailable, bool windowMaterialAvailable) const {
     if (resolvedPopupMaterial(liquidGlassAvailable, windowMaterialAvailable) == "liquid_glass") {
-      return resolvedWindowStyle() == "standard" ? STANDARD_GLASS_POPUP_OPACITY
-                      : GLASS_POPUP_OPACITY;
+      return resolvedWindowStyle() == "standard" ? STANDARD_GLASS_POPUP_OPACITY : GLASS_POPUP_OPACITY;
     }
     return resolvedOpacity(liquidGlassAvailable, windowMaterialAvailable);
   }
