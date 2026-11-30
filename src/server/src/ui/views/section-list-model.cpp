@@ -175,7 +175,7 @@ void SectionListModel::setSelectedIndex(int index) {
   auto panel = source->actionPanel(flat.itemIdx);
   if (panel) {
     m_scope.setActions(std::move(panel));
-  } else {
+  } else if (!source->actionPanelPending(flat.itemIdx)) {
     m_scope.clearActions();
   }
 

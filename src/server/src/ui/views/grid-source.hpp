@@ -33,6 +33,8 @@ public:
   virtual std::unique_ptr<QMimeData> dragMimeData(int) const { return {}; }
 
   virtual std::unique_ptr<ActionPanelState> actionPanel(int i) const = 0;
+  // the item has a panel that is not loaded yet: the one currently shown stays up in the meantime
+  virtual bool actionPanelPending(int) const { return false; }
   virtual void onSelected(int) {}
   virtual void onSelectionCleared() {}
   virtual void setFilter(std::string_view) {}

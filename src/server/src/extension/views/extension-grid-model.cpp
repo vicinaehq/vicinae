@@ -1,5 +1,6 @@
 #include "extension/views/extension-grid-model.hpp"
 
+#include <cstdlib>
 #include <utility>
 #include "common/types.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
@@ -9,8 +10,9 @@
 #include "ui/image/url.hpp"
 #include "ui/views/view-utils.hpp"
 
-template <> struct fuzzy::FuzzySearchable<GridItemViewModel> {
-  static fuzzy::Match score(const GridItemViewModel &item, const fuzzy::Query &query) {
+template <> struct fuzzy::FuzzySearchable<GridItemPtr> {
+  static fuzzy::Match score(const GridItemPtr &ptr, const fuzzy::Query &query) {
+    const auto &item = *ptr;
     std::vector<fuzzy::WeightedField> fields;
     fields.reserve(2 + item.keywords.size());
     fields.push_back({item.title, 1.0});
@@ -24,7 +26,7 @@ template <> struct fuzzy::FuzzySearchable<GridItemViewModel> {
 
 // --- ExtensionGridSection ---
 
-ExtensionGridSection::ExtensionGridSection(std::string name, std::vector<GridItemViewModel> items,
+ExtensionGridSection::ExtensionGridSection(std::string name, std::vector<GridItemPtr> items,
                                            std::optional<int> columns, std::optional<double> aspectRatio,
                                            std::optional<GridInset> inset, bool filtering, NotifyFn notify,
                                            const std::optional<ActionPannelModel> *globalActions)
@@ -44,7 +46,7 @@ int ExtensionGridSection::count() const {
 void ExtensionGridSection::setFilter(std::string_view query) {
   m_query = std::string(query);
   if (!m_filtering) return;
-  fuzzy::fuzzyFilter<GridItemViewModel>(std::span<const GridItemViewModel>(m_items), m_query, m_filtered);
+  fuzzy::fuzzyFilter<GridItemPtr>(std::span<const GridItemPtr>(m_items), m_query, m_filtered);
 }
 
 void ExtensionGridSection::onSelected(int i) {
@@ -54,10 +56,10 @@ void ExtensionGridSection::onSelected(int i) {
 const GridItemViewModel *ExtensionGridSection::itemAt(int i) const {
   if (m_filtering && !m_query.empty()) {
     if (i < 0 || std::cmp_greater_equal(i, m_filtered.size())) return nullptr;
-    return &m_items[m_filtered[i].data];
+    return m_items[m_filtered[i].data].get();
   }
   if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return nullptr;
-  return &m_items[i];
+  return m_items[i].get();
 }
 
 std::optional<ImageURL> ExtensionGridSection::itemIcon(int i) const {
@@ -109,6 +111,11 @@ std::unique_ptr<QMimeData> ExtensionGridSection::dragMimeData(int i) const {
   return item && item->dragContent ? Clipboard::mimeDataForContent(*item->dragContent) : nullptr;
 }
 
+bool ExtensionGridSection::actionPanelPending(int i) const {
+  const auto *item = itemAt(i);
+  return item && item->deferredActions && !item->deferredActions->mounted;
+}
+
 std::unique_ptr<ActionPanelState> ExtensionGridSection::actionPanel(int i) const {
   if (auto *it = itemAt(i); it && it->actionPannel) {
     return ExtensionActionPanelBuilder::build(*it->actionPannel, m_notify,
@@ -123,8 +130,48 @@ std::unique_ptr<ActionPanelState> ExtensionGridSection::actionPanel(int i) const
 
 // --- ExtensionGridModel ---
 
+// rows of items on each side of the selection whose actions are loaded ahead of it, and rows that keep theirs
+static constexpr int DEFERRED_LOAD_ROWS = 2;
+static constexpr int DEFERRED_KEEP_ROWS = 6;
+
 ExtensionGridModel::ExtensionGridModel(NotifyFn notify, QObject *parent)
-    : SectionGridModel(parent), m_notify(std::move(notify)) {}
+    : SectionGridModel(parent), m_notify(std::move(notify)) {
+  connect(&m_deferredActions, &DeferredActionsLoader::timedOut, this, [this] { scope().clearActions(); });
+  connect(this, &SectionGridModel::actionPanelRefreshed, this, &ExtensionGridModel::syncDeferredActions);
+}
+
+const GridItemViewModel *ExtensionGridModel::itemAtGlobal(int idx) const {
+  if (idx < 0 || idx >= totalItemCount()) return nullptr;
+
+  int section = 0;
+  int item = 0;
+  int sourceIdx = 0;
+  int itemIdx = 0;
+  fromGlobal(idx, section, item);
+  if (!resolveSelection(section, item, sourceIdx, itemIdx)) return nullptr;
+
+  return m_ownedSections.at(sourceIdx)->itemAt(itemIdx);
+}
+
+void ExtensionGridModel::syncDeferredActions() {
+  const int selected = toGlobal(selectedSection(), selectedItem());
+  const int loadRadius = DEFERRED_LOAD_ROWS * columns();
+  const int keepRadius = DEFERRED_KEEP_ROWS * columns();
+  const DeferredActions *current = nullptr;
+  std::vector<const DeferredActions *> near;
+  std::vector<const DeferredActions *> far;
+
+  for (int idx = selected - keepRadius; idx <= selected + keepRadius; ++idx) {
+    const auto *item = itemAtGlobal(idx);
+    if (!item || !item->deferredActions) continue;
+
+    const auto *panel = &*item->deferredActions;
+    if (idx == selected) current = panel;
+    (std::abs(idx - selected) <= loadRadius ? near : far).emplace_back(panel);
+  }
+
+  m_deferredActions.sync(current, near, far);
+}
 
 void ExtensionGridModel::setExtensionData(const GridModel &model, bool resetSelection) {
   m_model = model;
@@ -155,7 +202,7 @@ void ExtensionGridModel::rebuildFromSections(bool resetSelection) {
   m_ownedSections.clear();
 
   std::string freeItems;
-  std::vector<GridItemViewModel> freeBuf;
+  std::vector<GridItemPtr> freeBuf;
 
   auto flushFree = [&]() {
     if (freeBuf.empty()) return;
@@ -174,7 +221,7 @@ void ExtensionGridModel::rebuildFromSections(bool resetSelection) {
   };
 
   for (const auto &child : m_model.items) {
-    if (auto item = std::get_if<GridItemViewModel>(&child)) {
+    if (auto item = std::get_if<GridItemPtr>(&child)) {
       freeBuf.push_back(*item);
     } else if (auto sec = std::get_if<GridSectionModel>(&child)) {
       flushFree();
@@ -249,6 +296,8 @@ ImageUrl ExtensionGridModel::emptyIcon() const {
 }
 
 void ExtensionGridModel::onSelectionCleared() {
+  m_deferredActions.selectionCleared();
+
   std::unique_ptr<ActionPanelState> panel;
 
   if (m_model.emptyView && m_model.emptyView->actions) {

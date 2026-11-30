@@ -1,5 +1,4 @@
-import React, { type ReactNode, useEffect, useRef, useState } from "react";
-import { randomUUID } from "node:crypto";
+import React, { type ReactNode, useEffect, useId, useState } from "react";
 import type { RunInTerminalOptions } from "../utils";
 import type { PathLike } from "node:fs";
 import { useNavigation } from "../hooks/index";
@@ -14,7 +13,8 @@ import {
 	showInFileBrowser,
 	trash,
 } from "../utils";
-import type { Form } from "./form";
+import { DatePickerType, type Form } from "./form";
+import { reviveFormValues } from "./form-values";
 import { Icon } from "../icon";
 import { closeMainWindow } from "../controls";
 import { ActionPanel } from "./action-pannel";
@@ -151,13 +151,8 @@ export type Quicklink = {
 
 const ActionRoot: React.FC<ActionProps> = ({ icon, ...props }) => {
 	const serializedIcon = icon ? serializeProtoImage(icon) : icon;
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
-	return (
-		<action {...props} icon={serializedIcon} stableId={stableIdRef.current} />
-	);
+	const stableId = useId();
+	return <action {...props} icon={serializedIcon} stableId={stableId} />;
 };
 
 const CopyToClipboard: React.FC<Action.CopyToClipboard.Props> = ({
@@ -323,15 +318,16 @@ const Push: React.FC<Action.Push.Props> = ({ target, ...props }) => {
 
 const SubmitForm: React.FC<Action.SubmitForm.Props> = ({
 	title = "Submit",
+	onSubmit,
 	...props
 }) => {
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
+	const stableId = useId();
 	const nativeProps: React.JSX.IntrinsicElements["action"] = {
 		...props,
-		stableId: stableIdRef.current,
+		onSubmit:
+			onSubmit &&
+			((values: Record<string, unknown>) => onSubmit(reviveFormValues(values))),
+		stableId,
 		title,
 		icon: props.icon ? serializeProtoImage(props.icon) : props.icon,
 		onAction: () => {},
@@ -350,13 +346,10 @@ const CreateQuicklink: React.FC<Action.CreateQuicklink.Props> = ({
 	quicklink,
 	...props
 }) => {
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
+	const stableId = useId();
 	const nativeProps: React.JSX.IntrinsicElements["action"] = {
 		...props,
-		stableId: stableIdRef.current,
+		stableId,
 		title,
 		type: "create-quicklink",
 		quicklink: {
@@ -420,6 +413,7 @@ export const Action = Object.assign(ActionRoot, {
 	ToggleQuickLook,
 	CreateSnippet,
 	PickDate: Object.assign(PickDate, {
+		Type: DatePickerType,
 		// TODO: to implement too
 		isFullDay: () => false,
 	}),

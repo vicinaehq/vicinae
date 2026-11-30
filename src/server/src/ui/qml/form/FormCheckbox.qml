@@ -64,7 +64,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             color: "transparent"
             gradient: root.checked ? boxFill : null
-            border.color: Config.withAlpha(root.hasError ? Theme.inputBorderError : root.activeFocus ? Theme.inputBorderFocus : root.checked ? Theme.accent : Theme.inputBorder, Config.surfaceOpacity)
+            border.color: root.hasError ? FormInputStyle.errorBorder : root.activeFocus ? FormInputStyle.focusBorder : root.checked ? Config.withAlpha(Theme.accent, Config.surfaceOpacity) : FormInputStyle.border
             border.width: 1
 
             function _shifted(c, dh, ds, dl) {

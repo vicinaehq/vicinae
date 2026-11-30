@@ -48,6 +48,7 @@ bool PasteService::pasteContent(const Clipboard::Content &content, const Clipboa
   m_copyWaitTimer.stop();
   m_awaitingCopy = false;
   m_target = target;
+  m_pastesAsText = m_clipboard.pastesAsText(content);
   m_pasteTimer.start();
 
   const bool confirmable = m_clipboard.supportsMonitoring();
@@ -88,7 +89,9 @@ void PasteService::beginPaste() {
 void PasteService::waitForFocusAndPaste() {
   ++m_focusPollCount;
 
-  auto window = m_wm.focusedForeignWindow();
+  // Some compositors (niri, Hyprland) keep reporting the previous window as focused while our layer surface
+  // holds the keyboard, so the handoff is only complete once none of our windows has focus.
+  auto window = QGuiApplication::focusWindow() ? nullptr : m_wm.focusedForeignWindow();
   bool const focusLanded = window != nullptr || pasteTargetFocused();
 
   if (focusLanded || m_focusPollCount >= FOCUS_POLL_MAX) {
@@ -125,6 +128,6 @@ void PasteService::executePaste() {
     qInfo() << "Pasting to unknown window" << m_pasteTimer.elapsed() << "ms after request";
   }
 
-  m_platform->pasteToApp(window.get(), app.get());
+  m_platform->pasteToApp(window.get(), app.get(), m_pastesAsText);
   m_clipboard.scheduleClipboardRestore();
 }

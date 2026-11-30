@@ -1,6 +1,7 @@
 #pragma once
 #include "extension/model/model-deser.hpp"
 #include "extension/extension-command.hpp"
+#include "extension/render-tree.hpp"
 #include "extension/api/tsapi-image.hpp"
 #include "generated/tsapi.hpp"
 #include "glaze-qt.hpp"
@@ -11,9 +12,14 @@
 #include "services/toast/toast-service.hpp"
 #include "ui/alert/alert.hpp"
 #include "ui/image/image-renderer.hpp"
+#include "vicinae.hpp"
 #include <QClipboard>
 #include <QGuiApplication>
-#include <QTemporaryFile>
+#include <QBuffer>
+#include <QCryptographicHash>
+#include <QSaveFile>
+#include <filesystem>
+#include <system_error>
 #include <QtConcurrent/QtConcurrent>
 #include <qfuturewatcher.h>
 #include <qlogging.h>
@@ -112,6 +118,10 @@ public:
   Void::Future pushView() override {
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
+    connect(host, &ExtensionViewHost::deferredRequested, this,
+            [this](const std::vector<std::string> &mount, const std::vector<std::string> &release) {
+              emitdeferredRequested(mount, release);
+            });
 
     m_navigation->pushView(host);
     m_navigation->setNavigationTitle(m_command->name());
@@ -163,17 +173,7 @@ public:
     auto *watcher = new QFutureWatcher<QImage>(this);
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, promise, title, body, urgency]() {
       QImage image = watcher->result();
-      std::optional<QString> iconPath;
-
-      if (!image.isNull()) {
-        auto *tmp = new QTemporaryFile(QDir::tempPath() + "/vicinae-notif-XXXXXX.png", this);
-        if (tmp->open()) {
-          image.save(tmp, "PNG");
-          tmp->close();
-          iconPath = tmp->fileName();
-        }
-      }
-
+      const auto iconPath = image.isNull() ? std::nullopt : cacheNotificationIcon(image);
       m_notificationClient.provider()->send({title, body, iconPath, urgency});
       promise->addResult(Void::Type{});
       promise->finish();
@@ -186,6 +186,7 @@ public:
 
 private slots:
   void modelCreated() {
+    m_renderInFlight = false;
     auto models = m_modelWatcher.result();
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
@@ -209,13 +210,18 @@ private slots:
 
 private:
   void processNextRender() {
-    if (m_modelWatcher.isRunning() || m_renderQueue.empty()) return;
+    if (m_renderInFlight || m_renderQueue.empty()) return;
 
     auto json = std::move(m_renderQueue.front());
     m_renderQueue.pop();
 
-    m_modelWatcher.setFuture(QtConcurrent::run(
-        [json = std::move(json)]() -> ParsedRenderData { return parseRenderPayload(json); }));
+    m_renderInFlight = true;
+
+    m_modelWatcher.setFuture(
+        QtConcurrent::run([tree = m_renderTree, batch = std::move(json)]() -> ParsedRenderData {
+          const auto views = tree->apply(batch);
+          return views ? parseRenderViews(*tree, *views) : ParsedRenderData{};
+        }));
   }
 
   ExtensionActionPanelBuilder::NotifyFn makeNotifyFn() {
@@ -233,6 +239,29 @@ private:
     default:
       return PopToRootType::Default;
     }
+  }
+
+  // notification servers read the icon whenever they want, so it has to outlive the command
+  static std::optional<QString> cacheNotificationIcon(const QImage &image) {
+    QByteArray png;
+    QBuffer buffer(&png);
+    if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG")) return std::nullopt;
+
+    const auto hash = QCryptographicHash::hash(png, QCryptographicHash::Sha256).toHex().toStdString();
+    const auto dir = Omnicast::cacheDir() / "notification-icons";
+    const auto path = dir / (hash + ".png");
+    const auto qpath = QString::fromStdString(path.string());
+
+    std::error_code ec;
+    if (std::filesystem::exists(path, ec)) return qpath;
+    std::filesystem::create_directories(dir, ec);
+
+    QSaveFile file(qpath);
+    if (!file.open(QIODevice::WriteOnly) || file.write(png) != png.size() || !file.commit()) {
+      qWarning() << "Failed to write notification icon to" << qpath;
+      return std::nullopt;
+    }
+    return qpath;
   }
 
   static AbstractDesktopNotificationClient::Urgency
@@ -267,7 +296,12 @@ private:
 
   std::vector<ViewEntry> m_views;
   std::queue<std::string> m_renderQueue;
+  // only touched by the task that parses a render, and a single one of those runs at a time
+  std::shared_ptr<RenderTree> m_renderTree = std::make_shared<RenderTree>();
   QFutureWatcher<ParsedRenderData> m_modelWatcher;
+  // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
+  // and giving it a new future in between would discard the result
+  bool m_renderInFlight = false;
   NavigationController *m_navigation;
   std::shared_ptr<ExtensionCommand> m_command;
   tsapi::AbstractEventCore *m_eventCore;
