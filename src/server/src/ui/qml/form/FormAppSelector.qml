@@ -77,7 +77,7 @@ ColumnLayout {
                 anchors.fill: parent
                 radius: 6
                 color: "transparent"
-                border.color: Config.withAlpha(Theme.inputBorder, Config.surfaceOpacity)
+                border.color: FormInputStyle.border
                 border.width: 1
             }
 

@@ -17,6 +17,7 @@ public:
 
 private:
   Q_PROPERTY(bool configurableStatusBar READ configurableStatusBar CONSTANT)
+  Q_PROPERTY(bool materialFormControls READ materialFormControls CONSTANT)
   // Space pages reserve for the overlaid window header.
   Q_PROPERTY(qreal contentTopInset READ contentTopInset CONSTANT)
   Q_PROPERTY(qreal switchKnobWidth READ switchKnobWidth CONSTANT)
@@ -31,6 +32,14 @@ public:
     return false;
 #else
     return true;
+#endif
+  }
+
+  bool materialFormControls() const {
+#ifdef Q_OS_MACOS
+    return true;
+#else
+    return false;
 #endif
   }
 

@@ -1495,6 +1495,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/launcher/SaveFileFallback.qml
 	src/ui/qml/form/FormView.qml
 	src/ui/qml/form/FormField.qml
+	src/ui/qml/form/FormInputStyle.qml
 	src/ui/qml/form/FormInputBackground.qml
 	src/ui/qml/form/FormInputFrame.qml
 	src/ui/qml/form/FormTextEditor.qml
@@ -1634,6 +1635,8 @@ if(WIN32)
 		src/ui/qml/hud/HudWindowWindows.qml
 	)
 endif()
+
+set_source_files_properties(src/ui/qml/form/FormInputStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 # Strip directory prefix so resources are qrc:/Vicinae/Foo.qml
 foreach(qml_file IN LISTS VICINAE_QML_FILES)
