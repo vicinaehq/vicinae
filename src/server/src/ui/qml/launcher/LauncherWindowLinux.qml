@@ -11,7 +11,7 @@ LauncherWindow {
     }
     statusBarComponent: LauncherStatusBarLinux {}
     contentEffect: ScrollFadeMacOS {
-        topInset: root.searchBarOverlap
+        topInset: root.headerOverlap
         bottomInset: root.statusBarOverlap
     }
 }

@@ -72,6 +72,7 @@ LauncherWindowBase {
             height: root._contentH - 2
             radius: Math.max(0, root.cornerRadius - 1)
             color: "white"
+            antialiasing: true
         }
     }
 
@@ -94,6 +95,8 @@ LauncherWindowBase {
         layer.effect: MultiEffect {
             maskEnabled: true
             maskInverted: true
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
             maskSource: shadowMask
         }
     }
@@ -108,6 +111,8 @@ LauncherWindowBase {
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             maskEnabled: true
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
             maskSource: contentMask
         }
 
@@ -118,9 +123,11 @@ LauncherWindowBase {
             layer.enabled: true
 
             Rectangle {
-                anchors.fill: parent
+                width: parent.width
+                height: root._contentH
                 radius: root.cornerRadius
                 color: "white"
+                antialiasing: true
             }
         }
 
