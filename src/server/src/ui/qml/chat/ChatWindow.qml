@@ -13,6 +13,13 @@ Window {
     readonly property int sidebarWidth: sidebarVisible ? 240 : 0
     readonly property list<Item> titlebarControls: [sidebar.titlebarControls, showSidebarButton, titleEditor, newChatButton, moreButton]
     property real headerHeight: 44
+    property real toolbarCenterY: headerHeight / 2
+    property real toolbarNavigationRight: 84
+    property real toolbarActionsWidth: 0
+    property Component toolbarComponent: null
+    readonly property Item toolbarItem: nativeToolbarLoader.item as Item
+    readonly property bool hasNativeToolbar: toolbarComponent !== null
+    property Item conversationSearchAnchor: sidebar.searchButton
     property bool frostedHeader: true
     readonly property real contentPadding: Math.max(24, (width - sidebarWidth - 720) / 2)
     width: 1120
@@ -34,11 +41,11 @@ Window {
     }
     Shortcut {
         sequences: [StandardKey.Find]
-        onActivated: (conversation.item as ChatConversation)?.openFind()
+        onActivated: root.openFind()
     }
     Shortcut {
         sequence: "Ctrl+Shift+F"
-        onActivated: Chat.searchConversations(sidebar.searchButton)
+        onActivated: Chat.searchConversations(root.conversationSearchAnchor)
     }
 
     Rectangle {
@@ -66,6 +73,7 @@ Window {
         height: parent.height
         visible: root.sidebarVisible
         nativeChrome: root.nativeChrome
+        showHeaderControls: !root.hasNativeToolbar
         headerHeight: root.headerHeight
         onHideRequested: root.sidebarVisible = false
         onMoveRequested: root.startSystemMove()
@@ -93,10 +101,11 @@ Window {
                 anchors.fill: parent
                 anchors.rightMargin: root.titlebarRightInset
                 sourceItem: root.frostedHeader ? (conversation.item as ChatConversation)?.backdrop ?? null : null
-                color: Qt.tint(Theme.background, Config.withAlpha(Theme.foreground, 0.025))
+                color: root.hasNativeToolbar ? Theme.background : Qt.tint(Theme.background, Config.withAlpha(Theme.foreground, 0.025))
             }
 
             Rectangle {
+                visible: !root.hasNativeToolbar
                 anchors.bottom: parent.bottom
                 width: parent.width
                 height: 1
@@ -118,13 +127,16 @@ Window {
             }
 
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: root.nativeChrome && !root.sidebarVisible ? 84 : 16
-                anchors.rightMargin: 16 + root.titlebarRightInset
+                anchors.left: parent.left
+                anchors.right: parent.right
+                y: root.toolbarCenterY - height / 2
+                height: 28
+                anchors.leftMargin: root.hasNativeToolbar ? Math.max(16, root.toolbarNavigationRight - root.sidebarWidth + 16) : root.nativeChrome && !root.sidebarVisible ? 84 : 16
+                anchors.rightMargin: 16 + root.titlebarRightInset + root.toolbarActionsWidth
                 spacing: 8
                 ViciButton {
                     id: showSidebarButton
-                    visible: !root.sidebarVisible
+                    visible: !root.hasNativeToolbar && !root.sidebarVisible
                     implicitHeight: 28
                     iconSource: Img.icon(BuiltinIcon.AppWindowSidebarLeft).withFillColor(Theme.textMuted)
                     accessibleName: qsTr("Show sidebar")
@@ -142,7 +154,7 @@ Window {
                     implicitHeight: 28
                     text: Chat.session?.title ?? qsTr("New chat")
                     accessibleName: qsTr("Conversation title")
-                    readOnly: !Chat.session?.conversationId
+                    readOnly: !Chat.session?.conversationId || (root.hasNativeToolbar && Chat.loading)
                     horizontalAlignment: Text.AlignLeft
                     horizontalPadding: 8
                     font.pointSize: Theme.regularFontSize
@@ -156,7 +168,7 @@ Window {
                 }
                 ViciButton {
                     id: newChatButton
-                    visible: !root.sidebarVisible
+                    visible: !root.hasNativeToolbar && !root.sidebarVisible
                     implicitHeight: 28
                     iconSource: Img.icon(BuiltinIcon.Plus).withFillColor(Theme.textMuted)
                     accessibleName: qsTr("New chat")
@@ -169,29 +181,14 @@ Window {
                 ViciButton {
                     id: moreButton
                     implicitHeight: 28
-                    visible: !!Chat.session?.conversationId
+                    visible: !root.hasNativeToolbar && !!Chat.session?.conversationId
                     iconSource: Img.icon(BuiltinIcon.Ellipsis).withFillColor(Theme.textMuted)
                     accessibleName: qsTr("Conversation actions")
                     activeFocusOnTab: true
                     ToolTip.visible: hovered
                     ToolTip.text: accessibleName
                     ToolTip.delay: 600
-                    onClicked: conversationMenu.popup(moreButton, 0, moreButton.height)
-                    ViciMenu {
-                        id: conversationMenu
-                        ViciMenuItem {
-                            text: qsTr("Find in conversation…")
-                            onTriggered: (conversation.item as ChatConversation)?.openFind()
-                        }
-                        ViciMenuItem {
-                            text: qsTr("Rename…")
-                            onTriggered: titleEditor.startEditing()
-                        }
-                        ViciMenuItem {
-                            text: qsTr("Delete…")
-                            onTriggered: root.confirmDelete(Chat.session.conversationId, Chat.session.title)
-                        }
-                    }
+                    onClicked: root.openActions(moreButton)
                 }
             }
         }
@@ -245,6 +242,46 @@ Window {
                     onClicked: Chat.clearError()
                 }
             }
+        }
+    }
+
+    Loader {
+        id: nativeToolbarLoader
+        width: parent.width
+        height: root.headerHeight
+        active: root.hasNativeToolbar
+        sourceComponent: root.toolbarComponent
+        enabled: !deleteDialog.visible
+    }
+
+    function openFind() {
+        (conversation.item as ChatConversation)?.openFind();
+    }
+
+    function openActions(anchor: Item) {
+        if (Chat.session?.conversationId)
+            conversationMenu.popup(anchor, 0, anchor.height);
+    }
+
+    ViciMenu {
+        id: conversationMenu
+        Instantiator {
+            active: !root.hasNativeToolbar
+            model: 1
+            delegate: ViciMenuItem {
+                text: qsTr("Find in conversation…")
+                onTriggered: root.openFind()
+            }
+            onObjectAdded: (index, object) => conversationMenu.insertItem(index, object)
+            onObjectRemoved: (index, object) => conversationMenu.removeItem(object)
+        }
+        ViciMenuItem {
+            text: qsTr("Rename…")
+            onTriggered: titleEditor.startEditing()
+        }
+        ViciMenuItem {
+            text: qsTr("Delete…")
+            onTriggered: root.confirmDelete(Chat.session.conversationId, Chat.session.title)
         }
     }
 
