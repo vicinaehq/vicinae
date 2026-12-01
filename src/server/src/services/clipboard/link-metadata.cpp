@@ -140,19 +140,20 @@ bool looksSingleUse(const QUrl &url) {
 Metadata parse(std::string_view html, const QUrl &pageUrl) {
   auto head = QString::fromUtf8(html.data(), static_cast<qsizetype>(html.size()));
 
-  head.remove(QRegularExpression(QStringLiteral(R"(<!--.*?-->|<(script|style)\b.*?</\1\s*>)"),
+  head.remove(QRegularExpression(QStringLiteral(R"re(<!--.*?-->|<(script|style)\b.*?</\1\s*>)re"),
                                  MULTILINE_CASE_INSENSITIVE));
   if (const auto end =
-          head.indexOf(QRegularExpression(QStringLiteral(R"(</head\s*>|<body\b)"), CASE_INSENSITIVE));
+          head.indexOf(QRegularExpression(QStringLiteral(R"re(</head\s*>|<body\b)re"), CASE_INSENSITIVE));
       end >= 0) {
     head.truncate(end);
   }
 
   // first content of each meta tag, keyed by its lowercased property or name
   std::unordered_map<QString, QString> metas;
-  const QRegularExpression metaTag(QStringLiteral(R"(<meta\b((?:[^>"']++|"[^"]*+"|'[^']*+')*+)>)"),
+  const QRegularExpression metaTag(QStringLiteral(R"re(<meta\b((?:[^>"']++|"[^"]*+"|'[^']*+')*+)>)re"),
                                    CASE_INSENSITIVE);
-  const QRegularExpression attribute(QStringLiteral(R"(([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))"));
+  const QRegularExpression attribute(
+      QStringLiteral(R"re(([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))re"));
 
   for (const auto &tag : metaTag.globalMatch(head)) {
     QStringList keys;
@@ -191,7 +192,7 @@ Metadata parse(std::string_view html, const QUrl &pageUrl) {
   };
 
   if (!metadata.title) {
-    const QRegularExpression titleTag(QStringLiteral(R"(<title\b[^>]*>(.*?)</title\s*>)"),
+    const QRegularExpression titleTag(QStringLiteral(R"re(<title\b[^>]*>(.*?)</title\s*>)re"),
                                       MULTILINE_CASE_INSENSITIVE);
     if (const auto match = titleTag.match(head); match.hasMatch()) {
       metadata.title = cleanText(match.captured(1), MAX_TITLE_LENGTH);
