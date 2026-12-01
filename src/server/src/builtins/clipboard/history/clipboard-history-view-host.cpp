@@ -218,6 +218,12 @@ void ClipboardHistoryViewHost::loadDetail(const ClipboardHistoryEntry &entry) {
   m_detailErrorTitle.clear();
   m_detailErrorDescription.clear();
 
+  m_hasLinkPreview = entry.linkTitle || entry.linkDescription || entry.linkImage;
+  m_detailLinkTitle = entry.linkTitle.value_or(QString());
+  m_detailLinkDescription = entry.linkDescription.value_or(QString());
+  m_detailLinkImageSource =
+      entry.linkImage ? qml::imageSourceFor(ImageURL::http(QUrl(*entry.linkImage))) : QString();
+
   m_detailType = kindLabel(entry.kind);
   m_detailSize = formatSize(entry.size);
   m_detailCopiedAt = QDateTime::fromSecsSinceEpoch(entry.updatedAt).toString();
@@ -362,6 +368,10 @@ void ClipboardHistoryViewHost::clearDetail() {
   m_detailEncryptionIcon.clear();
   m_detailErrorTitle.clear();
   m_detailErrorDescription.clear();
+  m_hasLinkPreview = false;
+  m_detailLinkTitle.clear();
+  m_detailLinkDescription.clear();
+  m_detailLinkImageSource.clear();
   emit detailChanged();
 }
 

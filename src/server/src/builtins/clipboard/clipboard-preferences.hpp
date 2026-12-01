@@ -58,6 +58,7 @@ struct ClipboardPreferences {
   std::vector<std::string> ignoredApps;
   ClipboardEviction evictionThreshold = ClipboardEviction::Never;
   bool eraseOnStartup = false;
+  bool linkPreviews = false;
   std::string imageTaggingModel = std::string(AI::NO_MODEL);
 };
 
@@ -105,6 +106,12 @@ public:
   PreferenceMeta eraseOnStartup{
       .title = tr("Erase on startup"),
       .description = tr("Erase clipboard history every time the vicinae server is started"),
+  };
+  PreferenceMeta linkPreviews{
+      .title = tr("Link previews"),
+      .description = tr("Show the title, description and image of copied web links. Vicinae downloads each "
+                        "copied page to read them, so the site learns that the link was copied. Local "
+                        "addresses and links that look like one-time links are never fetched."),
   };
   PreferenceMeta imageTaggingModel{
       .title = tr("Image tagging model"),

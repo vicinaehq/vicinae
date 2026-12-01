@@ -97,6 +97,7 @@ void ClipboardExtension::preferencesChanged(const ClipboardPreferences &preferen
   clipman->setIgnorePasswords(preferences.ignorePasswords);
 #endif
 
+  clipman->setLinkPreviews(preferences.linkPreviews);
   clipman->setImageTaggingModel(preferences.imageTaggingModel == AI::NO_MODEL
                                     ? std::nullopt
                                     : std::optional(preferences.imageTaggingModel));

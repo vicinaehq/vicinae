@@ -7,6 +7,7 @@
 #include <vector>
 #include "common/paginated.hpp"
 #include "db/database.hpp"
+#include "services/clipboard/link-metadata.hpp"
 
 enum class ClipboardEncryptionType : std::uint8_t {
   None,
@@ -69,6 +70,9 @@ struct ClipboardHistoryEntry {
   ClipboardOfferKind kind;
   std::optional<QString> urlHost;
   ClipboardEncryptionType encryption;
+  std::optional<QString> linkTitle;
+  std::optional<QString> linkDescription;
+  std::optional<QString> linkImage;
 };
 
 struct ClipboardListSettings {
@@ -123,6 +127,12 @@ public:
    * not make the selection count as tagged. Fails if the selection is gone.
    */
   bool applyGeneratedMetadata(const QString &id, const QString &title, const QString &keywords);
+
+  /**
+   * Stores the preview of the page behind a copied link and makes its title and description searchable.
+   * Fails if the selection is gone.
+   */
+  bool setLinkMetadata(const QString &id, const LinkMetadata::Metadata &metadata);
 
   bool setPinned(const QString &id, bool pinned);
   bool tryBubbleUpSelection(const QString &idLike);

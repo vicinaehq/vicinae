@@ -63,7 +63,10 @@ void ClipboardHistorySection::setEntries(const PaginatedResponse<ClipboardHistor
 
 QString ClipboardHistorySection::itemId(int i) const { return m_entries[i].id; }
 
-QString ClipboardHistorySection::itemTitle(int i) const { return m_entries[i].textPreview; }
+QString ClipboardHistorySection::itemTitle(int i) const {
+  const auto &entry = m_entries[i];
+  return entry.linkTitle.value_or(entry.textPreview);
+}
 
 QString ClipboardHistorySection::itemSubtitle(int i) const {
   auto dt = QDateTime::fromSecsSinceEpoch(m_entries[i].updatedAt);
