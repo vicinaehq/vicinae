@@ -257,6 +257,10 @@ set(SRCS
 	src/services/clipboard/clipboard-service.cpp
 	src/services/clipboard/clipboard-image-labels.hpp
 	src/services/clipboard/clipboard-image-labels.cpp
+	src/services/clipboard/link-metadata.hpp
+	src/services/clipboard/link-metadata.cpp
+	src/services/clipboard/link-preview-fetcher.hpp
+	src/services/clipboard/link-preview-fetcher.cpp
 
 	src/services/local-storage/local-storage-service.hpp
 	src/services/local-storage/local-storage.cpp
@@ -1555,6 +1559,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/detail/TextViewer.qml
 	src/ui/qml/detail/FilePreview.qml
 	src/ui/qml/detail/ImagePreview.qml
+	src/ui/qml/detail/LinkPreview.qml
 	src/ui/qml/views/DMenuView.qml
 	src/ui/qml/views/ScriptOutputText.qml
 	src/ui/qml/views/ScriptExecutorView.qml
@@ -1868,6 +1873,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/builtin-icon/builtin-icon.cpp
 		src/services/audio-control/pactl/pactl-audio-control.cpp
 		src/services/clipboard/clipboard-mime.cpp
+		src/services/clipboard/link-metadata.cpp
 		src/services/extension-registry/extension-manifest.cpp
 		src/extension/render-tree.cpp
 		src/extension/views/deferred-actions-loader.hpp
@@ -1875,12 +1881,13 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/utils/utils.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
+		tests/link-metadata.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
-	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)
+	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui Qt6::Network)
 	target_compile_features(${TEST_TARGET} PUBLIC cxx_std_23)
 endif()
 

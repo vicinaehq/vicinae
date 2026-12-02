@@ -100,9 +100,13 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         s.total_count,
         s.keywords,
-        s.keywords_generated
+        s.keywords_generated,
+        s.link_title,
+        s.link_description,
+        s.link_image
       FROM (
         SELECT id, pinned_at, updated_at, kind, preferred_mime_type, keywords, keywords_generated,
+               link_title, link_description, link_image,
                COUNT(*) OVER() as total_count
         FROM selection
         ORDER BY pinned_at DESC, updated_at DESC
@@ -129,7 +133,10 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         COUNT(*) OVER() as count,
         selection.keywords,
-        selection.keywords_generated
+        selection.keywords_generated,
+        selection.link_title,
+        selection.link_description,
+        selection.link_image
       FROM selection
       JOIN data_offer o
         ON o.selection_id = selection.id
@@ -175,6 +182,9 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
                               .encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(9))};
 
     if (!stmt.isNull(8)) { dto.urlHost = stmt.columnQString(8); }
+    if (!stmt.isNull(13)) { dto.linkTitle = stmt.columnQString(13); }
+    if (!stmt.isNull(14)) { dto.linkDescription = stmt.columnQString(14); }
+    if (!stmt.isNull(15)) { dto.linkImage = stmt.columnQString(15); }
 
     response.totalCount = stmt.columnInt(10);
     response.data.push_back(dto);
@@ -250,6 +260,37 @@ bool ClipboardDatabase::applyGeneratedMetadata(const QString &id, const QString 
     if (!unindex.exec() || !rename.exec() || !indexSelectionContent(id, title) || !tag.exec()) {
       qWarning() << "Failed to apply generated metadata for id" << id << m_db.lastError().c_str();
       return false;
+    }
+
+    return true;
+  });
+}
+
+bool ClipboardDatabase::setLinkMetadata(const QString &id, const LinkMetadata::Metadata &metadata) {
+  return transaction([&](auto *) {
+    auto stmt = m_db.prepare(R"(
+      UPDATE selection SET link_title = :title, link_description = :description, link_image = :image
+      WHERE id = :id
+    )");
+    stmt.bind(":id", id);
+    stmt.bind(":title", metadata.title);
+    stmt.bind(":description", metadata.description);
+
+    if (metadata.image) {
+      stmt.bind(":image", metadata.image->toString(QUrl::FullyEncoded));
+    } else {
+      stmt.bindNull(":image");
+    }
+
+    if (!stmt.exec()) {
+      qWarning() << "Failed to set link metadata for id" << id << stmt.lastError().c_str();
+      return false;
+    }
+
+    if (m_db.changes() == 0) return false;
+
+    for (const auto &text : {metadata.title, metadata.description}) {
+      if (text && !indexSelectionContent(id, *text)) return false;
     }
 
     return true;
