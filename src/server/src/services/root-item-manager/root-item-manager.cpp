@@ -394,7 +394,7 @@ PreferenceValues RootItemManager::getProviderPreferenceValues(const QString &id)
 
   for (const Preference &pref : provider->preferences()) {
     const auto key = pref.name().toStdString();
-    if (values.contains(key)) continue;
+    if (preferences::storedValue(values, key)) continue;
     if (pref.isSecret()) {
       auto secret = getProviderSecretPreference(id, pref.name());
       values[key] = secret.is_null() ? pref.defaultOrNull() : std::move(secret);
@@ -427,7 +427,7 @@ PreferenceValues RootItemManager::getItemPreferenceValues(const EntrypointId &id
 
   for (const auto &pref : item->preferences()) {
     const auto key = pref.name().toStdString();
-    if (values.contains(key)) continue;
+    if (preferences::storedValue(values, key)) continue;
     if (pref.isSecret()) {
       auto secret = getEntrypointSecretPreference(id, pref.name());
       values[key] = secret.is_null() ? pref.defaultOrNull() : std::move(secret);
@@ -451,7 +451,7 @@ PreferenceValues RootItemManager::getToolPreferenceValues(const EntrypointId &id
   auto secrets = m_storage.scoped(QString::fromStdString(id.provider) + ":tool-preferences");
   for (const auto &pref : preferences) {
     const auto key = pref.name().toStdString();
-    if (values.contains(key)) continue;
+    if (::preferences::storedValue(values, key)) continue;
     auto value =
         pref.isSecret()
             ? qJsonValueToGlazeGeneric(secrets.getItem(getEntrypointSecretPreferenceKey(id, pref.name())))
