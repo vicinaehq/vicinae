@@ -95,7 +95,20 @@ PreferenceValues ExtensionCommandRuntime::resolvePreferenceValues(PreferenceValu
     };
   };
 
-  return preferences::resolveApplications(std::move(values), m_command->mergedPreferences(), resolve);
+  auto resolved =
+      preferences::resolveApplications(std::move(values), m_command->mergedPreferences(), resolve);
+
+  // An unset preference is left out rather than sent as null, because an extension reads it as
+  // `const { pref = fallback } = getPreferenceValues()` and a default only applies to a missing key.
+  for (auto it = resolved.begin(); it != resolved.end();) {
+    if (it->second.is_null()) {
+      it = resolved.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
+  return resolved;
 }
 
 void ExtensionCommandRuntime::load(const LaunchProps &props) {
