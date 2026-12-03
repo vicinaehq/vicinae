@@ -425,7 +425,8 @@ std::unique_ptr<QMimeData> RootFilesSection::dragMimeData(int i) const {
 
 std::unique_ptr<ActionPanelState> RootFilesSection::actionPanel(int i) const {
   if (std::cmp_greater_equal(i, m_files.size())) return nullptr;
-  return FileActions::actionPanel(m_files[i].path, scope().appContext());
+  return FileActions::actionPanel(m_files[i].path, scope().appContext(),
+                                  {.enterDirectories = m_browsingDirectory});
 }
 
 QString RootFallbackSection::sectionName() const {

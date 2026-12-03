@@ -218,11 +218,15 @@ public:
   std::unique_ptr<QMimeData> dragMimeData(int i) const override;
   std::unique_ptr<ActionPanelState> actionPanel(int i) const override;
 
-  void setFiles(std::vector<IndexerFileResult> files) { m_files = std::move(files); }
+  void setFiles(std::vector<IndexerFileResult> files, bool browsingDirectory = false) {
+    m_files = std::move(files);
+    m_browsingDirectory = browsingDirectory;
+  }
 
 private:
   AppService *m_appDb;
   std::vector<IndexerFileResult> m_files;
+  bool m_browsingDirectory = false;
 };
 
 class RootFallbackSection : public RootItemSection {
