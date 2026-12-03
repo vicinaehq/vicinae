@@ -503,7 +503,7 @@
     <message>
         <location line="+7"/>
         <source>Root file search</source>
-        <translation>البحث عن الملفات في البحث الرئيسي</translation>
+        <translation>إظهار الملفات في البحث الرئيسي</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -629,7 +629,7 @@
     <message>
         <location line="+13"/>
         <source>Output</source>
-        <translation>المُخرَج</translation>
+        <translation>المُخرَجات</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -884,7 +884,7 @@
     <message>
         <location line="+3"/>
         <source>Output</source>
-        <translation>المُخرَج</translation>
+        <translation>المُخرَجات</translation>
     </message>
     <message>
         <location filename="../src/builtins/ai/ai-commands-view-host.hpp" line="+20"/>
@@ -1134,7 +1134,7 @@
     <message>
         <location line="+8"/>
         <source>Window material</source>
-        <translation>خامة النافذة</translation>
+        <translation>تأثير خلفية النافذة</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1184,7 +1184,7 @@
     <message>
         <location line="+9"/>
         <source>Client-side decorations</source>
-        <translation>زخارف من جهة العميل</translation>
+        <translation>زخرفة النافذة من جهة العميل</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1239,7 +1239,7 @@
     <message>
         <location line="+10"/>
         <source>Native font rendering</source>
-        <translation>عرض الخطوط الأصلي</translation>
+        <translation>تصيير الخطوط الأصلي</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1475,7 +1475,7 @@
     <message>
         <location line="+5"/>
         <source>Unload immediately</source>
-        <translation>إلغاء التحميل فورًا</translation>
+        <translation>إخراج من الذاكرة فورًا</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1558,7 +1558,7 @@
     <message>
         <location line="+7"/>
         <source>Command crashed.</source>
-        <translation>تعطّل الأمر.</translation>
+        <translation>تعطّل تنفيذ الأمر.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -2332,7 +2332,7 @@
     <message>
         <location line="+0"/>
         <source>Ask a follow-up…</source>
-        <translation>اطرح سؤالًا متابعًا…</translation>
+        <translation>اطرح سؤال متابعة…</translation>
     </message>
 </context>
 <context>
@@ -3841,7 +3841,7 @@ npm run dev
     <message>
         <location line="+3"/>
         <source>Use as default</source>
-        <translation>الاستخدام كافتراضي</translation>
+        <translation>تعيين كافتراضي</translation>
     </message>
 </context>
 <context>
@@ -3996,12 +3996,12 @@ npm run dev
     <message>
         <location line="-28"/>
         <source>Stop Using as Default</source>
-        <translation>إلغاء الاستخدام كافتراضي</translation>
+        <translation>إلغاء التعيين كافتراضي</translation>
     </message>
     <message>
         <location line="+0"/>
         <source>Use as Default</source>
-        <translation>الاستخدام كافتراضي</translation>
+        <translation>تعيين كافتراضي</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -4142,7 +4142,7 @@ npm run dev
     <message>
         <location filename="../src/root-search/apple-shortcuts/apple-shortcut-root-provider.cpp" line="-75"/>
         <source>Edit in Shortcuts</source>
-        <translation>تعديل في Shortcuts</translation>
+        <translation>تعديل في الاختصارات</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -4499,7 +4499,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+23"/>
         <source>The tool was cancelled.</source>
-        <translation>أُلغيت الأداة.</translation>
+        <translation>أُلغي تنفيذ الأداة.</translation>
     </message>
 </context>
 <context>
@@ -4721,7 +4721,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+2"/>
         <source>Asks the vicinae server to anonymize telemetry data that was sent with your vicinae instance ID attached. The ID is only linked to your vicinae install, which has no direct relationship with your system.</source>
-        <translation>يطلب من خادم vicinae إخفاء هوية بيانات القياس التي أُرسلت مرفقةً بمعرّف نسخة vicinae الخاصة بك. هذا المعرّف مرتبط بتثبيت vicinae فقط، ولا علاقة مباشرة له بنظامك.</translation>
+        <translation>يطلب من خادم Vicinae إخفاء هوية بيانات القياس التي أُرسلت مرفقةً بمعرّف نسخة Vicinae الخاصة بك. هذا المعرّف مرتبط بتثبيت Vicinae فقط، ولا علاقة مباشرة له بنظامك.</translation>
     </message>
     <message>
         <location line="+19"/>
@@ -4731,7 +4731,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+4"/>
         <source>Past telemetry was successfully detached from your vicinae user ID.</source>
-        <translation>فُصلت بيانات القياس السابقة عن معرّف مستخدم vicinae الخاص بك بنجاح.</translation>
+        <translation>فُصلت بيانات القياس السابقة عن معرّف مستخدم Vicinae الخاص بك بنجاح.</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -4830,7 +4830,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="-11"/>
         <source>Window material</source>
-        <translation>خامة النافذة</translation>
+        <translation>تأثير خلفية النافذة</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -4970,7 +4970,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+1"/>
         <source>Send basic system and vicinae installation information on startup to help improve Vicinae.</source>
-        <translation>إرسال معلومات أساسية عن النظام وتثبيت vicinae عند بدء التشغيل للمساعدة في تحسين Vicinae.</translation>
+        <translation>إرسال معلومات أساسية عن النظام وتثبيت Vicinae عند بدء التشغيل للمساعدة في تحسين Vicinae.</translation>
     </message>
 </context>
 <context>
@@ -5463,7 +5463,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+15"/>
         <source>System can&apos;t logout</source>
-        <translation>لا يمكن للنظام تسجيل الخروج</translation>
+        <translation>لا يمكن تسجيل الخروج على هذا النظام</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -5541,7 +5541,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location filename="../src/services/global-shortcuts/macos-global-shortcut-backend.cpp" line="+166"/>
         <location line="+44"/>
         <source>unsupported or invalid trigger</source>
-        <translation>مشغِّل غير مدعوم أو غير صالح</translation>
+        <translation>تركيبة مفاتيح غير مدعومة أو غير صالحة</translation>
     </message>
     <message>
         <location line="-36"/>
@@ -5599,7 +5599,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location line="-2"/>
         <location line="+3"/>
         <source>Forward</source>
-        <translation>تقدّم</translation>
+        <translation>للأمام</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -5623,7 +5623,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+1"/>
         <source>Bundle ID</source>
-        <translation>Bundle ID</translation>
+        <translation>مُعرِّف الحزمة</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -5648,7 +5648,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location line="+1"/>
         <source>Copy Bundle ID</source>
-        <translation>نسخ Bundle ID</translation>
+        <translation>نسخ معرّف الحزمة</translation>
     </message>
 </context>
 <context>
@@ -6011,7 +6011,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location filename="../src/ui/qml/markdown/MdCallout.qml" line="+35"/>
         <source>Caution</source>
-        <translation>تنبيه</translation>
+        <translation>تحذير شديد</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -6090,7 +6090,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location filename="../src/builtins/vicinae/menu-bar-search-view-host.hpp" line="+38"/>
         <source>Results ({count} items)</source>
-        <translation>النتائج ({count} عنصر)</translation>
+        <translation>النتائج (العناصر: {count})</translation>
     </message>
     <message>
         <location line="+28"/>
@@ -6264,7 +6264,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
     <message>
         <location filename="../src/services/news/news-service.cpp" line="+68"/>
         <source>Telemetry</source>
-        <translation>القياس عن بُعد</translation>
+        <translation>بيانات القياس عن بُعد</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -6937,7 +6937,7 @@ Back to command in an instant...</source>
     <message>
         <location line="+5"/>
         <source>Copy ID Token</source>
-        <translation>نسخ رمز المعرّف</translation>
+        <translation>نسخ رمز الهوية (ID Token)</translation>
     </message>
     <message>
         <location line="+5"/>
@@ -7180,7 +7180,7 @@ Back to command in an instant...</source>
     <message>
         <location line="-36"/>
         <source>Open Location</source>
-        <translation>فتح الموقع</translation>
+        <translation>فتح موقع التطبيق</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -8400,7 +8400,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+34"/>
         <source>Reset to preference</source>
-        <translation>إعادة التعيين إلى التفضيل</translation>
+        <translation>إعادة التعيين إلى الخيار المفضل</translation>
     </message>
 </context>
 <context>
@@ -9112,7 +9112,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+0"/>
         <source>Videos</source>
-        <translation>الفيديوهات</translation>
+        <translation>مقاطع الفيديو</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -9127,7 +9127,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+0"/>
         <source>Archives</source>
-        <translation>الأرشيفات</translation>
+        <translation>الملفات المضغوطة</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -9711,12 +9711,12 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location filename="../src/builtins/power-management/power-management-extension.cpp" line="+94"/>
         <source>Put System to Sleep</source>
-        <translation>وضع النظام في السكون</translation>
+        <translation>إدخال النظام في وضع السكون</translation>
     </message>
     <message>
         <location line="+1"/>
         <source>Put system to sleep</source>
-        <translation>وضع النظام في السكون</translation>
+        <translation>إدخال النظام في وضع السكون</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -9822,7 +9822,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+4"/>
         <source>Expand as word</source>
-        <translation>التوسيع ككلمة</translation>
+        <translation>التوسيع ككلمة كاملة</translation>
     </message>
     <message>
         <location line="+9"/>
@@ -10006,7 +10006,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location filename="../src/builtins/power-management/power-management-extension.cpp" line="-99"/>
         <source>Soft Reboot System</source>
-        <translation>إعادة تشغيل النظام المرنة</translation>
+        <translation>إعادة تشغيل مرنة للنظام</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -10363,7 +10363,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location filename="../src/builtins/theme/theme-list-model.cpp" line="+22"/>
         <source>Default theme description</source>
-        <translation>وصف السمة الافتراضية</translation>
+        <translation>وصف افتراضي للسمة</translation>
     </message>
     <message>
         <location line="+64"/>
@@ -10565,7 +10565,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+2"/>
         <source>Cancelled</source>
-        <translation>أُلغي</translation>
+        <translation>ملغى</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -11006,7 +11006,7 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     <message>
         <location line="+2"/>
         <source>Show all third-party extensions that have been installed. This includes local extensions as well as extensions downloaded from the stores (vicinae and raycast).</source>
-        <translation>إظهار جميع إضافات الجهات الخارجية المثبّتة، بما فيها الإضافات المحلية والإضافات المنزّلة من المتاجر (vicinae وraycast).</translation>
+        <translation>إظهار جميع إضافات الجهات الخارجية المثبّتة، بما فيها الإضافات المحلية والإضافات المنزّلة من المتاجر (Vicinae وraycast).</translation>
     </message>
 </context>
 <context>
@@ -11028,9 +11028,9 @@ Every extension listed here has its source code available in the [vicinaehq/exte
 If you&apos;re looking to build your own extension, take a look at the [documentation](https://docs.vicinae.com/extensions/introduction). If you think your extension would be a good fit for the store, feel free to submit it!
 </source>
         <translation>
-# مرحبًا بك في متجر إضافات vicinae
+# مرحبًا بك في متجر إضافات Vicinae
 
-يضم متجر إضافات vicinae إضافات من تطوير المجتمع وافق عليها المساهمون الأساسيون لدينا.
+يضم متجر إضافات Vicinae إضافات من تطوير المجتمع وافق عليها المساهمون الأساسيون لدينا.
 
 الشيفرة المصدرية لكل إضافة مدرجة هنا متاحة في مستودع [vicinaehq/extensions](https://github.com/vicinaehq/extensions).
 
@@ -11150,7 +11150,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+6"/>
         <source>A launcher app, often misheard as &quot;Vicinity&quot;</source>
-        <translation>تطبيق مشغّل، يُسمع خطأً غالبًا كـ &quot;Vicinity&quot;</translation>
+        <translation>تطبيق مشغّل، غالبًا ما يُسمع خطأً على أنه &quot;Vicinity&quot;</translation>
     </message>
 </context>
 <context>
@@ -11243,7 +11243,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+9"/>
         <source>Added %1</source>
-        <translation>أُضيفت %1</translation>
+        <translation>أُضيفت في %1</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -11543,6 +11543,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     </message>
     <message>
         <location line="+2"/>
+        <location line="+0"/>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
@@ -11597,6 +11598,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     </message>
     <message>
         <location line="+3"/>
+        <location line="+0"/>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
@@ -11631,7 +11633,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+1"/>
         <source>Proxy</source>
-        <translation>الوكيل</translation>
+        <translation>الوكيل (Proxy)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -11961,6 +11963,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     </message>
     <message>
         <location line="+2"/>
+        <location line="+0"/>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
@@ -12073,7 +12076,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location filename="../src/services/global-shortcuts/windows-global-shortcut-backend.cpp" line="+308"/>
         <source>unsupported or invalid trigger</source>
-        <translation>مفتاح تشغيل غير مدعوم أو غير صالح</translation>
+        <translation>مفتاح تفعيل غير مدعوم أو غير صالح</translation>
     </message>
 </context>
 <context>
@@ -12221,7 +12224,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+1"/>
         <source>You need to connect at least one browser to vicinae using the browser extension in order to use this command.</source>
-        <translation>لاستخدام هذا الأمر، يجب ربط متصفح واحد على الأقل بـ vicinae عبر إضافة المتصفح.</translation>
+        <translation>لاستخدام هذا الأمر، يجب ربط متصفح واحد على الأقل بـ Vicinae عبر إضافة المتصفح.</translation>
     </message>
     <message>
         <location line="+11"/>
@@ -12536,7 +12539,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+2"/>
         <source>Myanmar</source>
-        <translation>الميانمارية</translation>
+        <translation>البورمية</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -12561,7 +12564,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+1"/>
         <source>N&apos;Ko</source>
-        <translation>أنكو</translation>
+        <translation>نكو</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12682,7 +12685,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+6"/>
         <source>Generic Move Up Action</source>
-        <translation>إجراء النقل للأعلى العام</translation>
+        <translation>إجراء النقل للأعلى</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -12692,7 +12695,7 @@ If you&apos;re looking to build your own extension, take a look at the [document
     <message>
         <location line="+6"/>
         <source>Generic Move Down Action</source>
-        <translation>إجراء النقل للأسفل العام</translation>
+        <translation>إجراء النقل للأسفل</translation>
     </message>
     <message>
         <location line="+1"/>
