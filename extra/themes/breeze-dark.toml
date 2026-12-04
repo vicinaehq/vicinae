@@ -1,0 +1,98 @@
+# Vicinae theme based on KDE Plasma's Breeze dark color scheme.
+# Surfaces, text and semantic colors come from Breeze's own scheme file (KDE/breeze,
+# colors/BreezeDark.colors), and the comment on each line names the group and key it came from.
+# The accent palette is Plasma's own accent swatch list (KDE/plasma-workspace,
+# kcms/colors/ui/AccentColorUI.qml), so core.accent can be swapped to any of them to match the
+# accent the desktop is set to.
+# Breeze's scheme file states no separator or frame color, because its style derives both as
+# mix(Window, WindowText, 0.2), where 0.2 is KColorScheme's frameContrast default and neither
+# Breeze scheme overrides it. The strokes below are that mix evaluated for this scheme.
+# Dividers and washes are drawn at the window's own opacity, which would discard alpha, so each
+# one is flattened over the surface it sits on. Text keeps its alpha, which composites as written.
+
+[meta]
+name = "Breeze Dark"
+description = "KDE Plasma Breeze dark palette"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#3DAEE9"                  # Colors:View DecorationFocus
+accent_foreground = "#FCFCFC"       # Colors:Selection ForegroundNormal
+background = "#202326"              # Colors:Window BackgroundNormal
+foreground = "#FCFCFC"              # Colors:Window ForegroundNormal
+secondary_background = "#292C30"    # Colors:Header BackgroundNormal
+border = "#4C4E51"                  # mix(Window, WindowText, 0.2)
+
+[colors.accents]
+blue = "#3DAEE9"
+green = "#3DD425"
+magenta = "#E93A9A"
+orange = "#E9643A"
+red = "#E93D58"
+yellow = "#E8CB2D"
+cyan = "#00D3B8"
+purple = "#926EE4"
+
+[colors.main_window]
+border = "colors.core.border"
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "colors.core.border"
+
+[colors.shortcut]
+border = "#535659"                  # mix(Button, ButtonText, 0.2)
+
+[colors.text]
+muted = "#A1A9B1"                   # Colors:Window ForegroundInactive
+danger = "#DA4453"                  # Colors:Window ForegroundNegative
+success = "#27AE60"                 # Colors:Window ForegroundPositive
+# Breeze leaves Qt's own PlaceholderText in place, which is the text color at half alpha. It
+# keeps its alpha because it is drawn over the input rather than over the window.
+placeholder = "#80FCFCFC"
+selection = { background = "#3DAEE9", foreground = "#FCFCFC" }
+
+[colors.text.links]
+default = "#1D99F3"                 # Colors:Window ForegroundLink
+visited = "#9B59B6"                 # Colors:Window ForegroundVisited
+
+[colors.input]
+background = "#141618"              # Colors:View BackgroundNormal
+border = "colors.core.border"
+border_focus = "colors.core.accent"
+border_error = "#DA4453"
+
+[colors.button.primary]
+background = "#292C30"              # Colors:Button BackgroundNormal
+foreground = "#FCFCFC"              # Colors:Button ForegroundNormal
+hover = { background = "#2D4655" }  # DecorationHover at 0.2 over the button
+focus = { outline = "colors.core.accent" }
+
+# Breeze fills a selected row with the full accent and white text, which is 2.5:1 and lands
+# below every theme bundled here. Vicinae always has a selected row, so this uses the scheme's
+# own alternate selection tone instead, which stays blue and carries the normal text color.
+[colors.list.item.selection]
+background = "#1E5774"              # Colors:Selection BackgroundAlternate
+foreground = "#FCFCFC"
+
+[colors.list.item.hover]
+background = "#263F4D"              # DecorationHover at 0.2 over the window
+foreground = "#FCFCFC"
+
+[colors.grid.item]
+background = "#292C30"
+hover = { outline = "colors.core.accent" }
+selection = { outline = "colors.core.accent" }
+
+[colors.tooltip]
+background = "#292C30"              # Colors:Tooltip BackgroundNormal
+foreground = "#FCFCFC"              # Colors:Tooltip ForegroundNormal
+border = "colors.core.border"
+
+[colors.scrollbars]
+background = "#8E9091"              # WindowText at 0.5 over the window
+
+[colors.loading]
+bar = "colors.core.accent"
+spinner = "colors.core.foreground"
