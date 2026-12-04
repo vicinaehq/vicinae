@@ -89,6 +89,7 @@ static constexpr auto EXCLUDED_FILENAMES = std::array{
     "DawnGraphiteCache",
     "DawnWebGPUCache",
     "__MACOSX",
+    "drive_c",
     ".Trash",
     "lost+found",
     ".snapshots",

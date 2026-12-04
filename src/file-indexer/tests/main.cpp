@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
+#include <filesystem>
 #include <ranges>
+#include "file-indexer/entry-filter.hpp"
 #include "file-indexer/io-pacer.hpp"
 #include "file-indexer/util.hpp"
 #include "file-indexer/vocabulary.hpp"
@@ -212,4 +214,17 @@ TEST_CASE("compactSubtrees drops paths covered by another path") {
 TEST_CASE("splitQueryWords trims and drops empty words") {
   CHECK(splitQueryWords("  hello   yo ") == std::vector<std::string_view>{"hello", "yo"});
   CHECK(splitQueryWords("") == std::vector<std::string_view>{});
+}
+
+TEST_CASE("EntryFilter skips Wine drive_c directories") {
+  namespace fs = std::filesystem;
+  auto const root = fs::temp_directory_path() / "vicinae-fi-drive-c-test";
+  fs::remove_all(root);
+  fs::create_directories(root / "pfx" / "drive_c");
+
+  EntryFilter const filter;
+  CHECK_FALSE(filter.shouldVisit(fs::directory_entry{root / "pfx" / "drive_c"}));
+  CHECK(filter.shouldVisit(fs::directory_entry{root / "pfx"}));
+
+  fs::remove_all(root);
 }
