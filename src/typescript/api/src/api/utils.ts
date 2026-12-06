@@ -1,18 +1,25 @@
 import type { PathLike } from "node:fs";
-import { rm } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { WindowManagement } from "./window-management";
 import type { Application, NotificationUrgency } from "./proto/api";
 import { getClient } from "./client";
 import { ImageLike, serializeProtoImage } from "./image";
 
 /**
-  @ignore - we should probably move this to raycast compat, I don't think we want that.
+ * Moves files or directories to the system trash, where they can be restored from.
+ * Paths are processed independently: if some of them can't be moved to the trash, the others still are and
+ * the returned promise rejects with an error listing the failed ones. Nothing is ever permanently deleted.
+ *
+ * @category System
  */
 export const trash = async (path: PathLike | PathLike[]): Promise<void> => {
 	const targets = Array.isArray(path) ? path : [path];
-	const promises = targets.map((p) => rm(p, { recursive: true }));
+	const paths = targets.map((p) =>
+		resolve(p instanceof URL ? fileURLToPath(p) : p.toString()),
+	);
 
-	await Promise.all(promises);
+	await getClient().Application.trash(paths);
 };
 
 /**

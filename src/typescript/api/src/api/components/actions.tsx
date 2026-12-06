@@ -18,7 +18,7 @@ import { reviveFormValues } from "./form-values";
 import { Icon } from "../icon";
 import { closeMainWindow } from "../controls";
 import { ActionPanel } from "./action-pannel";
-import { showToast } from "../toast";
+import { showToast, Toast } from "../toast";
 import type { ValueOf } from "../lib/types";
 
 type BaseActionProps = {
@@ -78,9 +78,10 @@ export namespace Action {
 	export namespace Trash {
 		type PathArg = PathLike | PathLike[];
 
-		export type Props = BaseActionProps & {
+		export type Props = Omit<BaseActionProps, "title"> & {
 			paths: PathArg;
 			onTrash?: (paths: PathArg) => void;
+			title?: string;
 		};
 	}
 
@@ -253,15 +254,30 @@ const OpenWith: React.FC<Action.OpenWith.Props> = ({
 	);
 };
 
-const Trash: React.FC<Action.Trash.Props> = ({ title, paths, ...props }) => {
-	const actionTitle = title ?? `Delete item${Array.isArray(paths) ? "s" : ""}`;
-
+const Trash: React.FC<Action.Trash.Props> = ({
+	title = "Move to Trash",
+	icon = Icon.Trash,
+	style = "destructive",
+	paths,
+	...props
+}) => {
 	return (
 		<ActionRoot
-			title={actionTitle}
+			title={title}
+			icon={icon}
+			style={style}
 			{...props}
 			onAction={async () => {
-				await trash(paths);
+				try {
+					await trash(paths);
+				} catch (error) {
+					showToast({
+						style: Toast.Style.Failure,
+						title: "Failed to move to Trash",
+						message: error instanceof Error ? error.message : String(error),
+					});
+					return;
+				}
 				props.onTrash?.(paths);
 			}}
 		/>

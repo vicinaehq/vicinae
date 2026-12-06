@@ -1,4 +1,8 @@
 #pragma once
+#include <QFile>
+#include <QtConcurrent/QtConcurrent>
+#include <filesystem>
+#include <format>
 #include "generated/tsapi.hpp"
 #include "services/app-service/app-service.hpp"
 
@@ -62,7 +66,38 @@ public:
     return tsapi::Result<bool>::ok(ok);
   }
 
+  Void::Future trash(std::vector<std::string> paths) override {
+    return QtConcurrent::run([paths = std::move(paths)] -> Void::Type {
+      std::string failed;
+      for (const auto &path : paths) {
+        if (moveToTrash(path)) continue;
+        if (!failed.empty()) failed += ", ";
+        failed += path;
+      }
+      if (failed.empty()) return {};
+      return std::unexpected(std::format("Could not move to trash: {}", failed));
+    });
+  }
+
 private:
+  static bool moveToTrash(const std::string &path) {
+    QString trashed;
+    if (!QFile::moveToTrash(QString::fromStdString(path), &trashed)) return false;
+#ifdef Q_OS_LINUX
+    // Qt reports success when it hard-links a file into the trash but can't unlink the original (read-only
+    // parent directory): drop the stray trash entry and report the failure.
+    std::error_code ec;
+    std::filesystem::path const inTrash = trashed.toStdString();
+    if (trashed.isEmpty() || !std::filesystem::equivalent(path, inTrash, ec)) return true;
+    std::filesystem::remove(inTrash, ec);
+    std::filesystem::remove(
+        inTrash.parent_path().parent_path() / "info" / (inTrash.filename().string() + ".trashinfo"), ec);
+    return false;
+#else
+    return true;
+#endif
+  }
+
   static tsapi::Application appToTsapi(const ::AbstractApplication &app) {
     return {.id = app.id().toStdString(),
             .name = app.displayName().toStdString(),
