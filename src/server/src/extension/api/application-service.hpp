@@ -1,17 +1,16 @@
 #pragma once
-#include <QFile>
 #include <QtConcurrent/QtConcurrent>
-#include <filesystem>
 #include <format>
 #include "generated/tsapi.hpp"
 #include "services/app-service/app-service.hpp"
+#include "services/trash/abstract-trash.hpp"
 
 class ExtApplicationService : public tsapi::AbstractApplication {
   using Void = tsapi::Result<void>;
 
 public:
-  ExtApplicationService(tsapi::RpcTransport &transport, AppService &appDb)
-      : tsapi::AbstractApplication(transport), m_appDb(appDb) {}
+  ExtApplicationService(tsapi::RpcTransport &transport, AppService &appDb, const AbstractTrash &trash)
+      : tsapi::AbstractApplication(transport), m_appDb(appDb), m_trash(trash) {}
 
   tsapi::Result<std::vector<tsapi::Application>>::Future list(std::optional<std::string> target) override {
     auto apps = target ? m_appDb.findOpeners(QString::fromStdString(*target)) : m_appDb.list();
@@ -67,10 +66,10 @@ public:
   }
 
   Void::Future trash(std::vector<std::string> paths) override {
-    return QtConcurrent::run([paths = std::move(paths)] -> Void::Type {
+    return QtConcurrent::run([&trash = m_trash, paths = std::move(paths)] -> Void::Type {
       std::string failed;
       for (const auto &path : paths) {
-        if (moveToTrash(path)) continue;
+        if (trash.moveToTrash(QString::fromStdString(path).toStdU16String())) continue;
         if (!failed.empty()) failed += ", ";
         failed += path;
       }
@@ -80,24 +79,6 @@ public:
   }
 
 private:
-  static bool moveToTrash(const std::string &path) {
-    QString trashed;
-    if (!QFile::moveToTrash(QString::fromStdString(path), &trashed)) return false;
-#ifdef Q_OS_LINUX
-    // Qt reports success when it hard-links a file into the trash but can't unlink the original (read-only
-    // parent directory): drop the stray trash entry and report the failure.
-    std::error_code ec;
-    std::filesystem::path const inTrash = trashed.toStdString();
-    if (trashed.isEmpty() || !std::filesystem::equivalent(path, inTrash, ec)) return true;
-    std::filesystem::remove(inTrash, ec);
-    std::filesystem::remove(
-        inTrash.parent_path().parent_path() / "info" / (inTrash.filename().string() + ".trashinfo"), ec);
-    return false;
-#else
-    return true;
-#endif
-  }
-
   static tsapi::Application appToTsapi(const ::AbstractApplication &app) {
     return {.id = app.id().toStdString(),
             .name = app.displayName().toStdString(),
@@ -106,4 +87,5 @@ private:
   }
 
   AppService &m_appDb;
+  const AbstractTrash &m_trash;
 };

@@ -18,6 +18,7 @@
 #include "services/browser-extension-service.hpp"
 #include "services/power-manager/power-manager.hpp"
 #include "services/tray-host/abstract-tray-host.hpp"
+#include "services/trash/abstract-trash.hpp"
 #include "services/script-command/script-command-service.hpp"
 #include "services/shortcut/shortcut-service.hpp"
 #include "services/calculator-service/calculator-service.hpp"
@@ -80,6 +81,7 @@ OAuthService *ServiceRegistry::oauthService() const { return m_oauthService.get(
 PowerManager *ServiceRegistry::powerManager() const { return m_powerManager.get(); }
 
 AbstractTrayHost *ServiceRegistry::trayHost() const { return m_trayHost.get(); }
+AbstractTrash *ServiceRegistry::trash() const { return m_trash.get(); }
 
 ScriptCommandService *ServiceRegistry::scriptDb() const { return m_scriptCommandService.get(); }
 
@@ -158,6 +160,8 @@ void ServiceRegistry::setPowerManager(std::unique_ptr<PowerManager> powman) {
 void ServiceRegistry::setTrayHost(std::unique_ptr<AbstractTrayHost> service) {
   m_trayHost = std::move(service);
 }
+
+void ServiceRegistry::setTrash(std::unique_ptr<AbstractTrash> service) { m_trash = std::move(service); }
 
 void ServiceRegistry::setWindowManager(std::unique_ptr<WindowManager> manager) {
   m_windowManager = std::move(manager);

@@ -627,6 +627,12 @@ set(SRCS
 	src/services/tray-host/dummy-tray-host.hpp
 	src/services/tray-host/tray-host.hpp
 	src/services/tray-host/tray-host.cpp
+
+	src/services/trash/abstract-trash.hpp
+	src/services/trash/qt-trash.hpp
+	src/services/trash/qt-trash.cpp
+	src/services/trash/trash.hpp
+	src/services/trash/trash.cpp
 	src/builtins/vicinae/search-tray-view-host.hpp
 	src/builtins/vicinae/search-tray-command.hpp
 
@@ -1185,6 +1191,8 @@ if (UNIX AND NOT APPLE)
 		src/services/file-chooser/xdp-file-chooser/xdp-file-chooser.hpp
 		src/services/file-chooser/xdp-file-chooser/xdp-file-chooser.cpp
 		src/services/power-manager/systemd/systemd-power-manager.cpp
+		src/services/trash/xdg/xdg-trash.hpp
+		src/services/trash/xdg/xdg-trash.cpp
 		src/services/tray-host/sni/sni-types.hpp
 		src/services/tray-host/sni/sni-types.cpp
 		src/services/tray-host/sni/sni-tray-host.hpp
