@@ -389,6 +389,12 @@ set(SRCS
 	src/builtins/system/browse-apps-preferences.hpp
 	src/builtins/system/browse-apps-view-host.hpp
 	src/builtins/system/browse-apps-view-host.cpp
+	src/builtins/system/manage-drives-view-host.hpp
+	src/builtins/system/manage-drives-view-host.cpp
+	src/services/drives/abstract-drive-manager.hpp
+	src/services/drives/abstract-drive-manager.cpp
+	src/services/drives/dummy-drive-manager.hpp
+	src/services/drives/drive-service.hpp
 	src/builtins/browser/browser-tabs-model.hpp
 	src/builtins/browser/browser-tabs-model.cpp
 	src/builtins/browser/browser-tabs-view-host.hpp
@@ -987,6 +993,8 @@ if (APPLE)
 		src/services/selection/macos-selection-service.mm
 		src/services/power-manager/macos/macos-power-manager.hpp
 		src/services/power-manager/macos/macos-power-manager.mm
+		src/services/drives/macos/diskarbitration-drive-manager.hpp
+		src/services/drives/macos/diskarbitration-drive-manager.mm
 		src/services/audio-control/macos/coreaudio-audio-control.hpp
 		src/services/audio-control/macos/coreaudio-audio-control.cpp
 		src/services/window-manager/macos/macos-window.hpp
@@ -1031,6 +1039,7 @@ if (APPLE)
 		src/services/paste/macos-paste-service.mm
 		src/services/selection/macos-selection-service.mm
 		src/services/power-manager/macos/macos-power-manager.mm
+		src/services/drives/macos/diskarbitration-drive-manager.mm
 		src/services/window-manager/macos/macos-window.mm
 		src/services/window-manager/macos/macos-window-manager.mm
 		src/services/snippet/macos-snippet-server.mm
@@ -1113,6 +1122,8 @@ elseif (WIN32)
 		src/services/trash/windows/windows-trash.cpp
 		src/services/power-manager/windows/windows-power-manager.hpp
 		src/services/power-manager/windows/windows-power-manager.cpp
+		src/services/drives/windows/windows-drive-manager.hpp
+		src/services/drives/windows/windows-drive-manager.cpp
 		src/utils/win-chassis.hpp
 		src/utils/win-chassis.cpp
 		src/services/update/windows-update-installer.hpp
@@ -1198,6 +1209,8 @@ if (UNIX AND NOT APPLE)
 		src/services/power-manager/systemd/systemd-power-manager.cpp
 		src/services/trash/xdg/xdg-trash.hpp
 		src/services/trash/xdg/xdg-trash.cpp
+		src/services/drives/linux/udisks-drive-manager.hpp
+		src/services/drives/linux/udisks-drive-manager.cpp
 		src/services/tray-host/sni/sni-types.hpp
 		src/services/tray-host/sni/sni-types.cpp
 		src/services/tray-host/sni/sni-tray-host.hpp
@@ -1926,4 +1939,12 @@ if(BUILD_TESTS)
 	)
 	target_link_libraries(vicinae-document-tests PRIVATE JKQTMathText6 Qt6::Quick Qt6::Svg Qt6::Test glaze::glaze)
 	target_compile_features(vicinae-document-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-drives-tests
+		tests/drives.cpp
+		src/services/drives/abstract-drive-manager.hpp
+		src/services/drives/abstract-drive-manager.cpp
+	)
+	target_include_directories(vicinae-drives-tests PRIVATE src)
+	target_link_libraries(vicinae-drives-tests PRIVATE Qt6::Core Qt6::Test)
+	target_compile_features(vicinae-drives-tests PRIVATE cxx_std_23)
 endif()

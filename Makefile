@@ -109,6 +109,7 @@ test:
 	#./$(BIN_DIR)/vicinae-server-tests
 	QT_QPA_PLATFORM=offscreen ./$(BIN_DIR)/vicinae-document-tests
 	QT_QPA_PLATFORM=offscreen ./$(BIN_DIR)/vicinae-notes-tests
+	QT_QPA_PLATFORM=offscreen ./$(BIN_DIR)/vicinae-drives-tests
 	./$(BIN_DIR)/xdgpp-tests
 	./$(BIN_DIR)/scriptcommand-tests
 	./$(BIN_DIR)/vicinae-file-indexer-tests
