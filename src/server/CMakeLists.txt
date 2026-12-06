@@ -1053,6 +1053,7 @@ if (APPLE)
 		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge")
 	list(APPEND LIBS "-framework QuickLookThumbnailing" "-framework CoreGraphics")
+	list(APPEND LIBS "-framework DiskArbitration" "-framework IOKit")
 
 	if (AUTO_ENABLE_AUTOSTART)
 		add_compile_definitions(AUTO_ENABLE_AUTOSTART)
