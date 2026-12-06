@@ -2,11 +2,9 @@
 #include "command/command-database.hpp"
 #include "common/context.hpp"
 #include "builtins/system/browse-apps-preferences.hpp"
-#include "builtins/system/browse-apps-view-host.hpp"
 #include "command/single-view-command-context.hpp"
 #include "command/typed-command.hpp"
 #include "builtins/system/system-run-model.hpp"
-#include "builtins/system/system-run-view-host.hpp"
 #include "builtins/system/bash-tool.hpp"
 #include "builtins/system/open-tool.hpp"
 #include "theme/colors.hpp"
@@ -17,8 +15,8 @@
 
 #ifndef Q_OS_WIN
 #include "xdgpp/desktop-entry/exec.hpp"
-#include "builtins/system/set-default-browser-view-host.hpp"
-#include "builtins/system/set-default-terminal-view-host.hpp"
+#include "builtins/system/default-browser-section.hpp"
+#include "builtins/system/default-terminal-section.hpp"
 #endif
 
 namespace {
@@ -44,7 +42,7 @@ class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
     auto args = ctrl.launchProps().arguments;
 
     if (args.empty() || args.front().second.isEmpty()) {
-      ctrl.context()->navigation->pushView(new SystemRunViewHost);
+      ctrl.context()->navigation->pushView(new QmlViewHost(u"SystemRunView"));
       return;
     }
 
@@ -86,8 +84,10 @@ class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
   }
 };
 
-class SystemBrowseApps : public TypedViewCommand<BrowseAppsViewHost, BrowseAppsPreferences> {
+class SystemBrowseApps : public TypedQmlViewCommand<BrowseAppsPreferences> {
   Q_DECLARE_TR_FUNCTIONS(SystemBrowseApps)
+
+  QString viewComponent() const override { return QStringLiteral("BrowseAppsView"); }
 
   QString id() const override { return "browse-apps"; }
   QString name() const override { return tr("Browse Apps"); }
@@ -102,7 +102,9 @@ class SystemBrowseApps : public TypedViewCommand<BrowseAppsViewHost, BrowseAppsP
 };
 
 #ifdef Q_OS_LINUX
-class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost> {
+class SetDefaultTerminal : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SetDefaultTerminalView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SetDefaultTerminal)
 
   QString id() const override { return "set-default-terminal"; }
@@ -112,7 +114,9 @@ class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost>
   ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(QColor(128, 132, 138)); }
 };
 
-class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
+class SetDefaultBrowser : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SetDefaultBrowserView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SetDefaultBrowser)
 
   QString id() const override { return "set-default-browser"; }

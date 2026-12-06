@@ -32,6 +32,10 @@ private:
   Q_PROPERTY(int windowWidth READ windowWidth NOTIFY changed)
   Q_PROPERTY(int windowHeight READ windowHeight NOTIFY changed)
   Q_PROPERTY(bool emacsMode READ emacsMode NOTIFY changed)
+  Q_PROPERTY(bool wrapNavigation READ wrapNavigation NOTIFY changed)
+  Q_PROPERTY(bool clockEnabled READ clockEnabled NOTIFY changed)
+  Q_PROPERTY(int clockInterval READ clockInterval NOTIFY changed)
+  Q_PROPERTY(QString clockFormat READ clockFormat NOTIFY changed)
   Q_PROPERTY(bool considerPreedit READ considerPreedit NOTIFY changed)
   Q_PROPERTY(bool activateOnSingleClick READ activateOnSingleClick NOTIFY changed)
   Q_PROPERTY(bool blurEnabled READ blurEnabled NOTIFY changed)
@@ -109,6 +113,13 @@ public:
   int windowHeight() const { return cfg().launcherWindow.size.height; }
   bool emacsMode() const { return KeyBindingService::getMode(cfg().keybinding) == KeyBindingMode::Emacs; }
   bool considerPreedit() const { return cfg().considerPreedit; }
+  bool wrapNavigation() const { return cfg().wrapNavigation; }
+  bool clockEnabled() const { return cfg().launcherWindow.clock.enabled; }
+  int clockInterval() const { return static_cast<int>(cfg().launcherWindow.clock.interval); }
+  // empty when the short time format of the locale applies
+  QString clockFormat() const {
+    return QString::fromStdString(cfg().launcherWindow.clock.format.value_or(""));
+  }
   bool activateOnSingleClick() const { return cfg().activateOnSingleClick; }
   QString windowMaterial() const {
     return QString::fromStdString(

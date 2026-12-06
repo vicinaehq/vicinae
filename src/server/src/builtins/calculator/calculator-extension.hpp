@@ -1,6 +1,6 @@
 #pragma once
 #include <QCoreApplication>
-#include "builtins/calculator/calc-history-view-host.hpp"
+#include "builtins/calculator/calc-history-model.hpp"
 #include "services/calculator-service/abstract-calculator-backend.hpp"
 #include "services/calculator-service/calculator-service.hpp"
 #include "command/command-database.hpp"
@@ -13,7 +13,9 @@
 #include "vicinae.hpp"
 #include <qfuturewatcher.h>
 
-class CalculatorHistoryCommand : public BuiltinViewCommand<CalcHistoryViewHost> {
+class CalculatorHistoryCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("CalcHistoryView"); }
+
   Q_DECLARE_TR_FUNCTIONS(CalculatorHistoryCommand)
   QString id() const override { return "history"; }
   QString name() const override { return tr("Calculator history"); }

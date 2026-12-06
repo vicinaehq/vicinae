@@ -186,26 +186,19 @@
         <source>Additional words to index this item against</source>
         <translation>Дополнительные слова для индексации этого элемента</translation>
     </message>
-</context>
-<context>
-    <name>AliasFormViewHost</name>
     <message>
-        <location filename="../src/qml/alias-form-view-host.cpp" line="+28" />
         <source>Set alias - %1</source>
         <translation>Задать алиас - %1</translation>
     </message>
     <message>
-        <location line="+6" />
         <source>Submit</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location line="+13" />
         <source>Alias modified</source>
         <translation>Алиас изменён</translation>
     </message>
     <message>
-        <location line="+3" />
         <source>Failed to modify alias</source>
         <translation>Не удалось изменить алиас</translation>
     </message>
@@ -475,14 +468,6 @@
     </message>
 </context>
 <context>
-    <name>BrowseAppsViewHost</name>
-    <message>
-        <location filename="../src/qml/browse-apps-view-host.cpp" line="+12" />
-        <source>Search apps...</source>
-        <translation>Поиск приложений...</translation>
-    </message>
-</context>
-<context>
     <name>BrowseFontsCommand</name>
     <message>
         <location filename="../src/extensions/font/browse-fonts-command.hpp" line="+8" />
@@ -591,14 +576,6 @@
     </message>
 </context>
 <context>
-    <name>BrowserTabsViewHost</name>
-    <message>
-        <location filename="../src/qml/browser-tabs-view-host.cpp" line="+12" />
-        <source>Search, focus and close tabs</source>
-        <translation>Поиск, фокус и закрытие вкладок</translation>
-    </message>
-</context>
-<context>
     <name>BuiltinIconsSection</name>
     <message>
         <location filename="../src/qml/builtin-icons-model.hpp" line="+20" />
@@ -609,14 +586,6 @@
         <location filename="../src/qml/builtin-icons-model.cpp" line="+15" />
         <source>Copy Icon Name</source>
         <translation>Копировать имя значка</translation>
-    </message>
-</context>
-<context>
-    <name>BuiltinIconsViewHost</name>
-    <message>
-        <location filename="../src/qml/builtin-icons-view-host.cpp" line="+10" />
-        <source>Search icons...</source>
-        <translation>Поиск значков...</translation>
     </message>
 </context>
 <context>
@@ -643,14 +612,6 @@
         <location line="+2" />
         <source>Copy question and answer</source>
         <translation>Копировать вопрос и ответ</translation>
-    </message>
-</context>
-<context>
-    <name>CalcHistoryViewHost</name>
-    <message>
-        <location filename="../src/qml/calc-history-view-host.cpp" line="+92" />
-        <source>Search past calculations...</source>
-        <translation>Поиск по прошлым вычислениям...</translation>
     </message>
 </context>
 <context>
@@ -956,97 +917,33 @@
         <source>Preview not available for this content type</source>
         <translation>Предпросмотр недоступен для этого типа содержимого</translation>
     </message>
-</context>
-<context>
-    <name>ClipboardHistoryViewHost</name>
     <message>
-        <location filename="../src/qml/clipboard-history-view-host.hpp" line="+88" />
-        <source>Loading...</source>
-        <translation>Загрузка...</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/clipboard-history-view-host.cpp" line="+72" />
-        <source>All</source>
-        <translation>Все</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Text</source>
-        <translation>Текст</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Images</source>
-        <translation>Изображения</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Links</source>
-        <translation>Ссылки</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Files</source>
-        <translation>Файлы</translation>
-    </message>
-    <message>
-        <location line="+31" />
         <source>Browse clipboard history...</source>
         <translation>Просмотр истории буфера обмена...</translation>
     </message>
     <message>
-        <location line="+4" />
+        <source>Loading...</source>
+        <translation>Загрузка...</translation>
+    </message>
+    <message>
         <source>Clipboard monitoring unavailable</source>
         <translation>Отслеживание буфера обмена недоступно</translation>
     </message>
     <message>
-        <location line="+68" />
         <source>Pause clipboard</source>
         <translation>Приостановить буфер обмена</translation>
     </message>
     <message>
-        <location line="+4" />
         <source>Resume clipboard</source>
         <translation>Возобновить буфер обмена</translation>
     </message>
     <message numerus="yes">
-        <location line="+8" />
         <source>%n Items</source>
         <translation>
             <numerusform>%n элемент</numerusform>
             <numerusform>%n элемента</numerusform>
             <numerusform>%n элементов</numerusform>
         </translation>
-    </message>
-    <message>
-        <location line="+28" />
-        <source>Decryption failed</source>
-        <translation>Ошибка расшифровки</translation>
-    </message>
-    <message>
-        <location line="+2" />
-        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
-        <translation>Vicinae не удалось расшифровать данные этого выделения. Скорее всего, они были зашифрованы другим ключом и восстановлению не подлежат. Вы можете удалить эту запись из истории.</translation>
-    </message>
-    <message>
-        <location line="+5" />
-        <source>Data unavailable</source>
-        <translation>Данные недоступны</translation>
-    </message>
-    <message>
-        <location line="+1" />
-        <source>The data for this selection could not be found on disk.</source>
-        <translation>Данные для этого выделения не найдены на диске.</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Data is encrypted</source>
-        <translation>Данные зашифрованы</translation>
-    </message>
-    <message>
-        <location line="+2" />
-        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
-        <translation>Данные этого выделения ранее были зашифрованы, но сейчас буфер обмена не настроен на шифрование. Обычно это исправляется включением шифрования в настройках.</translation>
     </message>
 </context>
 <context>
@@ -1298,6 +1195,18 @@
         <source>Template</source>
         <translation>Шаблон</translation>
     </message>
+    <message>
+        <source>Create extension</source>
+        <translation>Создать расширение</translation>
+    </message>
+    <message>
+        <source>Form has errors</source>
+        <translation>В форме есть ошибки</translation>
+    </message>
+    <message>
+        <source>Failed to create extension</source>
+        <translation>Не удалось создать расширение</translation>
+    </message>
 </context>
 <context>
     <name>CreateExtensionSuccessViewHost</name>
@@ -1333,52 +1242,6 @@ npm run dev
 
 Подробнее о разработке расширений — в [документации Vicinae](https://docs.vicinae.com/).
 </translation>
-    </message>
-    <message>
-        <location line="+37" />
-        <source>Open in %1</source>
-        <translation>Открыть в %1</translation>
-    </message>
-</context>
-<context>
-    <name>CreateExtensionViewHost</name>
-    <message>
-        <location filename="../src/qml/create-extension-view-host.cpp" line="+37" />
-        <source>Create extension</source>
-        <translation>Создать расширение</translation>
-    </message>
-    <message>
-        <location line="+19" />
-        <location line="+4" />
-        <location line="+19" />
-        <location line="+5" />
-        <source>Min. 3 chars</source>
-        <translation>Мин. 3 символа</translation>
-    </message>
-    <message>
-        <location line="-20" />
-        <source>Min. 16 chars</source>
-        <translation>Мин. 16 символов</translation>
-    </message>
-    <message>
-        <location line="+9" />
-        <source>Must exist</source>
-        <translation>Обязательное поле</translation>
-    </message>
-    <message>
-        <location line="+18" />
-        <source>Form has errors</source>
-        <translation>В форме есть ошибки</translation>
-    </message>
-    <message>
-        <location line="+21" />
-        <source>Failed to create extension</source>
-        <translation>Не удалось создать расширение</translation>
-    </message>
-    <message>
-        <location line="+10" />
-        <source>Extension created!</source>
-        <translation>Расширение создано!</translation>
     </message>
 </context>
 <context>
@@ -1455,23 +1318,9 @@ npm run dev
         <source>Type</source>
         <translation>Тип</translation>
     </message>
-</context>
-<context>
-    <name>DMenuViewHost</name>
     <message>
-        <location filename="../src/qml/dmenu-view-host.cpp" line="+35" />
         <source>Search entries...</source>
         <translation>Поиск элементов...</translation>
-    </message>
-    <message>
-        <location line="+73" />
-        <source>Pass search text</source>
-        <translation>Передать текст поиска</translation>
-    </message>
-    <message>
-        <location line="+5" />
-        <source>Pass and copy search text</source>
-        <translation>Передать и скопировать текст поиска</translation>
     </message>
 </context>
 <context>
@@ -1580,21 +1429,15 @@ npm run dev
         <source>Keywords</source>
         <translation>Ключевые слова</translation>
     </message>
-</context>
-<context>
-    <name>EditKeywordsViewHost</name>
     <message>
-        <location filename="../src/qml/edit-keywords-view-host.cpp" line="+27" />
         <source>Submit</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location line="+11" />
         <source>Keywords edited</source>
         <translation>Ключевые слова изменены</translation>
     </message>
     <message>
-        <location line="+3" />
         <source>Failed to edit keywords</source>
         <translation>Не удалось изменить ключевые слова</translation>
     </message>
@@ -1610,11 +1453,6 @@ npm run dev
 <context>
     <name>EmojiGridModel</name>
     <message>
-        <location filename="../src/qml/emoji-grid-model.hpp" line="+58" />
-        <source>Search for emojis and symbols...</source>
-        <translation>Поиск эмодзи и символов...</translation>
-    </message>
-    <message>
         <location filename="../src/qml/emoji-grid-model.cpp" line="+241" />
         <source>Pinned</source>
         <translation>Закреплённые</translation>
@@ -1624,11 +1462,7 @@ npm run dev
         <source>Recently used</source>
         <translation>Недавние</translation>
     </message>
-</context>
-<context>
-    <name>EmojiGridViewHost</name>
     <message>
-        <location filename="../src/qml/emoji-grid-view-host.hpp" line="+64" />
         <source>All</source>
         <translation>Все</translation>
     </message>
@@ -1698,30 +1532,6 @@ npm run dev
         <location line="+3" />
         <source>No View</source>
         <translation>Без интерфейса</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionErrorViewHost</name>
-    <message>
-        <location filename="../src/qml/extension-error-view-host.cpp" line="+6" />
-        <source># Extension crashed 💥!
-
-This extension threw an uncaught exception and crashed as a result.
-
-Find the full stacktrace below. You can also directly copy it from the action menu.
-
-```
-%1
-```</source>
-        <translation># Расширение аварийно завершилось 💥!
-
-Это расширение вызвало необработанное исключение и из-за этого завершилось.
-
-Полный стектрейс — ниже. Его также можно скопировать из меню действий.
-
-```
-%1
-```</translation>
     </message>
 </context>
 <context>
@@ -1872,14 +1682,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>FontBrowserViewHost</name>
-    <message>
-        <location filename="../src/qml/font-browser-view-host.hpp" line="+56" />
-        <source>All</source>
-        <translation>Все</translation>
-    </message>
-</context>
-<context>
     <name>FontExtension</name>
     <message>
         <location filename="../src/extensions/font/font-extension.hpp" line="+9" />
@@ -1890,11 +1692,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
 <context>
     <name>FontGridModel</name>
     <message>
-        <location filename="../src/qml/font-grid-model.hpp" line="+47" />
-        <source>Search fonts...</source>
-        <translation>Поиск шрифтов...</translation>
-    </message>
-    <message>
         <location filename="../src/qml/font-grid-model.cpp" line="+133" />
         <source>All Fonts (%1)</source>
         <translation>Все шрифты (%1)</translation>
@@ -1903,6 +1700,10 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location line="+15" />
         <source>Results (%1)</source>
         <translation>Результаты (%1)</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
     </message>
 </context>
 <context>
@@ -2298,14 +2099,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>InstalledExtensionsViewHost</name>
-    <message>
-        <location filename="../src/qml/installed-extensions-view-host.cpp" line="+12" />
-        <source>Search extensions...</source>
-        <translation>Поиск расширений...</translation>
-    </message>
-</context>
-<context>
     <name>InternalExtension</name>
     <message>
         <location filename="../src/extensions/internal/internal-extension.hpp" line="+12" />
@@ -2380,14 +2173,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>LocalStorageItemViewHost</name>
-    <message>
-        <location filename="../src/qml/local-storage-view-host.cpp" line="+23" />
-        <source>Search items...</source>
-        <translation>Поиск элементов...</translation>
-    </message>
-</context>
-<context>
     <name>LocalStorageNamespaceSection</name>
     <message>
         <location filename="../src/qml/local-storage-model.hpp" line="-11" />
@@ -2398,14 +2183,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location filename="../src/qml/local-storage-model.cpp" line="-16" />
         <source>Browse namespace</source>
         <translation>Просмотреть пространство имён</translation>
-    </message>
-</context>
-<context>
-    <name>LocalStorageViewHost</name>
-    <message>
-        <location filename="../src/qml/local-storage-view-host.cpp" line="-15" />
-        <source>Search namespaces...</source>
-        <translation>Поиск пространств имён...</translation>
     </message>
 </context>
 <context>
@@ -2603,14 +2380,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>ManageFallbackViewHost</name>
-    <message>
-        <location filename="../src/qml/manage-fallback-view-host.cpp" line="+12" />
-        <source>Search commands...</source>
-        <translation>Поиск команд...</translation>
-    </message>
-</context>
-<context>
     <name>ManageShortcutsCommand</name>
     <message>
         <location filename="../src/extensions/shortcut/shortcut-extension.hpp" line="+11" />
@@ -2625,46 +2394,31 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Shortcuts ({count})</source>
         <translation>Ярлыки ({count})</translation>
     </message>
-</context>
-<context>
-    <name>ManageShortcutsViewHost</name>
     <message>
-        <location filename="../src/qml/manage-shortcuts-view-host.cpp" line="+28" />
-        <source>Search shortcuts...</source>
-        <translation>Поиск ярлыков...</translation>
-    </message>
-    <message>
-        <location line="+28" />
         <source>Name</source>
         <translation>Название</translation>
     </message>
     <message>
-        <location line="+6" />
         <source>Application</source>
         <translation>Приложение</translation>
     </message>
     <message>
-        <location line="+2" />
         <source>%1 (Default)</source>
         <translation>%1 (По умолчанию)</translation>
     </message>
     <message>
-        <location line="+6" />
         <source>Opened</source>
         <translation>Открыто</translation>
     </message>
     <message>
-        <location line="+5" />
         <source>Last Opened</source>
         <translation>Последнее открытие</translation>
     </message>
     <message>
-        <location line="+3" />
         <source>Never</source>
         <translation>Никогда</translation>
     </message>
     <message>
-        <location line="+4" />
         <source>Created at</source>
         <translation>Создано</translation>
     </message>
@@ -2719,61 +2473,35 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Failed to remove snippet</source>
         <translation>Не удалось удалить сниппет</translation>
     </message>
-</context>
-<context>
-    <name>ManageSnippetsViewHost</name>
     <message>
-        <location filename="../src/qml/manage-snippets-view-host.hpp" line="+54" />
-        <source>No snippets</source>
-        <translation>Нет сниппетов</translation>
-    </message>
-    <message>
-        <location line="+1" />
-        <source>Create a snippet to get started</source>
-        <translation>Создайте сниппет, чтобы начать</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/manage-snippets-view-host.cpp" line="+28" />
-        <source>Search for snippets...</source>
-        <translation>Поиск сниппетов...</translation>
-    </message>
-    <message>
-        <location line="+25" />
         <source>Text</source>
         <translation>Текст</translation>
     </message>
     <message>
-        <location line="+1" />
-        <source>File</source>
-        <translation>Файл</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>Type</source>
-        <translation>Тип</translation>
-    </message>
-    <message>
-        <location line="+5" />
         <source>Created at</source>
         <translation>Создано</translation>
     </message>
     <message>
-        <location line="+6" />
+        <source>File</source>
+        <translation>Файл</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Тип</translation>
+    </message>
+    <message>
         <source>Updated at</source>
         <translation>Обновлено</translation>
     </message>
     <message>
-        <location line="+7" />
         <source>Keyword</source>
         <translation>Ключевое слово</translation>
     </message>
     <message>
-        <location line="+16" />
         <source>Apps</source>
         <translation>Приложения</translation>
     </message>
     <message>
-        <location line="+68" />
         <source>Create snippet</source>
         <translation>Создать сниппет</translation>
     </message>
@@ -2865,16 +2593,11 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Before you can use this command, you need to fill in the required preference fields below.</source>
         <translation>Прежде чем использовать эту команду, заполните обязательные поля настроек ниже.</translation>
     </message>
-</context>
-<context>
-    <name>MissingPreferenceViewHost</name>
     <message>
-        <location filename="../src/qml/missing-preference-view-host.cpp" line="+212" />
         <source>Save preferences</source>
         <translation>Сохранить настройки</translation>
     </message>
     <message>
-        <location line="+10" />
         <source>Please fill in all required fields</source>
         <translation>Заполните все обязательные поля</translation>
     </message>
@@ -3012,14 +2735,6 @@ Back to command in an instant...</source>
         <location line="+6" />
         <source>Copy Expiration Date</source>
         <translation>Копировать срок действия</translation>
-    </message>
-</context>
-<context>
-    <name>OAuthTokenStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/oauth-token-store-view-host.cpp" line="+12" />
-        <source>Search token sets...</source>
-        <translation>Поиск наборов токенов...</translation>
     </message>
 </context>
 <context>
@@ -3607,14 +3322,6 @@ Back to command in an instant...</source>
     </message>
 </context>
 <context>
-    <name>ProviderSearchViewHost</name>
-    <message>
-        <location filename="../src/qml/provider-search-view-host.cpp" line="+15" />
-        <source>Search %1</source>
-        <translation>Поиск: %1</translation>
-    </message>
-</context>
-<context>
     <name>PutCalculatorAnswerInSearchBar</name>
     <message>
         <location filename="../src/actions/calculator/calculator-actions.hpp" line="-20" />
@@ -3762,51 +3469,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
 <context>
     <name>RaycastStoreDetailHost</name>
     <message>
-        <location filename="../src/qml/raycast-store-detail-host.cpp" line="+43" />
-        <source>Failed to load extension</source>
-        <translation>Не удалось загрузить расширение</translation>
-    </message>
-    <message>
-        <location line="+1" />
-        <source>The extension "%1" could not be loaded. It may not exist or the store may be unreachable.</source>
-        <translation>Расширение «%1» не удалось загрузить. Возможно, оно не существует или магазин недоступен.</translation>
-    </message>
-    <message>
-        <location line="+27" />
-        <source>Extension Store - %1</source>
-        <translation>Магазин расширений - %1</translation>
-    </message>
-    <message>
-        <location line="+31" />
-        <source>This extension should be fully compatible.</source>
-        <translation>Это расширение должно быть полностью совместимым.</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>This extension works but has a few quirks.</source>
-        <translation>Это расширение работает, но имеет некоторые недочёты.</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>This extension is not compatible.</source>
-        <translation>Это расширение несовместимо.</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>No compatibility data is available for this extension.</source>
-        <translation>Нет данных о совместимости этого расширения.</translation>
-    </message>
-    <message>
-        <location line="+21" />
-        <source>No compatibility data is available — this extension may or may not work.</source>
-        <translation>Данных о совместимости нет — это расширение может работать, а может и нет.</translation>
-    </message>
-    <message>
-        <location line="+75" />
-        <source>Extension Store</source>
-        <translation>Магазин расширений</translation>
-    </message>
-    <message>
         <location line="+8" />
         <source>Install extension</source>
         <translation>Установить расширение</translation>
@@ -3831,11 +3493,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <source>Extension installed</source>
         <translation>Расширение установлено</translation>
     </message>
-    <message>
-        <location line="+14" />
-        <source>Report issue</source>
-        <translation>Сообщить о проблеме</translation>
-    </message>
 </context>
 <context>
     <name>RaycastStoreSection</name>
@@ -3843,34 +3500,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <location filename="../src/qml/raycast-store-model.cpp" line="+45" />
         <source>Show details</source>
         <translation>Показать подробности</translation>
-    </message>
-</context>
-<context>
-    <name>RaycastStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/raycast-store-view-host.cpp" line="+37" />
-        <source>Browse Raycast extensions</source>
-        <translation>Просмотр расширений Raycast</translation>
-    </message>
-    <message>
-        <location line="+32" />
-        <source>Failed to fetch extensions</source>
-        <translation>Не удалось получить расширения</translation>
-    </message>
-    <message>
-        <location line="+18" />
-        <source>Extensions</source>
-        <translation>Расширения</translation>
-    </message>
-    <message>
-        <location line="+9" />
-        <source>Failed to search extensions</source>
-        <translation>Не удалось выполнить поиск расширений</translation>
-    </message>
-    <message>
-        <location line="+6" />
-        <source>Results</source>
-        <translation>Результаты</translation>
     </message>
 </context>
 <context>
@@ -4258,53 +3887,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>RootViewHost</name>
-    <message>
-        <location filename="../src/qml/root-view-host.hpp" line="+15" />
-        <source>Search for anything...</source>
-        <translation>Найти что угодно…</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptExecutorViewHost</name>
-    <message>
-        <location filename="../src/qml/script-executor-view-host.cpp" line="+76" />
-        <source>Script execution failed: %1</source>
-        <translation>Ошибка выполнения скрипта: %1</translation>
-    </message>
-    <message>
-        <location line="+10" />
-        <source>Running... (%1s ago)</source>
-        <translation>Выполнение... (%1 с назад)</translation>
-    </message>
-    <message>
-        <location line="+7" />
-        <source>Done in %1s (exit=%2)</source>
-        <translation>Готово за %1 с (код выхода=%2)</translation>
-    </message>
-    <message>
-        <location line="+12" />
-        <location line="+9" />
-        <source>Script process killed</source>
-        <translation>Процесс скрипта завершён</translation>
-    </message>
-    <message>
-        <location line="+20" />
-        <source>Running...</source>
-        <translation>Выполнение...</translation>
-    </message>
-    <message>
-        <location line="+15" />
-        <source>Kill process</source>
-        <translation>Завершить процесс</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Run script again</source>
-        <translation>Запустить скрипт снова</translation>
-    </message>
-</context>
-<context>
     <name>ScriptRootItem</name>
     <message>
         <location filename="../src/root-search/scripts/script-root-provider.hpp" line="+27" />
@@ -4455,74 +4037,9 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <source>Last modified</source>
         <translation>Изменён</translation>
     </message>
-</context>
-<context>
-    <name>SearchFilesViewHost</name>
     <message>
-        <location filename="../src/qml/search-files-view-host.cpp" line="+59" />
         <source>Search for files...</source>
         <translation>Поиск файлов...</translation>
-    </message>
-    <message>
-        <location line="+31" />
-        <location line="+4" />
-        <source>Direct file path</source>
-        <translation>Прямой путь к файлу</translation>
-    </message>
-    <message>
-        <location line="+18" />
-        <source>Recently Accessed</source>
-        <translation>Недавно открытые</translation>
-    </message>
-    <message>
-        <location line="+30" />
-        <source>Results</source>
-        <translation>Результаты</translation>
-    </message>
-    <message>
-        <location line="+40" />
-        <source>All</source>
-        <translation>Все</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Other</source>
-        <translation>Другое</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Directories</source>
-        <translation>Каталоги</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Images</source>
-        <translation>Изображения</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Videos</source>
-        <translation>Видео</translation>
-    </message>
-    <message>
-        <location line="+1" />
-        <source>Audio</source>
-        <translation>Аудио</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Documents</source>
-        <translation>Документы</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Archives</source>
-        <translation>Архивы</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Applications</source>
-        <translation>Приложения</translation>
     </message>
 </context>
 <context>
@@ -4746,82 +4263,9 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <source>Icon</source>
         <translation>Значок</translation>
     </message>
-</context>
-<context>
-    <name>ShortcutFormViewHost</name>
     <message>
-        <location filename="../src/qml/shortcut-form-view-host.cpp" line="+48" />
         <source>Submit</source>
         <translation>Отправить</translation>
-    </message>
-    <message>
-        <location line="+13" />
-        <source>Copy of %1</source>
-        <translation>Копия %1</translation>
-    </message>
-    <message>
-        <location line="+45" />
-        <source>Edit "%1"</source>
-        <translation>Изменить «%1»</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Duplicate "%1"</source>
-        <translation>Дублировать «%1»</translation>
-    </message>
-    <message>
-        <location line="+9" />
-        <location line="+109" />
-        <location line="+43" />
-        <source>Default</source>
-        <translation>По умолчанию</translation>
-    </message>
-    <message>
-        <location line="-136" />
-        <source>Selected Text</source>
-        <translation>Выделенный текст</translation>
-    </message>
-    <message>
-        <location line="+5" />
-        <source>Clipboard Text</source>
-        <translation>Текст из буфера обмена</translation>
-    </message>
-    <message>
-        <location line="+5" />
-        <source>Argument</source>
-        <translation>Аргумент</translation>
-    </message>
-    <message>
-        <location line="+25" />
-        <location line="+5" />
-        <location line="+5" />
-        <source>Required</source>
-        <translation>Обязательно</translation>
-    </message>
-    <message>
-        <location line="+7" />
-        <source>Validation failed</source>
-        <translation>Проверка не пройдена</translation>
-    </message>
-    <message>
-        <location line="+12" />
-        <source>Failed to update shortcut</source>
-        <translation>Не удалось обновить ярлык</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Shortcut updated</source>
-        <translation>Ярлык обновлён</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>Failed to create shortcut</source>
-        <translation>Не удалось создать ярлык</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Shortcut created</source>
-        <translation>Ярлык создан</translation>
     </message>
 </context>
 <context>
@@ -5053,81 +4497,51 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <source>If a keyword is typed, it will only be expanded after space or punctuation.</source>
         <translation>Если введено ключевое слово, оно будет раскрыто только после пробела или знака препинания.</translation>
     </message>
-</context>
-<context>
-    <name>SnippetFormViewHost</name>
     <message>
-        <location filename="../src/qml/snippet-form-view-host.cpp" line="+42" />
         <source>Submit</source>
         <translation>Отправить</translation>
     </message>
     <message>
-        <location line="+8" />
         <source>Copy of %1</source>
         <translation>Копия %1</translation>
     </message>
     <message>
-        <location line="+24" />
         <source>Edit "%1"</source>
         <translation>Изменить «%1»</translation>
     </message>
     <message>
-        <location line="+2" />
         <source>Duplicate "%1"</source>
         <translation>Дублировать «%1»</translation>
     </message>
     <message>
-        <location line="+15" />
-        <source>2 chars min.</source>
-        <translation>Минимум 2 символа.</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>Content should not be empty</source>
-        <translation>Содержимое не должно быть пустым</translation>
-    </message>
-    <message>
-        <location line="+7" />
-        <source>Only one {cursor} placeholder is allowed</source>
-        <translation>Допускается только один плейсхолдер {cursor}</translation>
-    </message>
-    <message>
-        <location line="+14" />
-        <source>Validation failed</source>
-        <translation>Проверка не пройдена</translation>
-    </message>
-    <message>
-        <location line="+26" />
-        <source>Snippet updated</source>
-        <translation>Сниппет обновлён</translation>
-    </message>
-    <message>
-        <location line="+7" />
-        <source>Snippet successfully created</source>
-        <translation>Сниппет успешно создан</translation>
-    </message>
-    <message>
-        <location line="+12" />
-        <source>Cursor Position</source>
-        <translation>Позиция курсора</translation>
-    </message>
-    <message>
-        <location line="+5" />
         <source>Clipboard Text</source>
         <translation>Текст из буфера обмена</translation>
     </message>
     <message>
-        <location line="+10" />
-        <source>Date</source>
-        <translation>Дата</translation>
-    </message>
-    <message>
-        <location line="+7" />
         <source>Argument</source>
         <translation>Аргумент</translation>
     </message>
     <message>
-        <location line="+7" />
+        <source>Validation failed</source>
+        <translation>Проверка не пройдена</translation>
+    </message>
+    <message>
+        <source>Snippet updated</source>
+        <translation>Сниппет обновлён</translation>
+    </message>
+    <message>
+        <source>Snippet successfully created</source>
+        <translation>Сниппет успешно создан</translation>
+    </message>
+    <message>
+        <source>Cursor Position</source>
+        <translation>Позиция курсора</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
         <source>Shell Command</source>
         <translation>Команда оболочки</translation>
     </message>
@@ -5266,14 +4680,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>SwitchWindowsViewHost</name>
-    <message>
-        <location filename="../src/qml/switch-windows-view-host.cpp" line="+12" />
-        <source>Search open window...</source>
-        <translation>Поиск открытого окна...</translation>
-    </message>
-</context>
-<context>
     <name>SwitchWorkspacesCommand</name>
     <message>
         <location filename="../src/extensions/wm/wm-extension.cpp" line="+10" />
@@ -5304,18 +4710,9 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <source>Switch to workspace</source>
         <translation>Переключиться на рабочее пространство</translation>
     </message>
-</context>
-<context>
-    <name>SwitchWorkspacesViewHost</name>
     <message>
-        <location filename="../src/qml/switch-workspaces-view-host.hpp" line="+16" />
         <source>Open Workspaces</source>
         <translation>Открытые рабочие пространства</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/switch-workspaces-view-host.cpp" line="+12" />
-        <source>Search workspaces...</source>
-        <translation>Поиск рабочих пространств...</translation>
     </message>
 </context>
 <context>
@@ -5403,14 +4800,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>SystemRunViewHost</name>
-    <message>
-        <location filename="../src/qml/system-run-view-host.cpp" line="+20" />
-        <source>Search for a program to execute...</source>
-        <translation>Поиск программы для запуска...</translation>
-    </message>
-</context>
-<context>
     <name>ThemeExtension</name>
     <message>
         <location filename="../src/extensions/theme/theme-extension.hpp" line="+9" />
@@ -5439,24 +4828,6 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
         <location line="+6" />
         <source>Copy path</source>
         <translation>Копировать путь</translation>
-    </message>
-</context>
-<context>
-    <name>ThemeViewHost</name>
-    <message>
-        <location filename="../src/qml/theme-view-host.cpp" line="+22" />
-        <source>Search for a theme...</source>
-        <translation>Поиск темы...</translation>
-    </message>
-    <message>
-        <location line="+53" />
-        <source>Current Theme</source>
-        <translation>Текущая тема</translation>
-    </message>
-    <message>
-        <location line="+1" />
-        <source>Available Themes</source>
-        <translation>Доступные темы</translation>
     </message>
 </context>
 <context>
@@ -5727,36 +5098,6 @@ If you're looking to build your own extension, take a look at the [documentation
 <context>
     <name>VicinaeStoreDetailHost</name>
     <message>
-        <location filename="../src/qml/vicinae-store-detail-host.cpp" line="+38" />
-        <source>Failed to load extension</source>
-        <translation>Не удалось загрузить расширение</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>Could not fetch extension data from the store.</source>
-        <translation>Не удалось получить данные расширения из магазина.</translation>
-    </message>
-    <message>
-        <location line="+11" />
-        <source>Extension not found</source>
-        <translation>Расширение не найдено</translation>
-    </message>
-    <message>
-        <location line="+0" />
-        <source>The extension "%1" could not be found in the store.</source>
-        <translation>Расширение «%1» не найдено в магазине.</translation>
-    </message>
-    <message>
-        <location line="+20" />
-        <source>Extension Store - %1</source>
-        <translation>Магазин расширений - %1</translation>
-    </message>
-    <message>
-        <location line="+73" />
-        <source>Extension Store</source>
-        <translation>Магазин расширений</translation>
-    </message>
-    <message>
         <location line="+8" />
         <source>Install extension</source>
         <translation>Установить расширение</translation>
@@ -5781,11 +5122,6 @@ If you're looking to build your own extension, take a look at the [documentation
         <source>Extension installed</source>
         <translation>Расширение установлено</translation>
     </message>
-    <message>
-        <location line="+14" />
-        <source>Report issue</source>
-        <translation>Сообщить о проблеме</translation>
-    </message>
 </context>
 <context>
     <name>VicinaeStoreSection</name>
@@ -5793,29 +5129,6 @@ If you're looking to build your own extension, take a look at the [documentation
         <location filename="../src/qml/vicinae-store-model.cpp" line="+41" />
         <source>Show details</source>
         <translation>Показать подробности</translation>
-    </message>
-</context>
-<context>
-    <name>VicinaeStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/vicinae-store-view-host.cpp" line="+27" />
-        <source>Browse Vicinae extensions</source>
-        <translation>Просмотр расширений Vicinae</translation>
-    </message>
-    <message>
-        <location line="+23" />
-        <source>Failed to fetch extensions</source>
-        <translation>Не удалось получить расширения</translation>
-    </message>
-    <message>
-        <location line="+4" />
-        <source>Extensions</source>
-        <translation>Расширения</translation>
-    </message>
-    <message>
-        <location line="+3" />
-        <source>Extension Store</source>
-        <translation>Магазин расширений</translation>
     </message>
 </context>
 <context>
@@ -7351,6 +6664,630 @@ If you're looking to build your own extension, take a look at the [documentation
         <location filename="../src/services/window-manager/windows/virtual-desktops.cpp" line="+67" />
         <source>Desktop %1</source>
         <translation>Рабочий стол %1</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseAppsView</name>
+    <message>
+        <source>Search apps...</source>
+        <translation>Поиск приложений...</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserTabsView</name>
+    <message>
+        <source>Search, focus and close tabs</source>
+        <translation>Поиск, фокус и закрытие вкладок</translation>
+    </message>
+</context>
+<context>
+    <name>BuiltinIconsView</name>
+    <message>
+        <source>Search icons...</source>
+        <translation>Поиск значков...</translation>
+    </message>
+</context>
+<context>
+    <name>CalcHistoryView</name>
+    <message>
+        <source>Search past calculations...</source>
+        <translation>Поиск по прошлым вычислениям...</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryModel</name>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Текст</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Изображения</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Ссылки</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Файлы</translation>
+    </message>
+    <message>
+        <source>Decryption failed</source>
+        <translation>Ошибка расшифровки</translation>
+    </message>
+    <message>
+        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
+        <translation>Vicinae не удалось расшифровать данные этого выделения. Скорее всего, они были зашифрованы другим ключом и восстановлению не подлежат. Вы можете удалить эту запись из истории.</translation>
+    </message>
+    <message>
+        <source>Data unavailable</source>
+        <translation>Данные недоступны</translation>
+    </message>
+    <message>
+        <source>The data for this selection could not be found on disk.</source>
+        <translation>Данные для этого выделения не найдены на диске.</translation>
+    </message>
+    <message>
+        <source>Data is encrypted</source>
+        <translation>Данные зашифрованы</translation>
+    </message>
+    <message>
+        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
+        <translation>Данные этого выделения ранее были зашифрованы, но сейчас буфер обмена не настроен на шифрование. Обычно это исправляется включением шифрования в настройках.</translation>
+    </message>
+</context>
+<context>
+    <name>SearchFilesModel</name>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Изображения</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Результаты</translation>
+    </message>
+    <message>
+        <source>Direct file path</source>
+        <translation>Прямой путь к файлу</translation>
+    </message>
+    <message>
+        <source>Recently Accessed</source>
+        <translation>Недавно открытые</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Другое</translation>
+    </message>
+    <message>
+        <source>Directories</source>
+        <translation>Каталоги</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Видео</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>Аудио</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Документы</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Архивы</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Приложения</translation>
+    </message>
+</context>
+<context>
+    <name>CreateExtensionSuccessView</name>
+    <message>
+        <source>Open in %1</source>
+        <translation>Открыть в %1</translation>
+    </message>
+    <message>
+        <source>Extension created!</source>
+        <translation>Расширение создано!</translation>
+    </message>
+</context>
+<context>
+    <name>DeveloperBridge</name>
+    <message>
+        <source>Min. 3 chars</source>
+        <translation>Мин. 3 символа</translation>
+    </message>
+    <message>
+        <source>Min. 16 chars</source>
+        <translation>Мин. 16 символов</translation>
+    </message>
+    <message>
+        <source>Must exist</source>
+        <translation>Обязательное поле</translation>
+    </message>
+</context>
+<context>
+    <name>DMenuModel</name>
+    <message>
+        <source>Pass search text</source>
+        <translation>Передать текст поиска</translation>
+    </message>
+    <message>
+        <source>Pass and copy search text</source>
+        <translation>Передать и скопировать текст поиска</translation>
+    </message>
+</context>
+<context>
+    <name>EmojiGridView</name>
+    <message>
+        <source>Search for emojis and symbols...</source>
+        <translation>Поиск эмодзи и символов...</translation>
+    </message>
+</context>
+<context>
+    <name>ExtensionErrorView</name>
+    <message>
+        <source># Extension crashed 💥!
+
+This extension threw an uncaught exception and crashed as a result.
+
+Find the full stacktrace below. You can also directly copy it from the action menu.
+
+```
+%1
+```</source>
+        <translation># Расширение аварийно завершилось 💥!
+
+Это расширение вызвало необработанное исключение и из-за этого завершилось.
+
+Полный стектрейс — ниже. Его также можно скопировать из меню действий.
+
+```
+%1
+```</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseFontsView</name>
+    <message>
+        <source>Search fonts...</source>
+        <translation>Поиск шрифтов...</translation>
+    </message>
+</context>
+<context>
+    <name>InstalledExtensionsView</name>
+    <message>
+        <source>Search extensions...</source>
+        <translation>Поиск расширений...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageItemView</name>
+    <message>
+        <source>Search items...</source>
+        <translation>Поиск элементов...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageView</name>
+    <message>
+        <source>Search namespaces...</source>
+        <translation>Поиск пространств имён...</translation>
+    </message>
+</context>
+<context>
+    <name>ManageFallbackView</name>
+    <message>
+        <source>Search commands...</source>
+        <translation>Поиск команд...</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardPreferences</name>
+    <message>
+        <source>Never</source>
+        <translation>Никогда</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Приложения</translation>
+    </message>
+</context>
+<context>
+    <name>ManageShortcutsView</name>
+    <message>
+        <source>Search shortcuts...</source>
+        <translation>Поиск ярлыков...</translation>
+    </message>
+</context>
+<context>
+    <name>PreferenceSchema</name>
+    <message>
+        <source>Name</source>
+        <translation>Название</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Никогда</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSession</name>
+    <message>
+        <source>File</source>
+        <translation>Файл</translation>
+    </message>
+</context>
+<context>
+    <name>ManageSnippetsView</name>
+    <message>
+        <source>No snippets</source>
+        <translation>Нет сниппетов</translation>
+    </message>
+    <message>
+        <source>Create a snippet to get started</source>
+        <translation>Создайте сниппет, чтобы начать</translation>
+    </message>
+    <message>
+        <source>Search for snippets...</source>
+        <translation>Поиск сниппетов...</translation>
+    </message>
+</context>
+<context>
+    <name>OAuthTokenStoreView</name>
+    <message>
+        <source>Search token sets...</source>
+        <translation>Поиск наборов токенов...</translation>
+    </message>
+</context>
+<context>
+    <name>ProviderSearchView</name>
+    <message>
+        <source>Search %1</source>
+        <translation>Поиск: %1</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>Не удалось загрузить расширение</translation>
+    </message>
+    <message>
+        <source>The extension "%1" could not be loaded. It may not exist or the store may be unreachable.</source>
+        <translation>Расширение «%1» не удалось загрузить. Возможно, оно не существует или магазин недоступен.</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Магазин расширений - %1</translation>
+    </message>
+    <message>
+        <source>This extension should be fully compatible.</source>
+        <translation>Это расширение должно быть полностью совместимым.</translation>
+    </message>
+    <message>
+        <source>This extension works but has a few quirks.</source>
+        <translation>Это расширение работает, но имеет некоторые недочёты.</translation>
+    </message>
+    <message>
+        <source>This extension is not compatible.</source>
+        <translation>Это расширение несовместимо.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available for this extension.</source>
+        <translation>Нет данных о совместимости этого расширения.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available — this extension may or may not work.</source>
+        <translation>Данных о совместимости нет — это расширение может работать, а может и нет.</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Магазин расширений</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>Сообщить о проблеме</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>Не удалось загрузить расширение</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Магазин расширений - %1</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Магазин расширений</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>Сообщить о проблеме</translation>
+    </message>
+    <message>
+        <source>Could not fetch extension data from the store.</source>
+        <translation>Не удалось получить данные расширения из магазина.</translation>
+    </message>
+    <message>
+        <source>Extension not found</source>
+        <translation>Расширение не найдено</translation>
+    </message>
+    <message>
+        <source>The extension "%1" could not be found in the store.</source>
+        <translation>Расширение «%1» не найдено в магазине.</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreView</name>
+    <message>
+        <source>Extension Store</source>
+        <translation>Магазин расширений</translation>
+    </message>
+    <message>
+        <source>Browse Vicinae extensions</source>
+        <translation>Просмотр расширений Vicinae</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>Не удалось получить расширения</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Расширения</translation>
+    </message>
+    <message>
+        <source>Failed to search extensions</source>
+        <translation>Не удалось выполнить поиск расширений</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Результаты</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreView</name>
+    <message>
+        <source>Browse Raycast extensions</source>
+        <translation>Просмотр расширений Raycast</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>Не удалось получить расширения</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Расширения</translation>
+    </message>
+</context>
+<context>
+    <name>RootSearchView</name>
+    <message>
+        <source>Search for anything...</source>
+        <translation>Найти что угодно…</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptExecutorView</name>
+    <message>
+        <source>Kill process</source>
+        <translation>Завершить процесс</translation>
+    </message>
+    <message>
+        <source>Run script again</source>
+        <translation>Запустить скрипт снова</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptRun</name>
+    <message>
+        <source>Script execution failed: %1</source>
+        <translation>Ошибка выполнения скрипта: %1</translation>
+    </message>
+    <message>
+        <source>Running... (%1s ago)</source>
+        <translation>Выполнение... (%1 с назад)</translation>
+    </message>
+    <message>
+        <source>Done in %1s (exit=%2)</source>
+        <translation>Готово за %1 с (код выхода=%2)</translation>
+    </message>
+    <message>
+        <source>Script process killed</source>
+        <translation>Процесс скрипта завершён</translation>
+    </message>
+    <message>
+        <source>Running...</source>
+        <translation>Выполнение...</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStylesSection</name>
+    <message>
+        <source>Applications</source>
+        <translation>Приложения</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Копия %1</translation>
+    </message>
+    <message>
+        <source>Edit "%1"</source>
+        <translation>Изменить «%1»</translation>
+    </message>
+    <message>
+        <source>Duplicate "%1"</source>
+        <translation>Дублировать «%1»</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Выделенный текст</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>Аргумент</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleForm</name>
+    <message>
+        <source>Edit "%1"</source>
+        <translation>Изменить «%1»</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Копия %1</translation>
+    </message>
+    <message>
+        <source>Edit "%1"</source>
+        <translation>Изменить «%1»</translation>
+    </message>
+    <message>
+        <source>Duplicate "%1"</source>
+        <translation>Дублировать «%1»</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>По умолчанию</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Выделенный текст</translation>
+    </message>
+    <message>
+        <source>Clipboard Text</source>
+        <translation>Текст из буфера обмена</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>Аргумент</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>Обязательно</translation>
+    </message>
+    <message>
+        <source>Validation failed</source>
+        <translation>Проверка не пройдена</translation>
+    </message>
+    <message>
+        <source>Failed to update shortcut</source>
+        <translation>Не удалось обновить ярлык</translation>
+    </message>
+    <message>
+        <source>Shortcut updated</source>
+        <translation>Ярлык обновлён</translation>
+    </message>
+    <message>
+        <source>Failed to create shortcut</source>
+        <translation>Не удалось создать ярлык</translation>
+    </message>
+    <message>
+        <source>Shortcut created</source>
+        <translation>Ярлык создан</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetService</name>
+    <message>
+        <source>2 chars min.</source>
+        <translation>Минимум 2 символа.</translation>
+    </message>
+    <message>
+        <source>Content should not be empty</source>
+        <translation>Содержимое не должно быть пустым</translation>
+    </message>
+    <message>
+        <source>Only one {cursor} placeholder is allowed</source>
+        <translation>Допускается только один плейсхолдер {cursor}</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWindowsView</name>
+    <message>
+        <source>Search open window...</source>
+        <translation>Поиск открытого окна...</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWorkspacesView</name>
+    <message>
+        <source>Search workspaces...</source>
+        <translation>Поиск рабочих пространств...</translation>
+    </message>
+</context>
+<context>
+    <name>SystemRunView</name>
+    <message>
+        <source>Search for a program to execute...</source>
+        <translation>Поиск программы для запуска...</translation>
+    </message>
+</context>
+<context>
+    <name>SetThemeView</name>
+    <message>
+        <source>Search for a theme...</source>
+        <translation>Поиск темы...</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeListModel</name>
+    <message>
+        <source>Current Theme</source>
+        <translation>Текущая тема</translation>
+    </message>
+    <message>
+        <source>Available Themes</source>
+        <translation>Доступные темы</translation>
     </message>
 </context>
 </TS>

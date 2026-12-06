@@ -16,7 +16,7 @@
 #include "services/ai/ai-service.hpp"
 #include "services/ai/mcp/mcp-server.hpp"
 #include "ui/quick/attachment-model.hpp"
-#include "ui/views/dmenu-view-host.hpp"
+#include "ui/views/dmenu-model.hpp"
 #include "utils.hpp"
 #include "root-search/extensions/extension-root-provider.hpp"
 #include <algorithm>
@@ -437,7 +437,9 @@ ipc_gen::Result<ipc_gen::DMenuResponse>::Future IpcService::dmenu(ipc_gen::DMenu
 
   // Convert to the DMenu-specific request type used by the view host
   ipc_gen::DMenuRequest viewReq = std::move(request);
-  auto view = new DMenuViewHost(viewReq, std::move(actions));
+  auto *menu = new DMenuModel(viewReq, std::move(actions));
+  auto *view = new QmlViewHost(u"DMenuView", {{QStringLiteral("menu"), QVariant::fromValue(menu)}});
+  menu->setParent(view);
 
   using Watcher = QFutureWatcher<ipc_gen::Result<ipc_gen::DMenuResponse>::Type>;
   auto watcher = new Watcher;
@@ -446,10 +448,10 @@ ipc_gen::Result<ipc_gen::DMenuResponse>::Future IpcService::dmenu(ipc_gen::DMenu
   QObject::connect(watcher, &Watcher::canceled, [nav = nav.get()]() { nav->closeWindow(); });
   QObject::connect(watcher, &Watcher::finished, [watcher]() { watcher->deleteLater(); });
   QObject::connect(
-      view, &DMenuViewHost::selected,
-      [promise = std::move(promise), view](const QString &text, std::optional<int> action) mutable {
+      menu, &DMenuModel::selected,
+      [promise = std::move(promise), menu](const QString &text, std::optional<int> action) mutable {
         promise.addResult(ipc_gen::DMenuResponse{
-            .output = text.toStdString(), .action = action, .query = view->searchText().toStdString()});
+            .output = text.toStdString(), .action = action, .query = menu->searchText().toStdString()});
         promise.finish();
       });
 

@@ -2,8 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Vicinae
 
-GenericGridView {
+GridPage {
+    id: root
+
+    searchPlaceholder: qsTr("Search for emojis and symbols...")
     columns: 8
+    model: EmojiGridModel {}
+
+    searchAccessory: CategoryFilterAccessory {
+        filterSource: root.model
+    }
 
     cellDelegate: Component {
         Item {

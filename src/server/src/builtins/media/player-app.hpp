@@ -1,4 +1,5 @@
 #pragma once
+#include "fuzzy/fuzzy-searchable.hpp"
 #include <memory>
 #include <vector>
 #include "common/context.hpp"
@@ -20,3 +21,11 @@ inline void resolvePlayerIdentities(const ApplicationContext *ctx, std::vector<M
     resolvePlayerIdentity(ctx, player);
   }
 }
+
+template <> struct fuzzy::FuzzySearchable<MediaPlayer> {
+  static fuzzy::Match score(const MediaPlayer &e, const fuzzy::Query &query) {
+    return fuzzy::scoreWeighted(
+        {{e.title.toStdString(), 1.0}, {e.artist.toStdString(), 0.8}, {e.identity.toStdString(), 0.6}},
+        query);
+  }
+};

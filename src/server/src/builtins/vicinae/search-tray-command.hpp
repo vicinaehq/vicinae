@@ -1,9 +1,11 @@
 #pragma once
-#include "builtins/vicinae/search-tray-view-host.hpp"
+#include "builtins/vicinae/search-tray-sections.hpp"
 #include "command/single-view-command-context.hpp"
 #include <QCoreApplication>
 
-class SearchTrayCommand : public BuiltinViewCommand<SearchTrayViewHost> {
+class SearchTrayCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SearchTrayView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchTrayCommand)
 
   QString id() const override { return "search-tray"; }

@@ -7,7 +7,9 @@ SearchableDropdown {
     compact: true
     minimumWidth: 140
 
-    readonly property var _host: Launcher.commandViewHost
+    // the object holding the filter: folderFilterModel, currentFolderFilter and setFolderFilter()
+    required property var filterSource
+    readonly property var _host: filterSource
 
     model: _host?.folderFilterModel ?? null
 

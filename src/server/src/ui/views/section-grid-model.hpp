@@ -2,12 +2,14 @@
 #include "ui/image/image-url.hpp"
 #include <QtQml/qqmlregistration.h>
 #include <QAbstractListModel>
+#include <QPointer>
 
 #include <cstdint>
 #include <memory>
 #include <vector>
 
 #include "ui/views/grid-source.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "ui/views/view-scope.hpp"
 class ActionPanelState;
 
@@ -30,10 +32,15 @@ public:
   bool draggable = false;
 };
 
+/**
+ * The model of a grid made of sections. A QML view declares one of its subclasses and gives it its host:
+ * the model then follows the search text of the view and shows the actions of the selected cell.
+ */
 class SectionGridModel : public QAbstractListModel {
   Q_OBJECT
   QML_NAMED_ELEMENT(SectionGridModel)
   QML_UNCREATABLE("")
+  Q_PROPERTY(QmlViewHost *host READ host WRITE setHost NOTIFY hostChanged)
   Q_PROPERTY(int selectedSection READ selectedSection NOTIFY selectionChanged)
   Q_PROPERTY(int selectedItem READ selectedItem NOTIFY selectionChanged)
   Q_PROPERTY(int columns READ columns WRITE setColumns NOTIFY columnsChanged)
@@ -59,12 +66,14 @@ public:
 
   explicit SectionGridModel(QObject *parent = nullptr);
 
+  QmlViewHost *host() const { return m_host; }
+  void setHost(QmlViewHost *host);
   void setScope(const ViewScope &scope) { m_scope = scope; }
   void addSource(GridSource *source);
   void clearSources();
 
   void rebuild();
-  void setFilter(const QString &text);
+  virtual void setFilter(const QString &text);
 
   int rowCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
@@ -100,9 +109,10 @@ public:
 
   void refreshActionPanel();
   void selectFirst();
-  void beforePop() {}
+  virtual void beforePop() {}
 
 signals:
+  void hostChanged();
   void selectionChanged();
   void actionPanelRefreshed();
   void emptyViewChanged();
@@ -112,6 +122,9 @@ signals:
   void awaitingDataChanged();
 
 protected:
+  /// Called once the model belongs to a view.
+  virtual void onAttached() {}
+  virtual void onViewReactivated() {}
   virtual void onSelectionCleared();
   const ViewScope &scope() const { return m_scope; }
 
@@ -153,6 +166,7 @@ private:
   void applyActionPanel(int sourceIdx, int itemIdx);
 
   ViewScope m_scope;
+  QPointer<QmlViewHost> m_host;
   std::vector<GridSource *> m_sources;
   std::vector<SectionInfo> m_sections;
   std::vector<FlatRow> m_rows;

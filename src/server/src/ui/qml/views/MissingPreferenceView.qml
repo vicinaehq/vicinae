@@ -3,9 +3,25 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+// The code that pushes this form handles "submit".
+ViewPage {
     id: root
-    required property MissingPreferenceViewHost host
+
+    required property string commandName
+    required property string commandIcon
+    required property MissingPreferenceFormModel prefModel
+
+    searchInteractive: false
+
+    actions: ActionPanel {
+        preset: ActionPanel.Form
+
+        ViewAction {
+            title: qsTr("Save preferences")
+            icon: Img.icon(BuiltinIcon.EnterKey)
+            onTriggered: root.host.call("submit")
+        }
+    }
 
     FormView {
         id: formView
@@ -20,14 +36,14 @@ Item {
             spacing: 8
 
             ViciImage {
-                source: root.host.commandIconSource
+                source: root.commandIcon
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 Layout.alignment: Qt.AlignHCenter
             }
 
             Text {
-                text: qsTr("Welcome to %1").arg(root.host.commandName)
+                text: qsTr("Welcome to %1").arg(root.commandName)
                 color: Theme.foreground
                 font.pointSize: Theme.regularFontSize
                 font.weight: Font.DemiBold
@@ -47,7 +63,7 @@ Item {
 
         Repeater {
             id: missingRepeater
-            model: root.host.prefModel
+            model: root.prefModel
 
             delegate: FieldHost {}
         }
@@ -106,7 +122,7 @@ Item {
             FormTextInput {
                 text: field.host.value != null ? String(field.host.value) : ""
                 placeholder: field.host.placeholder
-                onTextEdited: root.host.prefModel.setFieldValue(field.host.index, text)
+                onTextEdited: root.prefModel.setFieldValue(field.host.index, text)
             }
         }
     }
@@ -121,7 +137,7 @@ Item {
             FormPasswordInput {
                 text: field.host.value != null ? String(field.host.value) : ""
                 placeholder: field.host.placeholder
-                onTextEdited: root.host.prefModel.setFieldValue(field.host.index, text)
+                onTextEdited: root.prefModel.setFieldValue(field.host.index, text)
             }
         }
     }
@@ -135,7 +151,7 @@ Item {
             FormCheckbox {
                 checked: field.host.value === true
                 label: field.host.checkboxLabel
-                onToggled: root.host.prefModel.setFieldValue(field.host.index, checked)
+                onToggled: root.prefModel.setFieldValue(field.host.index, checked)
             }
         }
     }
@@ -151,7 +167,7 @@ Item {
             SearchableDropdown {
                 model: field.host.dropdownModel
                 currentItem: field.host.currentDropdownItem
-                onActivated: item => root.host.prefModel.setFieldValue(field.host.index, item.id)
+                onActivated: item => root.prefModel.setFieldValue(field.host.index, item.id)
             }
         }
     }
@@ -168,7 +184,7 @@ Item {
                 model: field.host.dropdownModel
                 placeholder: qsTr("Select an app…")
                 currentItem: field.host.currentDropdownItem
-                onActivated: item => root.host.prefModel.setFieldValue(field.host.index, item.id)
+                onActivated: item => root.prefModel.setFieldValue(field.host.index, item.id)
             }
         }
     }
@@ -186,7 +202,7 @@ Item {
                 model: field.host.value ?? []
                 appsModel: field.host.dropdownModel
                 placeholder: qsTr("Add app…")
-                onChanged: apps => root.host.prefModel.setFieldValue(field.host.index, apps)
+                onChanged: apps => root.prefModel.setFieldValue(field.host.index, apps)
             }
         }
     }
@@ -215,9 +231,9 @@ Item {
                 }
                 onPathsChanged: paths => {
                     if (field.host.multiple)
-                        root.host.prefModel.setFieldValue(field.host.index, paths);
+                        root.prefModel.setFieldValue(field.host.index, paths);
                     else
-                        root.host.prefModel.setFieldValue(field.host.index, paths.length > 0 ? paths[0] : "");
+                        root.prefModel.setFieldValue(field.host.index, paths.length > 0 ? paths[0] : "");
                 }
             }
         }

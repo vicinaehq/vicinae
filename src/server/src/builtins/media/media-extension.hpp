@@ -8,7 +8,6 @@
 #include "theme/colors.hpp"
 
 #include "builtins/media/player-app.hpp"
-#include "builtins/media/now-playing-view-host.hpp"
 #include "services/media-control/media-control-service.hpp"
 
 namespace {
@@ -169,7 +168,9 @@ class PreviousTrackCommand : public BuiltinCallbackCommand {
   }
 };
 
-class NowPlayingCommand : public BuiltinViewCommand<NowPlayingViewHost> {
+class NowPlayingCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("NowPlayingView"); }
+
   Q_DECLARE_TR_FUNCTIONS(NowPlayingCommand)
 
   QString id() const override { return "now-playing"; }

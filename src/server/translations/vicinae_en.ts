@@ -2,17 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en">
 <context>
-    <name>ClipboardHistoryViewHost</name>
-    <message numerus="yes">
-        <location filename="../src/qml/clipboard-history-view-host.cpp" line="+184"/>
-        <source>%n Items</source>
-        <translation>
-            <numerusform>%n Item</numerusform>
-            <numerusform>%n Items</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>QObject</name>
     <message numerus="yes">
         <location filename="../src/utils/utils.cpp" line="+58"/>
@@ -52,6 +41,16 @@
         <translation>
             <numerusform>%n minute ago</numerusform>
             <numerusform>%n minutes ago</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryView</name>
+    <message numerus="yes">
+        <source>%n Items</source>
+        <translation>
+            <numerusform>%n Item</numerusform>
+            <numerusform>%n Items</numerusform>
         </translation>
     </message>
 </context>

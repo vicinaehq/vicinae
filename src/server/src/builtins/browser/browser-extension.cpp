@@ -1,11 +1,10 @@
 #include "browser-extension.hpp"
 #include "actions/app-actions.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
-#include "builtins/browser/browser-tabs-view-host.hpp"
-#include "builtins/browser/browser-bookmarks-view-host.hpp"
-#include "builtins/browser/browser-history-view-host.hpp"
-#include "ui/views/empty-view-host.hpp"
-#include "builtins/shortcut/shortcut-form-view-host.hpp"
+#include "builtins/browser/browser-bookmarks-model.hpp"
+#include "builtins/browser/browser-history-model.hpp"
+#include "ui/views/standard-views.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "navigation-controller.hpp"
 #include "services/toast/toast-service.hpp"
 #include "services/browser-extension-service.hpp"
@@ -14,12 +13,13 @@
 #include <QCoreApplication>
 #include <QFuture>
 #include <vector>
+#include "ui/views/qml-view-host.hpp"
 
 static bool guard(CommandController &ctrl) {
   const auto browserService = ctrl.context()->services->browserExtension();
 
   if (browserService->browsers().empty()) {
-    auto empty = new EmptyViewHost(
+    auto empty = views::empty(
         QCoreApplication::translate("browser-extension", "No browser connected"),
         QCoreApplication::translate("browser-extension",
                                     "You need to connect at least one browser to vicinae using the browser "
@@ -66,9 +66,9 @@ class CreateShortcutFromActiveBrowserTabCommand : public GuardedBuiltinCallbackC
       return;
     }
 
-    auto view = new ShortcutFormViewHost;
-
-    view->setPrefilledValues(tab->url.c_str(), tab->title.c_str());
+    auto *view =
+        new QmlViewHost(u"ShortcutFormView", {{QStringLiteral("link"), QString::fromStdString(tab->url)},
+                                              {QStringLiteral("name"), QString::fromStdString(tab->title)}});
     controller.context()->navigation->pushView(view);
   }
 };
@@ -85,7 +85,7 @@ class SearchBrowserTabsCommand : public GuardedBuiltinCallbackCommand {
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
-    controller.context()->navigation->pushView(new BrowserTabsViewHost);
+    controller.context()->navigation->pushView(new QmlViewHost(u"BrowserTabsView"));
   }
 };
 
@@ -101,7 +101,7 @@ class SearchBrowserBookmarksCommand : public GuardedBuiltinCallbackCommand {
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
-    controller.context()->navigation->pushView(new BrowserBookmarksViewHost);
+    controller.context()->navigation->pushView(new QmlViewHost(u"BrowserBookmarksView"));
   }
 };
 
@@ -117,7 +117,7 @@ class SearchBrowserHistoryCommand : public GuardedBuiltinCallbackCommand {
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
-    controller.context()->navigation->pushView(new BrowserHistoryViewHost);
+    controller.context()->navigation->pushView(new QmlViewHost(u"BrowserHistoryView"));
   }
 };
 

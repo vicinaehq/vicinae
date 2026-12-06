@@ -1,7 +1,7 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/app-service/abstract-app-db.hpp"
-#include <QCoreApplication>
 
 using AppPtr = std::shared_ptr<AbstractApplication>;
 
@@ -26,9 +26,12 @@ template <> struct fuzzy::FuzzySearchable<AppPtr> {
   }
 };
 
-class BrowseAppsSection : public FuzzySection<AppPtr> {
-  Q_DECLARE_TR_FUNCTIONS(BrowseAppsSection)
+class BrowseAppsSection : public ListSection, public FuzzySection<AppPtr> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Applications ({count})"); }
 
 protected:

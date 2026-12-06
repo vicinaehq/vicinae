@@ -607,26 +607,19 @@
         <source>Additional words to index this item against</source>
         <translation>이 항목을 검색할 때 사용할 추가 단어</translation>
     </message>
-</context>
-<context>
-    <name>AliasFormViewHost</name>
     <message>
-        <location filename="../src/builtins/root/alias-form-view-host.cpp" line="+27"/>
         <source>Set alias - %1</source>
         <translation>별칭 설정 - %1</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Submit</source>
         <translation>제출</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>Alias modified</source>
         <translation>별칭을 변경했습니다</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to modify alias</source>
         <translation>별칭을 변경하지 못했습니다</translation>
     </message>
@@ -1112,14 +1105,6 @@
     </message>
 </context>
 <context>
-    <name>BrowseAppsViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/browse-apps-view-host.cpp" line="+13"/>
-        <source>Search apps...</source>
-        <translation>앱 검색...</translation>
-    </message>
-</context>
-<context>
     <name>BrowseFontsCommand</name>
     <message>
         <location filename="../src/builtins/font/browse-fonts-command.hpp" line="+8"/>
@@ -1184,6 +1169,22 @@
         <source>Bookmarks ({count})</source>
         <translation>북마크 ({count})</translation>
     </message>
+    <message>
+        <source>Title</source>
+        <translation>제목</translation>
+    </message>
+    <message>
+        <source>URL</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>폴더</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>추가한 날짜</translation>
+    </message>
 </context>
 <context>
     <name>BrowserBookmarksView</name>
@@ -1192,88 +1193,9 @@
         <source>No results</source>
         <translation>검색 결과 없음</translation>
     </message>
-</context>
-<context>
-    <name>BrowserBookmarksViewHost</name>
     <message>
-        <location filename="../src/builtins/browser/browser-bookmarks-view-host.cpp" line="+59"/>
         <source>Search bookmarks...</source>
         <translation>북마크 검색...</translation>
-    </message>
-    <message>
-        <location line="+75"/>
-        <source>All Bookmarks</source>
-        <translation>모든 북마크</translation>
-    </message>
-    <message>
-        <location line="+50"/>
-        <source>Title</source>
-        <translation>제목</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>URL</source>
-        <translation>URL</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Folder</source>
-        <translation>폴더</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Added</source>
-        <translation>추가한 날짜</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Bookmark access needed</source>
-        <translation>북마크 접근 권한 필요</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Browser extension update needed</source>
-        <translation>브라우저 확장 프로그램 업데이트 필요</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>No browser connected</source>
-        <translation>연결된 브라우저 없음</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Allow the Vicinae browser extension to read your bookmarks. Your browser will ask you to confirm.</source>
-        <translation>Vicinae 브라우저 확장 프로그램에 북마크 읽기 권한을 허용하세요. 브라우저에서 확인을 요청합니다.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Update the Vicinae browser extension to search your bookmarks.</source>
-        <translation>북마크를 검색하려면 Vicinae 브라우저 확장 프로그램을 업데이트하세요.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>You need to connect at least one browser to vicinae using the browser extension in order to use this command.</source>
-        <translation>이 명령을 사용하려면 브라우저 확장 프로그램을 통해 하나 이상의 브라우저를 Vicinae에 연결해야 합니다.</translation>
-    </message>
-    <message>
-        <location line="+38"/>
-        <source>Allow in %1</source>
-        <translation>%1에서 허용</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Failed to request access: %1</source>
-        <translation>접근 권한을 요청하지 못했습니다: %1</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Check your browser to allow access</source>
-        <translation>브라우저에서 접근 권한을 허용하세요</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Open documentation</source>
-        <translation>문서 열기</translation>
     </message>
 </context>
 <context>
@@ -1381,6 +1303,22 @@
         <source>History ({count})</source>
         <translation>방문 기록 ({count})</translation>
     </message>
+    <message>
+        <source>Title</source>
+        <translation>제목</translation>
+    </message>
+    <message>
+        <source>URL</source>
+        <translation>URL</translation>
+    </message>
+    <message>
+        <source>Last Visited</source>
+        <translation>마지막 방문</translation>
+    </message>
+    <message>
+        <source>Visits</source>
+        <translation>방문 횟수</translation>
+    </message>
 </context>
 <context>
     <name>BrowserHistoryView</name>
@@ -1389,83 +1327,9 @@
         <source>No results</source>
         <translation>검색 결과 없음</translation>
     </message>
-</context>
-<context>
-    <name>BrowserHistoryViewHost</name>
     <message>
-        <location filename="../src/builtins/browser/browser-history-view-host.cpp" line="+31"/>
         <source>Search history...</source>
         <translation>방문 기록 검색...</translation>
-    </message>
-    <message>
-        <location line="+104"/>
-        <source>Title</source>
-        <translation>제목</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>URL</source>
-        <translation>URL</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Last Visited</source>
-        <translation>마지막 방문</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Visits</source>
-        <translation>방문 횟수</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>History access needed</source>
-        <translation>방문 기록 접근 권한 필요</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Browser extension update needed</source>
-        <translation>브라우저 확장 프로그램 업데이트 필요</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>No browser connected</source>
-        <translation>연결된 브라우저 없음</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Allow the Vicinae browser extension to read your browsing history. Your browser will ask you to confirm.</source>
-        <translation>Vicinae 브라우저 확장 프로그램에 방문 기록 읽기 권한을 허용하세요. 브라우저에서 확인을 요청합니다.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Update the Vicinae browser extension to search your browsing history.</source>
-        <translation>방문 기록을 검색하려면 Vicinae 브라우저 확장 프로그램을 업데이트하세요.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>You need to connect at least one browser to vicinae using the browser extension in order to use this command.</source>
-        <translation>이 명령을 사용하려면 브라우저 확장 프로그램을 통해 하나 이상의 브라우저를 Vicinae에 연결해야 합니다.</translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>Allow in %1</source>
-        <translation>%1에서 허용</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Failed to request access: %1</source>
-        <translation>접근 권한을 요청하지 못했습니다: %1</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Check your browser to allow access</source>
-        <translation>브라우저에서 접근 권한을 허용하세요</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Open documentation</source>
-        <translation>문서 열기</translation>
     </message>
 </context>
 <context>
@@ -1556,14 +1420,6 @@
     </message>
 </context>
 <context>
-    <name>BrowserTabsViewHost</name>
-    <message>
-        <location filename="../src/builtins/browser/browser-tabs-view-host.cpp" line="+12"/>
-        <source>Search, focus and close tabs</source>
-        <translation>탭 검색, 전환 및 닫기</translation>
-    </message>
-</context>
-<context>
     <name>BuiltinIconsSection</name>
     <message>
         <location filename="../src/builtins/vicinae/builtin-icons-model.cpp" line="+15"/>
@@ -1574,14 +1430,6 @@
         <location filename="../src/builtins/vicinae/builtin-icons-model.hpp" line="+20"/>
         <source>Icons ({count})</source>
         <translation>아이콘 ({count})</translation>
-    </message>
-</context>
-<context>
-    <name>BuiltinIconsViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/builtin-icons-view-host.cpp" line="+10"/>
-        <source>Search icons...</source>
-        <translation>아이콘 검색...</translation>
     </message>
 </context>
 <context>
@@ -1608,14 +1456,6 @@
         <location line="+2"/>
         <source>Copy question and answer</source>
         <translation>수식과 답 복사</translation>
-    </message>
-</context>
-<context>
-    <name>CalcHistoryViewHost</name>
-    <message>
-        <location filename="../src/builtins/calculator/calc-history-view-host.cpp" line="+92"/>
-        <source>Search past calculations...</source>
-        <translation>이전 계산 검색...</translation>
     </message>
 </context>
 <context>
@@ -1947,6 +1787,10 @@
         <source>New chat</source>
         <translation>새 채팅</translation>
     </message>
+    <message>
+        <source>File</source>
+        <translation>파일</translation>
+    </message>
 </context>
 <context>
     <name>ChatSidebar</name>
@@ -2268,93 +2112,29 @@
         <source>Preview not available for this content type</source>
         <translation>이 콘텐츠 유형은 미리보기를 지원하지 않습니다</translation>
     </message>
-</context>
-<context>
-    <name>ClipboardHistoryViewHost</name>
     <message>
-        <location filename="../src/builtins/clipboard/history/clipboard-history-view-host.cpp" line="+75"/>
-        <source>All</source>
-        <translation>전체</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Text</source>
-        <translation>텍스트</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>이미지</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Links</source>
-        <translation>링크</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Files</source>
-        <translation>파일</translation>
-    </message>
-    <message>
-        <location line="+34"/>
         <source>Browse clipboard history...</source>
         <translation>클립보드 기록 검색...</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Clipboard monitoring unavailable</source>
         <translation>클립보드를 감지할 수 없습니다</translation>
     </message>
     <message>
-        <location line="+84"/>
         <source>Pause clipboard</source>
         <translation>클립보드 기록 일시 정지</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Resume clipboard</source>
         <translation>클립보드 기록 재개</translation>
     </message>
     <message numerus="yes">
-        <location line="+8"/>
         <source>%n Items</source>
         <translation>
             <numerusform>항목 %n개</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+30"/>
-        <source>Decryption failed</source>
-        <translation>암호 해독 실패</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
-        <translation>선택한 항목의 데이터를 해독할 수 없습니다. 다른 키로 암호화되었을 가능성이 높으며 복구할 수 없습니다. 기록에서 이 항목을 삭제할 수 있습니다.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Data unavailable</source>
-        <translation>데이터를 사용할 수 없음</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The data for this selection could not be found on disk.</source>
-        <translation>선택한 항목의 데이터를 디스크에서 찾을 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Data is encrypted</source>
-        <translation>암호화된 데이터</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
-        <translation>선택한 항목의 데이터는 이전에 암호화되었지만 현재 클립보드 설정에서는 암호화를 사용하지 않습니다. 설정에서 암호화를 켜면 해결할 수 있습니다.</translation>
-    </message>
-    <message>
-        <location filename="../src/builtins/clipboard/history/clipboard-history-view-host.hpp" line="+106"/>
         <source>Loading...</source>
         <translation>불러오는 중...</translation>
     </message>
@@ -2463,34 +2243,6 @@
         <location line="+2"/>
         <source>Reopen and continue previous AI conversations.</source>
         <translation>이전 AI 대화를 다시 열고 이어서 대화합니다.</translation>
-    </message>
-</context>
-<context>
-    <name>ConversationHistoryViewHost</name>
-    <message>
-        <location filename="../src/builtins/ai/conversation-history-view-host.hpp" line="+30"/>
-        <source>Filter conversations...</source>
-        <translation>대화 필터링...</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Open Conversation</source>
-        <translation>대화 열기</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Delete Conversation</source>
-        <translation>대화 삭제</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Could not delete conversation.</source>
-        <translation>대화를 삭제할 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Could not load conversations.</source>
-        <translation>대화를 불러올 수 없습니다.</translation>
     </message>
 </context>
 <context>
@@ -2706,87 +2458,17 @@
         <source>Template</source>
         <translation>템플릿</translation>
     </message>
-</context>
-<context>
-    <name>CreateExtensionSuccessViewHost</name>
     <message>
-        <location filename="../src/builtins/developer/create-extension-success-view-host.cpp" line="+8"/>
-        <source>
-# Extension successfully created
-
-Your new extension %1 has been succesfully created at `%2`.
-
-For commands from this extension to be picked up by Vicinae, you need to run your extension in development mode at least once:
-
-```bash
-cd &apos;%2&apos;
-npm install
-npm run dev
-```
-
-You can learn more about extension development in the [Vicinae documentation](https://docs.vicinae.com/).
-</source>
-        <translation>
-# 확장 프로그램을 만들었습니다
-
-새 확장 프로그램 %1을 `%2`에 만들었습니다.
-
-Vicinae에서 이 확장 프로그램의 명령을 인식하려면 개발 모드로 한 번 이상 실행해야 합니다:
-
-```bash
-cd &apos;%2&apos;
-npm install
-npm run dev
-```
-
-확장 프로그램 개발에 대한 자세한 내용은 [Vicinae 문서](https://docs.vicinae.com/)에서 확인하세요.
-</translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>Open in %1</source>
-        <translation>%1에서 열기</translation>
-    </message>
-</context>
-<context>
-    <name>CreateExtensionViewHost</name>
-    <message>
-        <location filename="../src/builtins/developer/create-extension-view-host.cpp" line="+37"/>
         <source>Create extension</source>
         <translation>확장 프로그램 만들기</translation>
     </message>
     <message>
-        <location line="+19"/>
-        <location line="+4"/>
-        <location line="+19"/>
-        <location line="+5"/>
-        <source>Min. 3 chars</source>
-        <translation>최소 3자</translation>
-    </message>
-    <message>
-        <location line="-20"/>
-        <source>Min. 16 chars</source>
-        <translation>최소 16자</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Must exist</source>
-        <translation>존재해야 합니다</translation>
-    </message>
-    <message>
-        <location line="+18"/>
         <source>Form has errors</source>
         <translation>입력 내용에 오류가 있습니다</translation>
     </message>
     <message>
-        <location line="+21"/>
         <source>Failed to create extension</source>
         <translation>확장 프로그램을 만들지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Extension created!</source>
-        <translation>확장 프로그램을 만들었습니다!</translation>
     </message>
 </context>
 <context>
@@ -2871,23 +2553,9 @@ npm run dev
         <source>Type</source>
         <translation>유형</translation>
     </message>
-</context>
-<context>
-    <name>DMenuViewHost</name>
     <message>
-        <location filename="../src/ui/views/dmenu-view-host.cpp" line="+36"/>
         <source>Search entries...</source>
         <translation>항목 검색...</translation>
-    </message>
-    <message>
-        <location line="+73"/>
-        <source>Pass search text</source>
-        <translation>검색어 전달</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Pass and copy search text</source>
-        <translation>검색어 전달 및 복사</translation>
     </message>
 </context>
 <context>
@@ -2920,104 +2588,6 @@ npm run dev
         <location line="-49"/>
         <source>Dictation History</source>
         <translation>음성 입력 기록</translation>
-    </message>
-</context>
-<context>
-    <name>DictationHistoryViewHost</name>
-    <message>
-        <location filename="../src/builtins/dictation/dictation-history-view-host.hpp" line="+33"/>
-        <source>Search dictations...</source>
-        <translation>음성 입력 검색...</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>No dictations yet</source>
-        <translation>아직 음성 입력 기록이 없습니다</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Everything you dictate shows up here.</source>
-        <translation>음성으로 입력한 내용이 여기에 표시됩니다.</translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <source>Dictated at</source>
-        <translation>입력한 시간</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Duration</source>
-        <translation>길이</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Words</source>
-        <translation>단어 수</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Language</source>
-        <translation>언어</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Auto-detected</source>
-        <translation>자동 감지</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Style</source>
-        <translation>스타일</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Snippet</source>
-        <translation>스니펫</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>Copy</source>
-        <translation>복사</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Copy Original</source>
-        <translation>원문 복사</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Remove Dictation</source>
-        <translation>음성 입력 삭제</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Failed to remove dictation</source>
-        <translation>음성 입력을 삭제하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Remove All Dictations</source>
-        <translation>모든 음성 입력 삭제</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Remove all dictations?</source>
-        <translation>모든 음성 입력을 삭제할까요?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Your whole dictation history will be lost forever.</source>
-        <translation>전체 음성 입력 기록이 영구적으로 삭제됩니다.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Remove all</source>
-        <translation>모두 삭제</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Dictation history cleared</source>
-        <translation>음성 입력 기록을 지웠습니다</translation>
     </message>
 </context>
 <context>
@@ -3111,69 +2681,6 @@ npm run dev
     </message>
 </context>
 <context>
-    <name>DictationStyleFormViewHost</name>
-    <message>
-        <location filename="../src/builtins/dictation/style-form-view-host.cpp" line="+33"/>
-        <source>Edit &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; 편집</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Create Dictation Style</source>
-        <translation>음성 입력 스타일 만들기</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Save Style</source>
-        <translation>스타일 저장</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Create Style</source>
-        <translation>스타일 만들기</translation>
-    </message>
-    <message>
-        <location line="+52"/>
-        <source>%1 already uses %2</source>
-        <translation>%1은 이미 %2 스타일을 사용합니다</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Enter a name</source>
-        <translation>이름을 입력하세요</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Another style has this name</source>
-        <translation>다른 스타일이 이 이름을 사용하고 있습니다</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Describe how to rewrite the text</source>
-        <translation>텍스트를 어떻게 다시 쓸지 설명하세요</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Choose a model</source>
-        <translation>모델 선택</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Failed to save style</source>
-        <translation>스타일을 저장하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Style saved</source>
-        <translation>스타일을 저장했습니다</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Style created</source>
-        <translation>스타일을 만들었습니다</translation>
-    </message>
-</context>
-<context>
     <name>DictationStylesCommand</name>
     <message>
         <location filename="../src/builtins/dictation/dictation-extension.hpp" line="+22"/>
@@ -3184,120 +2691,6 @@ npm run dev
         <location line="+2"/>
         <source>Have AI rewrite what you dictate, with a different style for each app.</source>
         <translation>앱마다 다른 스타일로 음성 입력 내용을 AI가 다듬도록 설정합니다.</translation>
-    </message>
-</context>
-<context>
-    <name>DictationStylesViewHost</name>
-    <message>
-        <location filename="../src/builtins/dictation/styles-view-host.cpp" line="+28"/>
-        <source>Set up an AI provider</source>
-        <translation>AI 제공자 설정</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Dictation styles need a language model to rewrite your text. Add an AI provider in the settings.</source>
-        <translation>음성 입력 스타일로 텍스트를 다듬으려면 언어 모델이 필요합니다. 설정에서 AI 제공자를 추가하세요.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Open AI Settings</source>
-        <translation>AI 설정 열기</translation>
-    </message>
-    <message>
-        <location line="+43"/>
-        <source>Search styles...</source>
-        <translation>스타일 검색...</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>No styles yet</source>
-        <translation>아직 스타일이 없습니다</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Create a style to have AI rewrite what you dictate.</source>
-        <translation>스타일을 만들어 음성 입력 내용을 AI로 다듬으세요.</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Model unavailable</source>
-        <translation>모델을 사용할 수 없음</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Default</source>
-        <translation>기본값</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Not in use</source>
-        <translation>사용하지 않음</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Model</source>
-        <translation>모델</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Unavailable</source>
-        <translation>사용할 수 없음</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Applications</source>
-        <translation>앱</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>Edit Style</source>
-        <translation>스타일 편집</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <location line="+34"/>
-        <source>Create Style</source>
-        <translation>스타일 만들기</translation>
-    </message>
-    <message>
-        <location line="-28"/>
-        <source>Stop Using as Default</source>
-        <translation>기본값으로 사용 중지</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Use as Default</source>
-        <translation>기본값으로 사용</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Delete Style</source>
-        <translation>스타일 삭제</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Delete &quot;%1&quot;?</source>
-        <translation>&quot;%1&quot;을 삭제할까요?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Dictation will no longer use this style.</source>
-        <translation>음성 입력에 이 스타일을 더 이상 사용하지 않습니다.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Delete</source>
-        <translation>삭제</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Failed to delete style</source>
-        <translation>스타일을 삭제하지 못했습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/builtins/dictation/styles-view-host.hpp" line="+39"/>
-        <source>Styles ({count})</source>
-        <translation>스타일 ({count})</translation>
     </message>
 </context>
 <context>
@@ -3449,21 +2842,15 @@ npm run dev
         <source>Keywords</source>
         <translation>키워드</translation>
     </message>
-</context>
-<context>
-    <name>EditKeywordsViewHost</name>
     <message>
-        <location filename="../src/ui/views/edit-keywords-view-host.cpp" line="+26"/>
         <source>Submit</source>
         <translation>제출</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Keywords edited</source>
         <translation>키워드를 편집했습니다</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to edit keywords</source>
         <translation>키워드를 편집하지 못했습니다</translation>
     </message>
@@ -3489,15 +2876,6 @@ npm run dev
         <translation>최근 사용</translation>
     </message>
     <message>
-        <location filename="../src/builtins/vicinae/emoji-grid-model.hpp" line="+68"/>
-        <source>Search for emojis and symbols...</source>
-        <translation>이모지 및 기호 검색...</translation>
-    </message>
-</context>
-<context>
-    <name>EmojiGridViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/emoji-grid-view-host.hpp" line="+60"/>
         <source>All</source>
         <translation>전체</translation>
     </message>
@@ -3567,30 +2945,6 @@ npm run dev
         <location line="+3"/>
         <source>No View</source>
         <translation>화면 없음</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionErrorViewHost</name>
-    <message>
-        <location filename="../src/extension/views/extension-error-view-host.cpp" line="+7"/>
-        <source># Extension crashed 💥!
-
-This extension threw an uncaught exception and crashed as a result.
-
-Find the full stacktrace below. You can also directly copy it from the action menu.
-
-```
-%1
-```</source>
-        <translation># 확장 프로그램이 비정상 종료되었습니다 💥!
-
-이 확장 프로그램에서 처리되지 않은 예외가 발생해 비정상 종료되었습니다.
-
-전체 스택 추적은 아래에 표시됩니다. 동작 메뉴에서 바로 복사할 수도 있습니다.
-
-```
-%1
-```</translation>
     </message>
 </context>
 <context>
@@ -3783,14 +3137,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>FontBrowserViewHost</name>
-    <message>
-        <location filename="../src/builtins/font/font-browser-view-host.hpp" line="+55"/>
-        <source>All</source>
-        <translation>전체</translation>
-    </message>
-</context>
-<context>
     <name>FontExtension</name>
     <message>
         <location filename="../src/builtins/font/font-extension.hpp" line="+9"/>
@@ -3811,9 +3157,8 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <translation>결과 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/builtins/font/font-grid-model.hpp" line="+53"/>
-        <source>Search fonts...</source>
-        <translation>글꼴 검색...</translation>
+        <source>All</source>
+        <translation>전체</translation>
     </message>
 </context>
 <context>
@@ -4269,14 +3614,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>InstalledExtensionsViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/installed-extensions-view-host.cpp" line="+12"/>
-        <source>Search extensions...</source>
-        <translation>확장 프로그램 검색...</translation>
-    </message>
-</context>
-<context>
     <name>InternalExtension</name>
     <message>
         <location filename="../src/builtins/internal/internal-extension.hpp" line="+12"/>
@@ -4412,14 +3749,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>LocalStorageItemViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/local-storage-view-host.cpp" line="+26"/>
-        <source>Search items...</source>
-        <translation>항목 검색...</translation>
-    </message>
-</context>
-<context>
     <name>LocalStorageNamespaceSection</name>
     <message>
         <location filename="../src/builtins/vicinae/local-storage-model.cpp" line="-16"/>
@@ -4430,14 +3759,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location filename="../src/builtins/vicinae/local-storage-model.hpp" line="-11"/>
         <source>Namespaces ({count})</source>
         <translation>네임스페이스 ({count})</translation>
-    </message>
-</context>
-<context>
-    <name>LocalStorageViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/local-storage-view-host.cpp" line="-18"/>
-        <source>Search namespaces...</source>
-        <translation>네임스페이스 검색...</translation>
     </message>
 </context>
 <context>
@@ -4547,14 +3868,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>ManageFallbackViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/manage-fallback-view-host.cpp" line="+12"/>
-        <source>Search commands...</source>
-        <translation>명령 검색...</translation>
-    </message>
-</context>
-<context>
     <name>ManageShortcutsCommand</name>
     <message>
         <location filename="../src/builtins/shortcut/shortcut-extension.hpp" line="+13"/>
@@ -4569,46 +3882,31 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Shortcuts ({count})</source>
         <translation>바로가기 ({count})</translation>
     </message>
-</context>
-<context>
-    <name>ManageShortcutsViewHost</name>
     <message>
-        <location filename="../src/builtins/shortcut/manage-shortcuts-view-host.cpp" line="+26"/>
-        <source>Search shortcuts...</source>
-        <translation>바로가기 검색...</translation>
-    </message>
-    <message>
-        <location line="+28"/>
         <source>Name</source>
         <translation>이름</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Application</source>
         <translation>앱</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>%1 (Default)</source>
         <translation>%1 (기본값)</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Opened</source>
         <translation>열어 본 횟수</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Last Opened</source>
         <translation>마지막으로 연 시간</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Never</source>
         <translation>없음</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Created at</source>
         <translation>만든 날짜</translation>
     </message>
@@ -4663,66 +3961,39 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Snippets ({count})</source>
         <translation>스니펫 ({count})</translation>
     </message>
-</context>
-<context>
-    <name>ManageSnippetsViewHost</name>
     <message>
-        <location filename="../src/builtins/snippet/manage-snippets-view-host.cpp" line="+12"/>
-        <source>No snippets</source>
-        <translation>스니펫 없음</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Create a snippet to get started</source>
-        <translation>스니펫을 만들어 시작하세요</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Search for snippets...</source>
-        <translation>스니펫 검색...</translation>
-    </message>
-    <message>
-        <location line="+25"/>
         <source>Text</source>
         <translation>텍스트</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>File</source>
-        <translation>파일</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Type</source>
-        <translation>유형</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Created at</source>
         <translation>만든 날짜</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <source>File</source>
+        <translation>파일</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>유형</translation>
+    </message>
+    <message>
         <source>Updated at</source>
         <translation>수정한 날짜</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Keyword</source>
         <translation>키워드</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Voice phrase</source>
         <translation>음성 문구</translation>
     </message>
     <message>
-        <location line="+17"/>
         <source>Apps</source>
         <translation>앱</translation>
     </message>
     <message>
-        <location line="+68"/>
         <source>Create snippet</source>
         <translation>스니펫 만들기</translation>
     </message>
@@ -4747,11 +4018,7 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Preview all supported markdown features</source>
         <translation>지원하는 모든 Markdown 기능 미리보기</translation>
     </message>
-</context>
-<context>
-    <name>MarkdownShowcaseView</name>
     <message>
-        <location line="-182"/>
         <source>Close</source>
         <translation>닫기</translation>
     </message>
@@ -4845,14 +4112,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>MenuBarSearchViewHost</name>
-    <message>
-        <location line="+22"/>
-        <source>Filter by menu item title...</source>
-        <translation>메뉴 항목 제목으로 필터링...</translation>
-    </message>
-</context>
-<context>
     <name>MissingPreferenceView</name>
     <message>
         <location filename="../src/ui/qml/views/MissingPreferenceView.qml" line="+30"/>
@@ -4874,16 +4133,11 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Add app…</source>
         <translation>앱 추가…</translation>
     </message>
-</context>
-<context>
-    <name>MissingPreferenceViewHost</name>
     <message>
-        <location filename="../src/extension/views/missing-preference-view-host.cpp" line="+238"/>
         <source>Save preferences</source>
         <translation>환경설정 저장</translation>
     </message>
     <message>
-        <location line="+10"/>
         <source>Please fill in all required fields</source>
         <translation>필수 항목을 모두 입력하세요</translation>
     </message>
@@ -5023,49 +4277,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>NowPlayingViewHost</name>
-    <message>
-        <location filename="../src/builtins/media/now-playing-view-host.hpp" line="+27"/>
-        <source>Search players...</source>
-        <translation>플레이어 검색...</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Players</source>
-        <translation>플레이어</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Playing</source>
-        <translation>재생 중</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Paused</source>
-        <translation>일시 정지됨</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Pause</source>
-        <translation>일시 정지</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Play</source>
-        <translation>재생</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Next Track</source>
-        <translation>다음 트랙</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Previous Track</source>
-        <translation>이전 트랙</translation>
-    </message>
-</context>
-<context>
     <name>NullUpdateInstaller</name>
     <message>
         <location filename="../src/services/update/null-update-installer.hpp" line="+14"/>
@@ -5177,14 +4388,6 @@ Back to command in an instant...</source>
         <location filename="../src/builtins/vicinae/oauth-token-store-model.hpp" line="+17"/>
         <source>OAuth Token Sets ({count})</source>
         <translation>OAuth 토큰 모음 ({count})</translation>
-    </message>
-</context>
-<context>
-    <name>OAuthTokenStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/oauth-token-store-view-host.cpp" line="+12"/>
-        <source>Search token sets...</source>
-        <translation>토큰 모음 검색...</translation>
     </message>
 </context>
 <context>
@@ -6526,14 +5729,6 @@ Back to command in an instant...</source>
     </message>
 </context>
 <context>
-    <name>ProviderSearchViewHost</name>
-    <message>
-        <location filename="../src/builtins/root/provider-search-view-host.cpp" line="+15"/>
-        <source>Search %1</source>
-        <translation>%1 검색</translation>
-    </message>
-</context>
-<context>
     <name>PutCalculatorAnswerInSearchBar</name>
     <message>
         <location filename="../src/actions/calculator-actions.hpp" line="-20"/>
@@ -6629,16 +5824,7 @@ Back to command in an instant...</source>
         <source>Ask a follow-up...</source>
         <translation>이어서 물어보세요...</translation>
     </message>
-</context>
-<context>
-    <name>QuickAIViewHost</name>
     <message>
-        <location filename="../src/builtins/ai/quick-ai-view-host.cpp" line="+82"/>
-        <source>Could not load conversations.</source>
-        <translation>대화를 불러올 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+44"/>
         <source>Quick AI</source>
         <translation>Quick AI</translation>
     </message>
@@ -6718,92 +5904,11 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>RaycastStoreDetailHost</name>
-    <message>
-        <location filename="../src/builtins/raycast/raycast-store-detail-host.cpp" line="+41"/>
-        <source>Failed to load extension</source>
-        <translation>확장 프로그램을 불러오지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
-        <translation>확장 프로그램 &quot;%1&quot;을 불러올 수 없습니다. 존재하지 않거나 스토어에 연결할 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Extension Store - %1</source>
-        <translation>Extension Store - %1</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <source>This extension should be fully compatible.</source>
-        <translation>이 확장 프로그램은 완전히 호환됩니다.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension works but has a few quirks.</source>
-        <translation>이 확장 프로그램은 작동하지만 일부 문제가 있습니다.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension is not compatible.</source>
-        <translation>이 확장 프로그램은 호환되지 않습니다.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>No compatibility data is available for this extension.</source>
-        <translation>이 확장 프로그램의 호환성 정보가 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>No compatibility data is available — this extension may or may not work.</source>
-        <translation>호환성 정보가 없습니다. 이 확장 프로그램은 작동하지 않을 수도 있습니다.</translation>
-    </message>
-    <message>
-        <location line="+75"/>
-        <source>Extension Store</source>
-        <translation>Extension Store</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Report issue</source>
-        <translation>문제 신고</translation>
-    </message>
-</context>
-<context>
     <name>RaycastStoreSection</name>
     <message>
         <location filename="../src/builtins/raycast/raycast-store-model.cpp" line="+46"/>
         <source>Show details</source>
         <translation>세부 정보 표시</translation>
-    </message>
-</context>
-<context>
-    <name>RaycastStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/raycast/raycast-store-view-host.cpp" line="+36"/>
-        <source>Browse Raycast extensions</source>
-        <translation>Raycast 확장 프로그램 찾아보기</translation>
-    </message>
-    <message>
-        <location line="+32"/>
-        <source>Failed to fetch extensions</source>
-        <translation>확장 프로그램을 가져오지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Extensions</source>
-        <translation>확장 프로그램</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Failed to search extensions</source>
-        <translation>확장 프로그램을 검색하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Results</source>
-        <translation>결과</translation>
     </message>
 </context>
 <context>
@@ -7199,14 +6304,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>RootViewHost</name>
-    <message>
-        <location filename="../src/builtins/root/root-view-host.hpp" line="+15"/>
-        <source>Search for anything...</source>
-        <translation>무엇이든 검색하세요...</translation>
-    </message>
-</context>
-<context>
     <name>RunAppleShortcutAction</name>
     <message>
         <location filename="../src/root-search/apple-shortcuts/apple-shortcut-root-provider.cpp" line="-29"/>
@@ -7482,52 +6579,9 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <source>Save a screenshot or screen recording to a file, or try another search.</source>
         <translation>스크린샷이나 화면 녹화를 파일로 저장하거나 다른 검색어를 입력하세요.</translation>
     </message>
-</context>
-<context>
-    <name>ScreenshotsViewHost</name>
     <message>
-        <location filename="../src/builtins/screenshots/screenshots-view-host.cpp" line="+13"/>
         <source>Search screenshots and recordings...</source>
         <translation>스크린샷 및 녹화 검색...</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptExecutorViewHost</name>
-    <message>
-        <location filename="../src/script/script-executor-view-host.cpp" line="+79"/>
-        <source>Script execution failed: %1</source>
-        <translation>스크립트 실행 실패: %1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Running... (%1s ago)</source>
-        <translation>실행 중... (%1초 경과)</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Done in %1s (exit=%2)</source>
-        <translation>%1초 만에 완료 (종료 코드=%2)</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <location line="+9"/>
-        <source>Script process killed</source>
-        <translation>스크립트 프로세스가 종료되었습니다</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Running...</source>
-        <translation>실행 중...</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Kill process</source>
-        <translation>프로세스 강제 종료</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Run script again</source>
-        <translation>스크립트 다시 실행</translation>
     </message>
 </context>
 <context>
@@ -7675,79 +6729,9 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <source>Last modified</source>
         <translation>마지막 수정</translation>
     </message>
-</context>
-<context>
-    <name>SearchFilesViewHost</name>
     <message>
-        <location filename="../src/builtins/file/search-files-view-host.cpp" line="+55"/>
         <source>Search for files...</source>
         <translation>파일 검색...</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <location line="+4"/>
-        <source>Direct file path</source>
-        <translation>직접 입력한 파일 경로</translation>
-    </message>
-    <message>
-        <location line="+38"/>
-        <source>Recently Accessed</source>
-        <translation>최근 접근</translation>
-    </message>
-    <message>
-        <location line="+43"/>
-        <source>Recently Modified</source>
-        <translation>최근 수정</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Results</source>
-        <translation>결과</translation>
-    </message>
-    <message>
-        <location line="+40"/>
-        <source>All</source>
-        <translation>전체</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Other</source>
-        <translation>기타</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Directories</source>
-        <translation>디렉터리</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>이미지</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Videos</source>
-        <translation>동영상</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Audio</source>
-        <translation>오디오</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Documents</source>
-        <translation>문서</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Archives</source>
-        <translation>압축 파일</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Applications</source>
-        <translation>앱</translation>
     </message>
 </context>
 <context>
@@ -7790,34 +6774,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>SearchTrayViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/search-tray-view-host.hpp" line="+122"/>
-        <source>Search tray items...</source>
-        <translation>트레이 항목 검색...</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Attention</source>
-        <translation>확인 필요</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Browse Menu</source>
-        <translation>메뉴 살펴보기</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Activate</source>
-        <translation>실행</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Secondary Activate</source>
-        <translation>보조 동작 실행</translation>
-    </message>
-</context>
-<context>
     <name>SetAppFont</name>
     <message>
         <location filename="../src/builtins/font/font-grid-model.cpp" line="-15"/>
@@ -7836,34 +6792,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <location line="+1"/>
         <source>Change the default system web browser</source>
         <translation>시스템 기본 웹 브라우저를 변경합니다</translation>
-    </message>
-</context>
-<context>
-    <name>SetDefaultBrowserViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/set-default-browser-view-host.hpp" line="+22"/>
-        <source>Select a web browser...</source>
-        <translation>웹 브라우저 선택...</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Available web browsers</source>
-        <translation>사용 가능한 웹 브라우저</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Set as default browser</source>
-        <translation>기본 브라우저로 설정</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Default browser changed</source>
-        <translation>기본 브라우저를 변경했습니다</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Failed to set default browser</source>
-        <translation>기본 브라우저를 설정하지 못했습니다</translation>
     </message>
 </context>
 <context>
@@ -8105,82 +7033,9 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <source>Icon</source>
         <translation>아이콘</translation>
     </message>
-</context>
-<context>
-    <name>ShortcutFormViewHost</name>
     <message>
-        <location filename="../src/builtins/shortcut/shortcut-form-view-host.cpp" line="+46"/>
         <source>Submit</source>
         <translation>제출</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Copy of %1</source>
-        <translation>%1의 복사본</translation>
-    </message>
-    <message>
-        <location line="+45"/>
-        <source>Edit &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; 편집</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Duplicate &quot;%1&quot;</source>
-        <translation>&quot;%1&quot; 복제</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <location line="+109"/>
-        <location line="+43"/>
-        <source>Default</source>
-        <translation>기본값</translation>
-    </message>
-    <message>
-        <location line="-136"/>
-        <source>Selected Text</source>
-        <translation>선택한 텍스트</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Clipboard Text</source>
-        <translation>클립보드 텍스트</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Argument</source>
-        <translation>인수</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <location line="+5"/>
-        <location line="+5"/>
-        <source>Required</source>
-        <translation>필수</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Validation failed</source>
-        <translation>유효성 검사 실패</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Failed to update shortcut</source>
-        <translation>바로가기를 수정하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut updated</source>
-        <translation>바로가기를 수정했습니다</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Failed to create shortcut</source>
-        <translation>바로가기를 만들지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut created</source>
-        <translation>바로가기를 만들었습니다</translation>
     </message>
 </context>
 <context>
@@ -8388,96 +7243,55 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <source>+ Add app…</source>
         <translation>+ 앱 추가…</translation>
     </message>
-</context>
-<context>
-    <name>SnippetFormViewHost</name>
     <message>
-        <location filename="../src/builtins/snippet/snippet-form-view-host.cpp" line="+33"/>
         <source>Submit</source>
         <translation>제출</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Copy of %1</source>
-        <translation>%1의 복사본</translation>
-    </message>
-    <message>
-        <location line="+26"/>
         <source>Edit &quot;%1&quot;</source>
         <translation>&quot;%1&quot; 편집</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <source>Copy of %1</source>
+        <translation>%1의 복사본</translation>
+    </message>
+    <message>
         <source>Duplicate &quot;%1&quot;</source>
         <translation>&quot;%1&quot; 복제</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>2 chars min.</source>
-        <translation>최소 2자를 입력하세요.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Content should not be empty</source>
-        <translation>내용은 비워 둘 수 없습니다</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Only one {cursor} placeholder is allowed</source>
-        <translation>{cursor} 자리표시자는 하나만 사용할 수 있습니다</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Must contain a letter or a number</source>
-        <translation>문자나 숫자를 포함해야 합니다</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Already used by &quot;%1&quot;</source>
-        <translation>이미 &quot;%1&quot;에서 사용 중입니다</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Validation failed</source>
-        <translation>유효성 검사 실패</translation>
-    </message>
-    <message>
-        <location line="+30"/>
-        <source>Snippet updated</source>
-        <translation>스니펫을 수정했습니다</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Snippet successfully created</source>
-        <translation>스니펫을 만들었습니다</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Cursor Position</source>
-        <translation>커서 위치</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Clipboard Text</source>
         <translation>클립보드 텍스트</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Date</source>
-        <translation>날짜</translation>
-    </message>
-    <message>
-        <location line="+7"/>
         <source>Argument</source>
         <translation>인수</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <source>Validation failed</source>
+        <translation>유효성 검사 실패</translation>
+    </message>
+    <message>
+        <source>Snippet updated</source>
+        <translation>스니펫을 수정했습니다</translation>
+    </message>
+    <message>
+        <source>Snippet successfully created</source>
+        <translation>스니펫을 만들었습니다</translation>
+    </message>
+    <message>
+        <source>Cursor Position</source>
+        <translation>커서 위치</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>날짜</translation>
+    </message>
+    <message>
         <source>PowerShell Command</source>
         <translation>PowerShell 명령</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Shell Command</source>
         <translation>셸 명령</translation>
     </message>
@@ -8616,14 +7430,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>SwitchWindowsViewHost</name>
-    <message>
-        <location filename="../src/builtins/wm/switch-windows-view-host.cpp" line="+12"/>
-        <source>Search open window...</source>
-        <translation>열린 창 검색...</translation>
-    </message>
-</context>
-<context>
     <name>SwitchWorkspacesCommand</name>
     <message>
         <location filename="../src/builtins/wm/wm-extension.cpp" line="+11"/>
@@ -8665,21 +7471,7 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <source>Switch to workspace</source>
         <translation>작업 공간으로 전환</translation>
     </message>
-</context>
-<context>
-    <name>SwitchWorkspacesViewHost</name>
     <message>
-        <location filename="../src/builtins/wm/switch-workspaces-view-host.cpp" line="+13"/>
-        <source>Search desktops...</source>
-        <translation>데스크톱 검색...</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Search workspaces...</source>
-        <translation>작업 공간 검색...</translation>
-    </message>
-    <message>
-        <location filename="../src/builtins/wm/switch-workspaces-view-host.hpp" line="+16"/>
         <source>Open Workspaces</source>
         <translation>열린 작업 공간</translation>
     </message>
@@ -8754,14 +7546,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>SystemRunViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/system-run-view-host.cpp" line="+19"/>
-        <source>Search for a program to execute...</source>
-        <translation>실행할 프로그램 검색...</translation>
-    </message>
-</context>
-<context>
     <name>ThemeExtension</name>
     <message>
         <location filename="../src/builtins/theme/theme-extension.hpp" line="+9"/>
@@ -8790,24 +7574,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <location line="+6"/>
         <source>Copy path</source>
         <translation>경로 복사</translation>
-    </message>
-</context>
-<context>
-    <name>ThemeViewHost</name>
-    <message>
-        <location filename="../src/builtins/theme/theme-view-host.cpp" line="+22"/>
-        <source>Search for a theme...</source>
-        <translation>테마 검색...</translation>
-    </message>
-    <message>
-        <location line="+53"/>
-        <source>Current Theme</source>
-        <translation>현재 테마</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Available Themes</source>
-        <translation>사용 가능한 테마</translation>
     </message>
 </context>
 <context>
@@ -9073,30 +7839,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
     </message>
 </context>
 <context>
-    <name>TranscribeViewHost</name>
-    <message>
-        <location filename="../src/builtins/dictation/transcribe-view-host.cpp" line="+21"/>
-        <location line="+40"/>
-        <source>Recording</source>
-        <translation>녹음 중</translation>
-    </message>
-    <message>
-        <location line="-4"/>
-        <source>Rewriting</source>
-        <translation>다시 쓰는 중</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Transcribing</source>
-        <translation>텍스트로 변환 중</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Stop &amp; Transcribe</source>
-        <translation>중지 및 텍스트 변환</translation>
-    </message>
-</context>
-<context>
     <name>TranscriptionSession</name>
     <message>
         <location filename="../src/services/dictation/transcription-session.cpp" line="+46"/>
@@ -9118,19 +7860,6 @@ Vicinae는 자체 [Extension Store](vicinae://launch/core/store)도 제공합니
         <location line="-5"/>
         <source>Transcription failed</source>
         <translation>음성 인식 실패</translation>
-    </message>
-</context>
-<context>
-    <name>TrayMenuViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/search-tray-view-host.hpp" line="-122"/>
-        <source>Search menu...</source>
-        <translation>메뉴 검색...</translation>
-    </message>
-    <message>
-        <location line="+36"/>
-        <source>Trigger</source>
-        <translation>실행</translation>
     </message>
 </context>
 <context>
@@ -9440,72 +8169,11 @@ Vicinae Extension Store는 핵심 기여자가 승인한 커뮤니티 제작 확
     </message>
 </context>
 <context>
-    <name>VicinaeStoreDetailHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/vicinae-store-detail-host.cpp" line="+36"/>
-        <source>Failed to load extension</source>
-        <translation>확장 프로그램을 불러오지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Could not fetch extension data from the store.</source>
-        <translation>스토어에서 확장 프로그램 데이터를 가져올 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Extension not found</source>
-        <translation>확장 프로그램을 찾을 수 없음</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The extension &quot;%1&quot; could not be found in the store.</source>
-        <translation>스토어에서 확장 프로그램 &quot;%1&quot;을 찾을 수 없습니다.</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Extension Store - %1</source>
-        <translation>Extension Store - %1</translation>
-    </message>
-    <message>
-        <location line="+73"/>
-        <source>Extension Store</source>
-        <translation>Extension Store</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Report issue</source>
-        <translation>문제 신고</translation>
-    </message>
-</context>
-<context>
     <name>VicinaeStoreSection</name>
     <message>
         <location filename="../src/builtins/vicinae/vicinae-store-model.cpp" line="+42"/>
         <source>Show details</source>
         <translation>세부 정보 표시</translation>
-    </message>
-</context>
-<context>
-    <name>VicinaeStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/vicinae-store-view-host.cpp" line="+26"/>
-        <source>Browse Vicinae extensions</source>
-        <translation>Vicinae 확장 프로그램 찾아보기</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Failed to fetch extensions</source>
-        <translation>확장 프로그램을 가져오지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Extensions</source>
-        <translation>확장 프로그램</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Extension Store</source>
-        <translation>Extension Store</translation>
     </message>
 </context>
 <context>
@@ -9548,143 +8216,29 @@ Vicinae Extension Store는 핵심 기여자가 승인한 커뮤니티 제작 확
         <source>A launcher app, often misheard as &quot;Vicinity&quot;</source>
         <translation>&quot;Vicinity&quot;로 잘못 인식되는 경우가 많은 런처 앱</translation>
     </message>
-</context>
-<context>
-    <name>VocabularyFormViewHost</name>
     <message>
-        <location filename="../src/builtins/dictation/vocabulary-form-view-host.cpp" line="+26"/>
         <source>Edit Word</source>
         <translation>단어 편집</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Add Word to Vocabulary</source>
         <translation>단어장에 단어 추가</translation>
     </message>
     <message>
-        <location line="+12"/>
         <source>Save Word</source>
         <translation>단어 저장</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Add Word</source>
         <translation>단어 추가</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>Enter a word</source>
-        <translation>단어를 입력하세요</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Already in your vocabulary</source>
-        <translation>이미 단어장에 있습니다</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+3"/>
-        <source>Keep the hint under %n character(s)</source>
-        <translation>
-            <numerusform>힌트는 %n자 미만으로 입력하세요</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Failed to save word</source>
-        <translation>단어를 저장하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Failed to add word</source>
-        <translation>단어를 추가하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Word saved</source>
         <translation>단어를 저장했습니다</translation>
     </message>
     <message>
-        <location line="+0"/>
         <source>Added to vocabulary</source>
         <translation>단어장에 추가했습니다</translation>
-    </message>
-</context>
-<context>
-    <name>VocabularyViewHost</name>
-    <message>
-        <location filename="../src/builtins/dictation/vocabulary-view-host.hpp" line="+36"/>
-        <source>Search vocabulary...</source>
-        <translation>단어장 검색...</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>No words yet</source>
-        <translation>아직 단어가 없습니다</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Words you add here help dictation spell them right.</source>
-        <translation>여기에 단어를 추가하면 음성 입력 시 정확한 표기로 인식하는 데 도움이 됩니다.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Words ({count})</source>
-        <translation>단어 ({count})</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Added %1</source>
-        <translation>추가: %1</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Copy</source>
-        <translation>복사</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Edit Word</source>
-        <translation>단어 편집</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Remove Word</source>
-        <translation>단어 삭제</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Failed to remove word</source>
-        <translation>단어를 삭제하지 못했습니다</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Remove All Words</source>
-        <translation>모든 단어 삭제</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Remove all words?</source>
-        <translation>모든 단어를 삭제할까요?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Your whole vocabulary will be lost forever.</source>
-        <translation>단어장 전체가 영구적으로 삭제됩니다.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Remove all</source>
-        <translation>모두 삭제</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Vocabulary cleared</source>
-        <translation>단어장을 지웠습니다</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Add Word</source>
-        <translation>단어 추가</translation>
     </message>
 </context>
 <context>
@@ -11220,6 +9774,1259 @@ Vicinae Extension Store는 핵심 기여자가 승인한 커뮤니티 제작 확
         <location filename="../src/services/window-manager/windows/virtual-desktops.cpp" line="+67"/>
         <source>Desktop %1</source>
         <translation>데스크톱 %1</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseAppsView</name>
+    <message>
+        <source>Search apps...</source>
+        <translation>앱 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserBookmarksModel</name>
+    <message>
+        <source>All Bookmarks</source>
+        <translation>모든 북마크</translation>
+    </message>
+    <message>
+        <source>Bookmark access needed</source>
+        <translation>북마크 접근 권한 필요</translation>
+    </message>
+    <message>
+        <source>Browser extension update needed</source>
+        <translation>브라우저 확장 프로그램 업데이트 필요</translation>
+    </message>
+    <message>
+        <source>No browser connected</source>
+        <translation>연결된 브라우저 없음</translation>
+    </message>
+    <message>
+        <source>Allow the Vicinae browser extension to read your bookmarks. Your browser will ask you to confirm.</source>
+        <translation>Vicinae 브라우저 확장 프로그램에 북마크 읽기 권한을 허용하세요. 브라우저에서 확인을 요청합니다.</translation>
+    </message>
+    <message>
+        <source>Update the Vicinae browser extension to search your bookmarks.</source>
+        <translation>북마크를 검색하려면 Vicinae 브라우저 확장 프로그램을 업데이트하세요.</translation>
+    </message>
+    <message>
+        <source>You need to connect at least one browser to vicinae using the browser extension in order to use this command.</source>
+        <translation>이 명령을 사용하려면 브라우저 확장 프로그램을 통해 하나 이상의 브라우저를 Vicinae에 연결해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Allow in %1</source>
+        <translation>%1에서 허용</translation>
+    </message>
+    <message>
+        <source>Failed to request access: %1</source>
+        <translation>접근 권한을 요청하지 못했습니다: %1</translation>
+    </message>
+    <message>
+        <source>Check your browser to allow access</source>
+        <translation>브라우저에서 접근 권한을 허용하세요</translation>
+    </message>
+    <message>
+        <source>Open documentation</source>
+        <translation>문서 열기</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserHistoryModel</name>
+    <message>
+        <source>Browser extension update needed</source>
+        <translation>브라우저 확장 프로그램 업데이트 필요</translation>
+    </message>
+    <message>
+        <source>No browser connected</source>
+        <translation>연결된 브라우저 없음</translation>
+    </message>
+    <message>
+        <source>You need to connect at least one browser to vicinae using the browser extension in order to use this command.</source>
+        <translation>이 명령을 사용하려면 브라우저 확장 프로그램을 통해 하나 이상의 브라우저를 Vicinae에 연결해야 합니다.</translation>
+    </message>
+    <message>
+        <source>Allow in %1</source>
+        <translation>%1에서 허용</translation>
+    </message>
+    <message>
+        <source>Failed to request access: %1</source>
+        <translation>접근 권한을 요청하지 못했습니다: %1</translation>
+    </message>
+    <message>
+        <source>Check your browser to allow access</source>
+        <translation>브라우저에서 접근 권한을 허용하세요</translation>
+    </message>
+    <message>
+        <source>Open documentation</source>
+        <translation>문서 열기</translation>
+    </message>
+    <message>
+        <source>History access needed</source>
+        <translation>방문 기록 접근 권한 필요</translation>
+    </message>
+    <message>
+        <source>Allow the Vicinae browser extension to read your browsing history. Your browser will ask you to confirm.</source>
+        <translation>Vicinae 브라우저 확장 프로그램에 방문 기록 읽기 권한을 허용하세요. 브라우저에서 확인을 요청합니다.</translation>
+    </message>
+    <message>
+        <source>Update the Vicinae browser extension to search your browsing history.</source>
+        <translation>방문 기록을 검색하려면 Vicinae 브라우저 확장 프로그램을 업데이트하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>CreateNoteCommand</name>
+    <message>
+        <source>Title</source>
+        <translation>제목</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserTabsView</name>
+    <message>
+        <source>Search, focus and close tabs</source>
+        <translation>탭 검색, 전환 및 닫기</translation>
+    </message>
+</context>
+<context>
+    <name>BuiltinIconsView</name>
+    <message>
+        <source>Search icons...</source>
+        <translation>아이콘 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>CalcHistoryView</name>
+    <message>
+        <source>Search past calculations...</source>
+        <translation>이전 계산 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryModel</name>
+    <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>텍스트</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>이미지</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>링크</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>파일</translation>
+    </message>
+    <message>
+        <source>Decryption failed</source>
+        <translation>암호 해독 실패</translation>
+    </message>
+    <message>
+        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
+        <translation>선택한 항목의 데이터를 해독할 수 없습니다. 다른 키로 암호화되었을 가능성이 높으며 복구할 수 없습니다. 기록에서 이 항목을 삭제할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Data unavailable</source>
+        <translation>데이터를 사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>The data for this selection could not be found on disk.</source>
+        <translation>선택한 항목의 데이터를 디스크에서 찾을 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Data is encrypted</source>
+        <translation>암호화된 데이터</translation>
+    </message>
+    <message>
+        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
+        <translation>선택한 항목의 데이터는 이전에 암호화되었지만 현재 클립보드 설정에서는 암호화를 사용하지 않습니다. 설정에서 암호화를 켜면 해결할 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>SearchFilesModel</name>
+    <message>
+        <source>All</source>
+        <translation>전체</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>이미지</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>앱</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>결과</translation>
+    </message>
+    <message>
+        <source>Direct file path</source>
+        <translation>직접 입력한 파일 경로</translation>
+    </message>
+    <message>
+        <source>Recently Accessed</source>
+        <translation>최근 접근</translation>
+    </message>
+    <message>
+        <source>Recently Modified</source>
+        <translation>최근 수정</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>기타</translation>
+    </message>
+    <message>
+        <source>Directories</source>
+        <translation>디렉터리</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>동영상</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>오디오</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>문서</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>압축 파일</translation>
+    </message>
+</context>
+<context>
+    <name>ConversationHistorySection</name>
+    <message>
+        <source>Open Conversation</source>
+        <translation>대화 열기</translation>
+    </message>
+    <message>
+        <source>Delete Conversation</source>
+        <translation>대화 삭제</translation>
+    </message>
+    <message>
+        <source>Could not delete conversation.</source>
+        <translation>대화를 삭제할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not load conversations.</source>
+        <translation>대화를 불러올 수 없습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ConversationHistoryView</name>
+    <message>
+        <source>Filter conversations...</source>
+        <translation>대화 필터링...</translation>
+    </message>
+</context>
+<context>
+    <name>QuickChat</name>
+    <message>
+        <source>Could not load conversations.</source>
+        <translation>대화를 불러올 수 없습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>CreateExtensionSuccessView</name>
+    <message>
+        <source>Open in %1</source>
+        <translation>%1에서 열기</translation>
+    </message>
+    <message>
+        <source>Extension created!</source>
+        <translation>확장 프로그램을 만들었습니다!</translation>
+    </message>
+</context>
+<context>
+    <name>DeveloperBridge</name>
+    <message>
+        <source>
+# Extension successfully created
+
+Your new extension %1 has been succesfully created at `%2`.
+
+For commands from this extension to be picked up by Vicinae, you need to run your extension in development mode at least once:
+
+```bash
+cd &apos;%2&apos;
+npm install
+npm run dev
+```
+
+You can learn more about extension development in the [Vicinae documentation](https://docs.vicinae.com/).
+</source>
+        <translation>
+# 확장 프로그램을 만들었습니다
+
+새 확장 프로그램 %1을 `%2`에 만들었습니다.
+
+Vicinae에서 이 확장 프로그램의 명령을 인식하려면 개발 모드로 한 번 이상 실행해야 합니다:
+
+```bash
+cd &apos;%2&apos;
+npm install
+npm run dev
+```
+
+확장 프로그램 개발에 대한 자세한 내용은 [Vicinae 문서](https://docs.vicinae.com/)에서 확인하세요.
+</translation>
+    </message>
+    <message>
+        <source>Min. 3 chars</source>
+        <translation>최소 3자</translation>
+    </message>
+    <message>
+        <source>Min. 16 chars</source>
+        <translation>최소 16자</translation>
+    </message>
+    <message>
+        <source>Must exist</source>
+        <translation>존재해야 합니다</translation>
+    </message>
+</context>
+<context>
+    <name>DMenuModel</name>
+    <message>
+        <source>Pass search text</source>
+        <translation>검색어 전달</translation>
+    </message>
+    <message>
+        <source>Pass and copy search text</source>
+        <translation>검색어 전달 및 복사</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryPreferences</name>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+</context>
+<context>
+    <name>DictationHistorySection</name>
+    <message>
+        <source>Dictated at</source>
+        <translation>입력한 시간</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>길이</translation>
+    </message>
+    <message>
+        <source>Words</source>
+        <translation>단어 수</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>언어</translation>
+    </message>
+    <message>
+        <source>Auto-detected</source>
+        <translation>자동 감지</translation>
+    </message>
+    <message>
+        <source>Style</source>
+        <translation>스타일</translation>
+    </message>
+    <message>
+        <source>Snippet</source>
+        <translation>스니펫</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Copy Original</source>
+        <translation>원문 복사</translation>
+    </message>
+    <message>
+        <source>Remove Dictation</source>
+        <translation>음성 입력 삭제</translation>
+    </message>
+    <message>
+        <source>Failed to remove dictation</source>
+        <translation>음성 입력을 삭제하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Remove All Dictations</source>
+        <translation>모든 음성 입력 삭제</translation>
+    </message>
+    <message>
+        <source>Remove all dictations?</source>
+        <translation>모든 음성 입력을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Your whole dictation history will be lost forever.</source>
+        <translation>전체 음성 입력 기록이 영구적으로 삭제됩니다.</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>모두 삭제</translation>
+    </message>
+    <message>
+        <source>Dictation history cleared</source>
+        <translation>음성 입력 기록을 지웠습니다</translation>
+    </message>
+</context>
+<context>
+    <name>DictationHistoryView</name>
+    <message>
+        <source>Search dictations...</source>
+        <translation>음성 입력 검색...</translation>
+    </message>
+    <message>
+        <source>No dictations yet</source>
+        <translation>아직 음성 입력 기록이 없습니다</translation>
+    </message>
+    <message>
+        <source>Everything you dictate shows up here.</source>
+        <translation>음성으로 입력한 내용이 여기에 표시됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>VocabularyView</name>
+    <message>
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <source>Remove all</source>
+        <translation>모두 삭제</translation>
+    </message>
+    <message>
+        <source>Edit Word</source>
+        <translation>단어 편집</translation>
+    </message>
+    <message>
+        <source>Add Word</source>
+        <translation>단어 추가</translation>
+    </message>
+    <message>
+        <source>Search vocabulary...</source>
+        <translation>단어장 검색...</translation>
+    </message>
+    <message>
+        <source>No words yet</source>
+        <translation>아직 단어가 없습니다</translation>
+    </message>
+    <message>
+        <source>Words you add here help dictation spell them right.</source>
+        <translation>여기에 단어를 추가하면 음성 입력 시 정확한 표기로 인식하는 데 도움이 됩니다.</translation>
+    </message>
+    <message>
+        <source>Words ({count})</source>
+        <translation>단어 ({count})</translation>
+    </message>
+    <message>
+        <source>Added %1</source>
+        <translation>추가: %1</translation>
+    </message>
+    <message>
+        <source>Remove Word</source>
+        <translation>단어 삭제</translation>
+    </message>
+    <message>
+        <source>Failed to remove word</source>
+        <translation>단어를 삭제하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Remove All Words</source>
+        <translation>모든 단어 삭제</translation>
+    </message>
+    <message>
+        <source>Remove all words?</source>
+        <translation>모든 단어를 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Your whole vocabulary will be lost forever.</source>
+        <translation>단어장 전체가 영구적으로 삭제됩니다.</translation>
+    </message>
+    <message>
+        <source>Vocabulary cleared</source>
+        <translation>단어장을 지웠습니다</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandForm</name>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 편집</translation>
+    </message>
+    <message>
+        <source>Enter a name</source>
+        <translation>이름을 입력하세요</translation>
+    </message>
+    <message>
+        <source>Choose a model</source>
+        <translation>모델 선택</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Copy of %1</source>
+        <translation>%1의 복사본</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 복제</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>선택한 텍스트</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>인수</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleForm</name>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 편집</translation>
+    </message>
+    <message>
+        <source>Create Dictation Style</source>
+        <translation>음성 입력 스타일 만들기</translation>
+    </message>
+    <message>
+        <source>Save Style</source>
+        <translation>스타일 저장</translation>
+    </message>
+    <message>
+        <source>Create Style</source>
+        <translation>스타일 만들기</translation>
+    </message>
+    <message>
+        <source>%1 already uses %2</source>
+        <translation>%1은 이미 %2 스타일을 사용합니다</translation>
+    </message>
+    <message>
+        <source>Enter a name</source>
+        <translation>이름을 입력하세요</translation>
+    </message>
+    <message>
+        <source>Another style has this name</source>
+        <translation>다른 스타일이 이 이름을 사용하고 있습니다</translation>
+    </message>
+    <message>
+        <source>Describe how to rewrite the text</source>
+        <translation>텍스트를 어떻게 다시 쓸지 설명하세요</translation>
+    </message>
+    <message>
+        <source>Choose a model</source>
+        <translation>모델 선택</translation>
+    </message>
+    <message>
+        <source>Failed to save style</source>
+        <translation>스타일을 저장하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Style saved</source>
+        <translation>스타일을 저장했습니다</translation>
+    </message>
+    <message>
+        <source>Style created</source>
+        <translation>스타일을 만들었습니다</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStylesSection</name>
+    <message>
+        <source>Create Style</source>
+        <translation>스타일 만들기</translation>
+    </message>
+    <message>
+        <source>Set up an AI provider</source>
+        <translation>AI 제공자 설정</translation>
+    </message>
+    <message>
+        <source>Dictation styles need a language model to rewrite your text. Add an AI provider in the settings.</source>
+        <translation>음성 입력 스타일로 텍스트를 다듬으려면 언어 모델이 필요합니다. 설정에서 AI 제공자를 추가하세요.</translation>
+    </message>
+    <message>
+        <source>Open AI Settings</source>
+        <translation>AI 설정 열기</translation>
+    </message>
+    <message>
+        <source>Model unavailable</source>
+        <translation>모델을 사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Not in use</source>
+        <translation>사용하지 않음</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>모델</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>앱</translation>
+    </message>
+    <message>
+        <source>Edit Style</source>
+        <translation>스타일 편집</translation>
+    </message>
+    <message>
+        <source>Stop Using as Default</source>
+        <translation>기본값으로 사용 중지</translation>
+    </message>
+    <message>
+        <source>Use as Default</source>
+        <translation>기본값으로 사용</translation>
+    </message>
+    <message>
+        <source>Delete Style</source>
+        <translation>스타일 삭제</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>&quot;%1&quot;을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Dictation will no longer use this style.</source>
+        <translation>음성 입력에 이 스타일을 더 이상 사용하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <source>Failed to delete style</source>
+        <translation>스타일을 삭제하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Styles ({count})</source>
+        <translation>스타일 ({count})</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutForm</name>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 편집</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>기본값</translation>
+    </message>
+    <message>
+        <source>Copy of %1</source>
+        <translation>%1의 복사본</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>&quot;%1&quot; 복제</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>선택한 텍스트</translation>
+    </message>
+    <message>
+        <source>Clipboard Text</source>
+        <translation>클립보드 텍스트</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>인수</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>필수</translation>
+    </message>
+    <message>
+        <source>Validation failed</source>
+        <translation>유효성 검사 실패</translation>
+    </message>
+    <message>
+        <source>Failed to update shortcut</source>
+        <translation>바로가기를 수정하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Shortcut updated</source>
+        <translation>바로가기를 수정했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to create shortcut</source>
+        <translation>바로가기를 만들지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Shortcut created</source>
+        <translation>바로가기를 만들었습니다</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandFormView</name>
+    <message>
+        <source>Model</source>
+        <translation>모델</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>이름</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommands</name>
+    <message>
+        <source>Set up an AI provider</source>
+        <translation>AI 제공자 설정</translation>
+    </message>
+    <message>
+        <source>Open AI Settings</source>
+        <translation>AI 설정 열기</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>&quot;%1&quot;을 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>삭제</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandsSection</name>
+    <message>
+        <source>Model unavailable</source>
+        <translation>모델을 사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>모델</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>사용할 수 없음</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStylesView</name>
+    <message>
+        <source>Search styles...</source>
+        <translation>스타일 검색...</translation>
+    </message>
+    <message>
+        <source>No styles yet</source>
+        <translation>아직 스타일이 없습니다</translation>
+    </message>
+    <message>
+        <source>Create a style to have AI rewrite what you dictate.</source>
+        <translation>스타일을 만들어 음성 입력 내용을 AI로 다듬으세요.</translation>
+    </message>
+</context>
+<context>
+    <name>EmojiGridView</name>
+    <message>
+        <source>Search for emojis and symbols...</source>
+        <translation>이모지 및 기호 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ExtensionErrorView</name>
+    <message>
+        <source># Extension crashed 💥!
+
+This extension threw an uncaught exception and crashed as a result.
+
+Find the full stacktrace below. You can also directly copy it from the action menu.
+
+```
+%1
+```</source>
+        <translation># 확장 프로그램이 비정상 종료되었습니다 💥!
+
+이 확장 프로그램에서 처리되지 않은 예외가 발생해 비정상 종료되었습니다.
+
+전체 스택 추적은 아래에 표시됩니다. 동작 메뉴에서 바로 복사할 수도 있습니다.
+
+```
+%1
+```</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseFontsView</name>
+    <message>
+        <source>Search fonts...</source>
+        <translation>글꼴 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>InstalledExtensionsView</name>
+    <message>
+        <source>Search extensions...</source>
+        <translation>확장 프로그램 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageItemView</name>
+    <message>
+        <source>Search items...</source>
+        <translation>항목 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageView</name>
+    <message>
+        <source>Search namespaces...</source>
+        <translation>네임스페이스 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ManageFallbackView</name>
+    <message>
+        <source>Search commands...</source>
+        <translation>명령 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardPreferences</name>
+    <message>
+        <source>Never</source>
+        <translation>없음</translation>
+    </message>
+</context>
+<context>
+    <name>ManageShortcutsView</name>
+    <message>
+        <source>Search shortcuts...</source>
+        <translation>바로가기 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ManageSnippetsView</name>
+    <message>
+        <source>No snippets</source>
+        <translation>스니펫 없음</translation>
+    </message>
+    <message>
+        <source>Create a snippet to get started</source>
+        <translation>스니펫을 만들어 시작하세요</translation>
+    </message>
+    <message>
+        <source>Search for snippets...</source>
+        <translation>스니펫 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>NowPlayingView</name>
+    <message>
+        <source>Search players...</source>
+        <translation>플레이어 검색...</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>플레이어</translation>
+    </message>
+    <message>
+        <source>Playing</source>
+        <translation>재생 중</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>일시 정지됨</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>일시 정지</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>재생</translation>
+    </message>
+    <message>
+        <source>Next Track</source>
+        <translation>다음 트랙</translation>
+    </message>
+    <message>
+        <source>Previous Track</source>
+        <translation>이전 트랙</translation>
+    </message>
+</context>
+<context>
+    <name>OAuthTokenStoreView</name>
+    <message>
+        <source>Search token sets...</source>
+        <translation>토큰 모음 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ProviderSearchView</name>
+    <message>
+        <source>Search %1</source>
+        <translation>%1 검색</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>확장 프로그램을 불러오지 못했습니다</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
+        <translation>확장 프로그램 &quot;%1&quot;을 불러올 수 없습니다. 존재하지 않거나 스토어에 연결할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Extension Store - %1</translation>
+    </message>
+    <message>
+        <source>This extension should be fully compatible.</source>
+        <translation>이 확장 프로그램은 완전히 호환됩니다.</translation>
+    </message>
+    <message>
+        <source>This extension works but has a few quirks.</source>
+        <translation>이 확장 프로그램은 작동하지만 일부 문제가 있습니다.</translation>
+    </message>
+    <message>
+        <source>This extension is not compatible.</source>
+        <translation>이 확장 프로그램은 호환되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available for this extension.</source>
+        <translation>이 확장 프로그램의 호환성 정보가 없습니다.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available — this extension may or may not work.</source>
+        <translation>호환성 정보가 없습니다. 이 확장 프로그램은 작동하지 않을 수도 있습니다.</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Extension Store</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>문제 신고</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>확장 프로그램을 불러오지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Extension Store - %1</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Extension Store</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>문제 신고</translation>
+    </message>
+    <message>
+        <source>Could not fetch extension data from the store.</source>
+        <translation>스토어에서 확장 프로그램 데이터를 가져올 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Extension not found</source>
+        <translation>확장 프로그램을 찾을 수 없음</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be found in the store.</source>
+        <translation>스토어에서 확장 프로그램 &quot;%1&quot;을 찾을 수 없습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreView</name>
+    <message>
+        <source>Extension Store</source>
+        <translation>Extension Store</translation>
+    </message>
+    <message>
+        <source>Browse Vicinae extensions</source>
+        <translation>Vicinae 확장 프로그램 찾아보기</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>확장 프로그램을 가져오지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>확장 프로그램</translation>
+    </message>
+    <message>
+        <source>Failed to search extensions</source>
+        <translation>확장 프로그램을 검색하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>결과</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreView</name>
+    <message>
+        <source>Browse Raycast extensions</source>
+        <translation>Raycast 확장 프로그램 찾아보기</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>확장 프로그램을 가져오지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>확장 프로그램</translation>
+    </message>
+</context>
+<context>
+    <name>RootSearchView</name>
+    <message>
+        <source>Search for anything...</source>
+        <translation>무엇이든 검색하세요...</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptExecutorView</name>
+    <message>
+        <source>Kill process</source>
+        <translation>프로세스 강제 종료</translation>
+    </message>
+    <message>
+        <source>Run script again</source>
+        <translation>스크립트 다시 실행</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptRun</name>
+    <message>
+        <source>Script execution failed: %1</source>
+        <translation>스크립트 실행 실패: %1</translation>
+    </message>
+    <message>
+        <source>Running... (%1s ago)</source>
+        <translation>실행 중... (%1초 경과)</translation>
+    </message>
+    <message>
+        <source>Done in %1s (exit=%2)</source>
+        <translation>%1초 만에 완료 (종료 코드=%2)</translation>
+    </message>
+    <message>
+        <source>Script process killed</source>
+        <translation>스크립트 프로세스가 종료되었습니다</translation>
+    </message>
+    <message>
+        <source>Running...</source>
+        <translation>실행 중...</translation>
+    </message>
+</context>
+<context>
+    <name>SearchTraySection</name>
+    <message>
+        <source>Attention</source>
+        <translation>확인 필요</translation>
+    </message>
+    <message>
+        <source>Browse Menu</source>
+        <translation>메뉴 살펴보기</translation>
+    </message>
+    <message>
+        <source>Activate</source>
+        <translation>실행</translation>
+    </message>
+    <message>
+        <source>Secondary Activate</source>
+        <translation>보조 동작 실행</translation>
+    </message>
+</context>
+<context>
+    <name>SearchTrayView</name>
+    <message>
+        <source>Search tray items...</source>
+        <translation>트레이 항목 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultBrowserSection</name>
+    <message>
+        <source>Available web browsers</source>
+        <translation>사용 가능한 웹 브라우저</translation>
+    </message>
+    <message>
+        <source>Set as default browser</source>
+        <translation>기본 브라우저로 설정</translation>
+    </message>
+    <message>
+        <source>Default browser changed</source>
+        <translation>기본 브라우저를 변경했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to set default browser</source>
+        <translation>기본 브라우저를 설정하지 못했습니다</translation>
+    </message>
+</context>
+<context>
+    <name>SetDefaultBrowserView</name>
+    <message>
+        <source>Select a web browser...</source>
+        <translation>웹 브라우저 선택...</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetService</name>
+    <message>
+        <source>2 chars min.</source>
+        <translation>최소 2자를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Content should not be empty</source>
+        <translation>내용은 비워 둘 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Only one {cursor} placeholder is allowed</source>
+        <translation>{cursor} 자리표시자는 하나만 사용할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Must contain a letter or a number</source>
+        <translation>문자나 숫자를 포함해야 합니다</translation>
+    </message>
+    <message>
+        <source>Already used by &quot;%1&quot;</source>
+        <translation>이미 &quot;%1&quot;에서 사용 중입니다</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWindowsView</name>
+    <message>
+        <source>Search open window...</source>
+        <translation>열린 창 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWorkspacesView</name>
+    <message>
+        <source>Search desktops...</source>
+        <translation>데스크톱 검색...</translation>
+    </message>
+    <message>
+        <source>Search workspaces...</source>
+        <translation>작업 공간 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>SystemRunView</name>
+    <message>
+        <source>Search for a program to execute...</source>
+        <translation>실행할 프로그램 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>SetThemeView</name>
+    <message>
+        <source>Search for a theme...</source>
+        <translation>테마 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeListModel</name>
+    <message>
+        <source>Current Theme</source>
+        <translation>현재 테마</translation>
+    </message>
+    <message>
+        <source>Available Themes</source>
+        <translation>사용 가능한 테마</translation>
+    </message>
+</context>
+<context>
+    <name>TranscribeProgress</name>
+    <message>
+        <source>Recording</source>
+        <translation>녹음 중</translation>
+    </message>
+    <message>
+        <source>Rewriting</source>
+        <translation>다시 쓰는 중</translation>
+    </message>
+    <message>
+        <source>Transcribing</source>
+        <translation>텍스트로 변환 중</translation>
+    </message>
+</context>
+<context>
+    <name>TranscribeView</name>
+    <message>
+        <source>Stop &amp; Transcribe</source>
+        <translation>중지 및 텍스트 변환</translation>
+    </message>
+</context>
+<context>
+    <name>TrayMenuSection</name>
+    <message>
+        <source>Trigger</source>
+        <translation>실행</translation>
+    </message>
+</context>
+<context>
+    <name>TrayMenuView</name>
+    <message>
+        <source>Search menu...</source>
+        <translation>메뉴 검색...</translation>
+    </message>
+</context>
+<context>
+    <name>DictationBridge</name>
+    <message>
+        <source>Enter a word</source>
+        <translation>단어를 입력하세요</translation>
+    </message>
+    <message>
+        <source>Already in your vocabulary</source>
+        <translation>이미 단어장에 있습니다</translation>
+    </message>
+    <message numerus="yes">
+        <source>Keep the hint under %n character(s)</source>
+        <translation>
+            <numerusform>힌트는 %n자 미만으로 입력하세요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Failed to save word</source>
+        <translation>단어를 저장하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Failed to add word</source>
+        <translation>단어를 추가하지 못했습니다</translation>
+    </message>
+</context>
+<context>
+    <name>SearchMenuBarView</name>
+    <message>
+        <source>Filter by menu item title...</source>
+        <translation>메뉴 항목 제목으로 필터링...</translation>
     </message>
 </context>
 </TS>

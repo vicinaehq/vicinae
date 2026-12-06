@@ -4,8 +4,6 @@
 #include "services/window-manager/abstract-window-manager.hpp"
 #include "services/window-manager/window-manager.hpp"
 #include "services/toast/toast-service.hpp"
-#include "builtins/wm/switch-windows-view-host.hpp"
-#include "builtins/wm/switch-workspaces-view-host.hpp"
 #include "ui/image/url.hpp"
 #include "command/single-view-command-context.hpp"
 #include "theme/theme.hpp"
@@ -83,7 +81,9 @@ class ToggleOverviewCommand : public BuiltinCallbackCommand {
   }
 };
 
-class SwitchWindowsCommand : public BuiltinViewCommand<SwitchWindowsViewHost> {
+class SwitchWindowsCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SwitchWindowsView"); }
+
   QString id() const override { return "switch-windows"; }
   QString name() const override {
     return QCoreApplication::translate("SwitchWindowsCommand", "Switch Windows");
@@ -93,7 +93,9 @@ class SwitchWindowsCommand : public BuiltinViewCommand<SwitchWindowsViewHost> {
   }
 };
 
-class SwitchWorkspacesCommand : public BuiltinViewCommand<SwitchWorkspacesViewHost> {
+class SwitchWorkspacesCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SwitchWorkspacesView"); }
+
   QString id() const override { return "switch-workspaces"; }
   QString name() const override {
 #ifdef Q_OS_WIN

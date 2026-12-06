@@ -1,6 +1,6 @@
 #include "ai-extension.hpp"
 #include <algorithm>
-#include "builtins/ai/quick-ai-view-host.hpp"
+#include "builtins/ai/quick-chat.hpp"
 #include "command/command-controller.hpp"
 #include "common/context.hpp"
 #include "navigation-controller.hpp"
@@ -8,14 +8,14 @@
 #include "services/ai/ai-service.hpp"
 #include "ui/settings/settings-controller.hpp"
 #include "ui/windows/chat-window-controller.hpp"
-#include "ui/views/intro-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 
 void QuickAICommand::execute(CommandController &controller) const {
   auto *ctx = controller.context();
   const auto models = ctx->services->ai()->listModels(AI::Capability::Completion);
 
   if (models.empty()) {
-    ctx->navigation->pushView(new IntroViewHost(
+    ctx->navigation->pushView(views::intro(
         tr("Set up an AI provider"),
         tr("Quick AI needs a language model before it can answer. Add an AI provider in the settings."),
         iconUrl(), tr("Open AI Settings"), [ctx]() {
@@ -26,7 +26,7 @@ void QuickAICommand::execute(CommandController &controller) const {
   }
 
   const auto query = controller.launchProps().fallbackText.value_or(QString());
-  ctx->navigation->pushView(new QuickAIViewHost(*ctx->services, query));
+  ctx->navigation->pushView(QuickChat::create(*ctx->services, query)->view());
 }
 
 void AiExtension::preferencesChanged(const AiPreferences &preferences) const {
@@ -41,5 +41,5 @@ void AIChatCommand::execute(CommandController &controller) const {
 
 void OpenLastChatCommand::execute(CommandController &controller) const {
   auto *ctx = controller.context();
-  ctx->navigation->pushView(QuickAIViewHost::forLastConversation(*ctx->services));
+  ctx->navigation->pushView(QuickChat::forLastConversation(*ctx->services)->view());
 }

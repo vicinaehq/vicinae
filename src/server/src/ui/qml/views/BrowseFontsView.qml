@@ -2,8 +2,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Vicinae
 
-GenericGridView {
+GridPage {
+    id: root
+
+    searchPlaceholder: qsTr("Search fonts...")
     columns: 6
+    model: FontGridModel {}
+
+    searchAccessory: CategoryFilterAccessory {
+        filterSource: root.model
+    }
     showCellTitle: true
 
     cellDelegate: Component {

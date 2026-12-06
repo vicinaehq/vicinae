@@ -1,11 +1,16 @@
 #pragma once
-#include "ui/views/section-source.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include <QCoreApplication>
 
-class ProviderSearchSection : public SectionSource {
+class ProviderSearchSection : public ListSection {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(QString providerId MEMBER m_providerId)
+
 public:
-  void setItems(std::vector<RootItemManager::ScoredItem> items);
+  void initialize() override;
+  void setFilter(std::string_view query) override;
 
   QString sectionName() const override {
     return QCoreApplication::translate("ProviderSearchSection", "Results ({count})");
@@ -20,5 +25,9 @@ protected:
 
 private:
   const RootItem *itemAt(int i) const;
+  void search();
+
+  QString m_providerId;
+  QString m_query;
   std::vector<RootItemManager::ScoredItem> m_items;
 };

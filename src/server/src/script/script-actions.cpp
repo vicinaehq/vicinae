@@ -8,7 +8,8 @@
 #include "services/script-command/script-command-service.hpp"
 #include "services/toast/toast-service.hpp"
 #include "navigation-controller.hpp"
-#include "script/script-executor-view-host.hpp"
+#include "script/script-run.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "utils.hpp"
 
 ScriptExecutorAction::ScriptExecutorAction(const std::shared_ptr<ScriptCommandFile> &file,
@@ -60,7 +61,7 @@ void ScriptExecutorAction::execute(ApplicationContext *ctx) {
 
     switch (outputMode) {
     case Mode::Full:
-      ctx->navigation->pushView(new ScriptExecutorViewHost(new ScriptProcess(*script, args)));
+      ctx->navigation->pushView(ScriptRun::createView(new ScriptProcess(*script, args)));
       ctx->navigation->setNavigationIcon(script->icon());
       break;
     case Mode::Silent:

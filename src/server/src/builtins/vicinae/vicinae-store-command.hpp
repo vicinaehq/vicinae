@@ -1,6 +1,5 @@
 #pragma once
-#include "ui/views/intro-view-host.hpp"
-#include "builtins/vicinae/vicinae-store-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 #include "builtins/vicinae/store-intro-preferences.hpp"
 #include "command/single-view-command-context.hpp"
 #include "command/typed-command.hpp"
@@ -37,14 +36,13 @@ If you're looking to build your own extension, take a look at the [documentation
       auto icon = ImageURL::builtin(BuiltinIcon::Cart);
       icon.setBackgroundTint(Omnicast::ACCENT_COLOR);
       auto storage = ctrl.storage();
-      ctx->navigation->pushView(
-          new IntroViewHost(INTRO, icon, tr("Continue to store"), [storage, ctx]() mutable {
-            storage.setItem("introCompleted", true);
-            ctx->navigation->replaceView<VicinaeStoreViewHost>();
-          }));
+      ctx->navigation->pushView(views::intro(INTRO, icon, tr("Continue to store"), [storage, ctx]() mutable {
+        storage.setItem("introCompleted", true);
+        ctx->navigation->replaceView(new QmlViewHost(u"VicinaeStoreView"));
+      }));
       return;
     }
 
-    ctx->navigation->pushView(new VicinaeStoreViewHost);
+    ctx->navigation->pushView(new QmlViewHost(u"VicinaeStoreView"));
   }
 };

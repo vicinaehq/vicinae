@@ -1,6 +1,6 @@
 #include "builtins/vicinae/vicinae-store-model.hpp"
 #include "actions/extension-actions.hpp"
-#include "builtins/vicinae/vicinae-store-detail-host.hpp"
+#include "builtins/vicinae/vicinae-store-detail.hpp"
 #include "internal/keyboard/keybind.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
@@ -8,6 +8,7 @@
 #include "utils/utils.hpp"
 #include "ui/views/view-utils.hpp"
 #include <QCoreApplication>
+#include "services/toast/toast-service.hpp"
 
 void VicinaeStoreSection::setEntries(const std::vector<VicinaeStore::Extension> &extensions,
                                      ExtensionRegistry *registry, const QString &sectionName) {
@@ -42,7 +43,7 @@ VicinaeStoreSection::buildActionPanel(const VicinaeStoreEntry &entry) const {
       QCoreApplication::translate("VicinaeStoreSection", "Show details"),
       ImageURL::builtin(BuiltinIcon::ComputerChip),
       [author = entry.extension.author.handle, name = entry.extension.name, scope = this->scope()]() {
-        scope.pushView(new VicinaeStoreDetailHost(author, name));
+        scope.pushView(StoreDetail::createView<VicinaeStoreDetail>(author, name));
       });
 
   showDetails->setShortcut(Keyboard::Shortcut::enter());
@@ -85,3 +86,42 @@ QVariant VicinaeStoreSection::customData(int i, int role) const {
     return {};
   }
 }
+
+VicinaeStoreModel::VicinaeStoreModel() {
+  connect(&m_watcher, &QFutureWatcher<VicinaeStore::ListResult>::finished, this,
+          &VicinaeStoreModel::handleFinished);
+}
+
+void VicinaeStoreModel::onAttached() {
+
+  addSource(&m_section);
+
+  m_store = scope().services()->vicinaeStore();
+
+  connect(scope().services()->extensionRegistry(), &ExtensionRegistry::extensionsChanged, this,
+          &VicinaeStoreModel::refresh);
+
+  fetchExtensions();
+}
+
+void VicinaeStoreModel::setFilter(const QString &text) { SectionListModel::setFilter(text); }
+
+void VicinaeStoreModel::fetchExtensions() {
+  scope().setLoading(true);
+  m_watcher.setFuture(m_store->fetchAll());
+}
+
+void VicinaeStoreModel::handleFinished() {
+  auto result = m_watcher.result();
+  scope().setLoading(false);
+
+  if (!result) {
+    qWarning() << "[VicinaeStore] fetch error:" << result.error();
+    scope().services()->toastService()->setToast(tr("Failed to fetch extensions"), ToastStyle::Danger);
+    return;
+  }
+
+  m_section.setEntries(result->extensions, scope().services()->extensionRegistry(), tr("Extensions"));
+}
+
+void VicinaeStoreModel::refresh() { fetchExtensions(); }

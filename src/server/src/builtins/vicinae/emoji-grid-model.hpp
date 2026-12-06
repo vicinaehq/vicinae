@@ -1,4 +1,6 @@
 #pragma once
+#include <QStringList>
+#include "ui/quick/completion-model.hpp"
 #include <QtQml/qqmlregistration.h>
 #include "ui/views/view-utils.hpp"
 #include "glyph/emoji.hpp"
@@ -56,17 +58,25 @@ private:
 
 class EmojiGridModel : public SectionGridModel {
   Q_OBJECT
-  QML_NAMED_ELEMENT(EmojiGridModel)
-  QML_UNCREATABLE("")
+  QML_ELEMENT
+  Q_PROPERTY(CompletionModel *categoryFilterModel READ categoryFilterModel CONSTANT)
+  Q_PROPERTY(int currentCategoryFilter READ currentCategoryFilter NOTIFY currentCategoryFilterChanged)
+
+public:
+  Q_INVOKABLE void setCategoryFilter(int index);
+
+signals:
+  void currentCategoryFilterChanged();
 
 public:
   explicit EmojiGridModel(QObject *parent = nullptr);
 
-  void initialize();
-  void setFilter(const QString &text);
-  void setCategoryFilter(std::optional<glyph::Category> category);
-  QString searchPlaceholder() const { return tr("Search for emojis and symbols..."); }
-  QUrl qmlComponentUrl() const { return qml::componentUrl(u"EmojiGridView"); }
+  void setFilter(const QString &text) override;
+  CompletionModel *categoryFilterModel() { return &m_categoryFilterModel; }
+  int currentCategoryFilter() const { return m_currentCategoryFilter; }
+
+protected:
+  void onAttached() override;
 
 private:
   enum class DisplayMode { Root, Search };
@@ -77,11 +87,16 @@ private:
   void regenerateMetaSections();
   void rebuildSections();
   void updateNavigationTitle();
+  void filterByCategory(std::optional<glyph::Category> category);
+  void restoreCategoryFilter();
+  QStringList categoryFilterOptions() const;
 
   GlyphService *m_glyphService = nullptr;
   emoji::SkinTone m_skinTone = emoji::SkinTone::Default;
 
   DisplayMode m_displayMode = DisplayMode::Root;
+  CompletionModel m_categoryFilterModel{this};
+  int m_currentCategoryFilter = 0;
   std::optional<glyph::Category> m_categoryFilter;
 
   EmojiGridSource m_pinnedSource;

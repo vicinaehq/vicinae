@@ -2,12 +2,24 @@
 
 #include <utility>
 #include "actions/app-actions.hpp"
+#include "builtins/system/browse-apps-preferences.hpp"
 #include "actions/window-actions.hpp"
 #include "actions/clipboard-actions.hpp"
 #include "keyboard/keybind.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
+
+void BrowseAppsSection::initialize() {
+  const auto preferences = scope().command()->preferences<BrowseAppsPreferences>();
+  auto apps = scope().services()->appDb()->list({.sortAlphabetically = preferences.sortAlphabetically});
+
+  if (!preferences.showHidden) {
+    std::erase_if(apps, [](const AppPtr &app) { return !app->displayable(); });
+  }
+
+  setItems(std::move(apps));
+}
 
 QString BrowseAppsSection::displayTitle(const AppPtr &app) const { return app->displayName(); }
 

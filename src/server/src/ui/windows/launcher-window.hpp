@@ -136,6 +136,7 @@ public:
   Q_INVOKABLE void goBack();
   Q_INVOKABLE void popToRoot();
   Q_INVOKABLE void setCompleterValue(int index, const QString &value);
+  Q_INVOKABLE void focusCompleter();
   Q_INVOKABLE QRect cursorScreenGeometry() const;
   Q_INVOKABLE void positionOnCursorScreen();
   Q_INVOKABLE bool restoreWindowPosition();

@@ -1,9 +1,23 @@
 #include "builtins/root/provider-search-model.hpp"
 #include "service-registry.hpp"
 
-void ProviderSearchSection::setItems(std::vector<RootItemManager::ScoredItem> items) {
-  m_items = std::move(items);
+void ProviderSearchSection::initialize() {
+  connect(scope().services()->rootItemManager(), &RootItemManager::itemsChanged, this, [this]() {
+    search();
+    notifyChanged();
+  });
+  search();
   notifyChanged();
+}
+
+void ProviderSearchSection::setFilter(std::string_view query) {
+  m_query = QString::fromUtf8(query);
+  search();
+}
+
+void ProviderSearchSection::search() {
+  m_items =
+      scope().services()->rootItemManager()->search(m_query, {.providerId = m_providerId.toStdString()});
 }
 
 const RootItem *ProviderSearchSection::itemAt(int i) const { return m_items.at(i).item.get().get(); }

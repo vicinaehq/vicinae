@@ -1,10 +1,8 @@
 #pragma once
 #include "builtins/dictation/dictation.hpp"
 #include "builtins/dictation/dictation-command.hpp"
-#include "builtins/dictation/dictation-history-view-host.hpp"
-#include "builtins/dictation/styles-view-host.hpp"
-#include "builtins/dictation/vocabulary-form-view-host.hpp"
-#include "builtins/dictation/vocabulary-view-host.hpp"
+#include "builtins/dictation/dictation-history-section.hpp"
+#include "builtins/dictation/styles-section.hpp"
 #include <qtmetamacros.h>
 #include <string_view>
 #include <utility>
@@ -20,7 +18,9 @@
 
 namespace {
 
-class AddVocabCommand : public BuiltinViewCommand<VocabularyFormViewHost> {
+class AddVocabCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("VocabularyFormView"); }
+
   Q_DECLARE_TR_FUNCTIONS(AddVocabCommand)
 
   QString id() const override { return "add-vocab"; }
@@ -31,7 +31,9 @@ class AddVocabCommand : public BuiltinViewCommand<VocabularyFormViewHost> {
   std::vector<QString> keywords() const override { return {}; }
 };
 
-class DictationHistoryCommand : public BuiltinViewCommand<DictationHistoryViewHost> {
+class DictationHistoryCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("DictationHistoryView"); }
+
   Q_DECLARE_TR_FUNCTIONS(DictationHistoryCommand)
 
   QString id() const override { return "history"; }
@@ -44,7 +46,9 @@ class DictationHistoryCommand : public BuiltinViewCommand<DictationHistoryViewHo
   std::vector<QString> keywords() const override { return {}; }
 };
 
-class VocabularyCommand : public BuiltinViewCommand<VocabularyViewHost> {
+class VocabularyCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("VocabularyView"); }
+
   Q_DECLARE_TR_FUNCTIONS(VocabularyCommand)
 
   QString id() const override { return "vocab"; }

@@ -1,6 +1,9 @@
 #include "builtins/wm/switch-windows-model.hpp"
 #include "actions/app-actions.hpp"
 #include "actions/window-actions.hpp"
+#include "service-registry.hpp"
+#include "services/app-service/app-service.hpp"
+#include "services/window-manager/window-manager.hpp"
 
 QString SwitchWindowsSection::displayTitle(const WindowEntry &e) const { return e.window->title(); }
 
@@ -42,4 +45,36 @@ std::unique_ptr<ActionPanelState> SwitchWindowsSection::buildActionPanel(const W
   }
 
   return panel;
+}
+
+void SwitchWindowsSection::initialize() {
+  auto *wm = scope().services()->windowManager();
+  wm->provider()->refresh();
+  connect(wm, &WindowManager::windowsChanged, this, &SwitchWindowsSection::reload);
+  reload();
+}
+
+void SwitchWindowsSection::reload() {
+  auto *wm = scope().services()->windowManager();
+  auto *appDb = scope().services()->appDb();
+  const auto &windows = wm->listWindows();
+
+  std::vector<WindowEntry> entries;
+  entries.reserve(windows.size());
+
+  for (const auto &win : windows) {
+    auto app = appDb->findByClass(win->wmClass());
+    if (!app) app = appDb->findById(win->wmClass());
+
+    QString workspaceName;
+    if (auto ws = win->workspace()) {
+      if (auto workspace = wm->findWorkspaceById(*ws); workspace && workspace->name() != workspace->id()) {
+        workspaceName = workspace->name();
+      }
+    }
+
+    entries.emplace_back(win, std::move(app), std::move(workspaceName));
+  }
+
+  setItems(std::move(entries));
 }

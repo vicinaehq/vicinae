@@ -7,7 +7,7 @@
 #include "command/single-view-command-context.hpp"
 #include "command/typed-command.hpp"
 #include "notes-tools.hpp"
-#include "notes-view-host.hpp"
+#include "notes-section.hpp"
 #include "theme/theme.hpp"
 #include "vicinae.hpp"
 
@@ -33,7 +33,9 @@ class CreateNoteCommand : public BuiltinCallbackCommand {
   }
 };
 
-class SearchNotesCommand : public BuiltinViewCommand<NotesViewHost> {
+class SearchNotesCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SearchNotesView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchNotesCommand)
   QString id() const override { return QStringLiteral("search"); }
   QString name() const override { return tr("Search Notes"); }

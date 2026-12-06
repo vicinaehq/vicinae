@@ -18,3 +18,13 @@ std::unique_ptr<ActionPanelState> BuiltinIconsSection::buildActionPanel(const Ic
 
   return panel;
 }
+
+void BuiltinIconsSection::initialize() {
+  const auto &mapping = BuiltinIconService::mapping();
+  std::vector<IconEntry> icons;
+  icons.reserve(mapping.size());
+  for (const auto &[icon, name] : mapping) {
+    icons.emplace_back(icon, name);
+  }
+  setItems(std::move(icons));
+}

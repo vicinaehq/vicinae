@@ -12,7 +12,8 @@
 #include "command/command-controller.hpp"
 #include "extension/extension-command.hpp"
 #include "service-registry.hpp"
-#include "extension/views/missing-preference-view-host.hpp"
+#include "extension/views/missing-preference-form.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include "extension/manager/extension-manager.hpp"
 #include "services/toast/toast-service.hpp"
@@ -785,7 +786,7 @@ void NavigationController::launch(const std::shared_ptr<AbstractCmd> &cmd, const
         auto extensionCommand = std::static_pointer_cast<ExtensionCommand>(cmd);
 
         m_ctx.navigation->pushView(
-            new MissingPreferenceViewHost(extensionCommand, preferences, preferenceValues));
+            MissingPreferenceFormModel::createView(extensionCommand, preferences, preferenceValues));
         m_ctx.navigation->setNavigationTitle(cmd->name());
         m_ctx.navigation->setNavigationIcon(cmd->iconUrl());
         return;

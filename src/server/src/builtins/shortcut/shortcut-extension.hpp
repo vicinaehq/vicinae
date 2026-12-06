@@ -1,13 +1,14 @@
 #pragma once
 #include <QCoreApplication>
 #include "command/command-database.hpp"
-#include "builtins/shortcut/manage-shortcuts-view-host.hpp"
 #include "ui/image/url.hpp"
 #include "command/single-view-command-context.hpp"
-#include "builtins/shortcut/shortcut-form-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 
 namespace {
-class CreateShortcutCommand : public BuiltinViewCommand<ShortcutFormViewHost> {
+class CreateShortcutCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("ShortcutFormView"); }
+
   QString id() const override { return "create"; }
   QString name() const override {
     return QCoreApplication::translate("CreateShortcutCommand", "Create Shortcut");
@@ -20,7 +21,9 @@ class CreateShortcutCommand : public BuiltinViewCommand<ShortcutFormViewHost> {
   }
 };
 
-class ManageShortcutsCommand : public BuiltinViewCommand<ManageShortcutsViewHost> {
+class ManageShortcutsCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("ManageShortcutsView"); }
+
   QString id() const override { return "manage"; }
   QString name() const override {
     return QCoreApplication::translate("ManageShortcutsCommand", "Manage Shortcuts");

@@ -46,6 +46,7 @@ public:
                                            const QString &excludeId = {}) const;
 
   QString idFor(Keybind bind) const;
+  std::optional<Keybind> findById(const QString &id) const;
 
   void setMap(const KeybindMap &map);
   const KeybindMap &map() const;

@@ -4,16 +4,13 @@
 #include "ui/settings/settings-controller.hpp"
 #include "services/script-command/script-command-service.hpp"
 #include "builtins/vicinae/list-installed-extensions-command.hpp"
-#include "builtins/vicinae/oauth-token-store-view-host.hpp"
 #include "builtins/vicinae/report-bug-command.hpp"
-#include "builtins/vicinae/builtin-icons-view-host.hpp"
 #include "services/telemetry/telemetry-service.hpp"
 #include "navigation-controller.hpp"
 #include "config/config.hpp"
 #include "builtins/vicinae/config-tools.hpp"
 #include "builtins/vicinae/theme-tools.hpp"
 #include "service-registry.hpp"
-#include "builtins/vicinae/local-storage-view-host.hpp"
 #include "refresh-apps-command.hpp"
 #include "configure-fallback-command.hpp"
 #include "builtins/vicinae/search-emoji-command.hpp"
@@ -208,7 +205,9 @@ class ForgetTelemetryCommand : public BuiltinCallbackCommand {
   }
 };
 
-class OAuthTokenStoreCommand : public BuiltinViewCommand<OAuthTokenStoreViewHost> {
+class OAuthTokenStoreCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("OAuthTokenStoreView"); }
+
   Q_DECLARE_TR_FUNCTIONS(OAuthTokenStoreCommand)
 
   QString id() const override { return "oauth-token-store"; }
@@ -224,7 +223,9 @@ class OAuthTokenStoreCommand : public BuiltinViewCommand<OAuthTokenStoreViewHost
   }
 };
 
-class IconBrowserCommand : public BuiltinViewCommand<BuiltinIconsViewHost> {
+class IconBrowserCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("BuiltinIconsView"); }
+
   Q_DECLARE_TR_FUNCTIONS(IconBrowserCommand)
 
   QString id() const override { return "search-builtin-icons"; }
@@ -238,7 +239,9 @@ class IconBrowserCommand : public BuiltinViewCommand<BuiltinIconsViewHost> {
   }
 };
 
-class InspectLocalStorage : public BuiltinViewCommand<LocalStorageViewHost> {
+class InspectLocalStorage : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("LocalStorageView"); }
+
   Q_DECLARE_TR_FUNCTIONS(InspectLocalStorage)
 
   QString id() const override { return "inspect-local-storage"; }

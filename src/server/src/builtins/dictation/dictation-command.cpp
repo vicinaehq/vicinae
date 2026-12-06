@@ -5,7 +5,7 @@
 #include <qlogging.h>
 #include <string_view>
 #include "services/dictation/dictation-session.hpp"
-#include "builtins/dictation/transcribe-view-host.hpp"
+#include "builtins/dictation/transcribe-progress.hpp"
 #include "common/context.hpp"
 #include "common/entrypoint.hpp"
 #include "navigation-controller.hpp"
@@ -16,7 +16,7 @@
 #include "services/toast/toast-service.hpp"
 #include "ui/settings/settings-controller.hpp"
 #include "utils/environment.hpp"
-#include "ui/views/intro-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 
 namespace {
 
@@ -60,7 +60,7 @@ void startDictation(const ApplicationContext *ctx, const TranscriptionSetup &set
   if (hud) {
     navigation->showDictationHud(session);
   } else {
-    navigation->pushView(new TranscribeViewHost(session));
+    navigation->pushView(TranscribeProgress::createView(session));
   }
 }
 
@@ -78,7 +78,7 @@ void withMicrophoneAccess(const ApplicationContext *ctx, std::function<void()> s
     });
     return;
   case MicrophoneStatus::Denied:
-    ctx->navigation->pushView(new IntroViewHost(
+    ctx->navigation->pushView(views::intro(
         TranscribeCommand::tr("Allow microphone access"),
         TranscribeCommand::tr("Dictation needs to hear you. Turn on the microphone for Vicinae in "
                               "System Settings, then try again."),
@@ -119,24 +119,24 @@ void TranscribeCommand::execute(const Controller &controller) const {
     return;
   case DictationService::Readiness::NoModels:
     ctx->navigation->pushView(
-        new IntroViewHost(tr("Set up dictation"),
-                          tr("Dictation needs a speech model before it can turn your voice into text. "
-                             "Install one that runs on this machine, or add an AI provider that offers "
-                             "transcription."),
-                          Dictation::ICON, tr("Open AI Settings"), [ctx]() {
-                            ctx->settings->openSubpage(QStringLiteral("ai"), QStringLiteral("providers"));
-                            ctx->navigation->closeWindow();
-                          }));
+        views::intro(tr("Set up dictation"),
+                     tr("Dictation needs a speech model before it can turn your voice into text. "
+                        "Install one that runs on this machine, or add an AI provider that offers "
+                        "transcription."),
+                     Dictation::ICON, tr("Open AI Settings"), [ctx]() {
+                       ctx->settings->openSubpage(QStringLiteral("ai"), QStringLiteral("providers"));
+                       ctx->navigation->closeWindow();
+                     }));
     return;
   case DictationService::Readiness::NotSelected: {
-    auto *intro = new IntroViewHost(tr("Choose a transcription model"),
-                                    tr("Pick the model dictation should use from the dictation settings. "
-                                       "You can change it at any time."),
-                                    Dictation::ICON, tr("Open Dictation Settings"), [ctx]() {
-                                      ctx->settings->openExtensionPreferences(
-                                          EntrypointId{std::string(Dictation::REPOSITORY_ID), "transcribe"});
-                                      ctx->navigation->closeWindow();
-                                    });
+    auto *intro = views::intro(tr("Choose a transcription model"),
+                               tr("Pick the model dictation should use from the dictation settings. "
+                                  "You can change it at any time."),
+                               Dictation::ICON, tr("Open Dictation Settings"), [ctx]() {
+                                 ctx->settings->openExtensionPreferences(
+                                     EntrypointId{std::string(Dictation::REPOSITORY_ID), "transcribe"});
+                                 ctx->navigation->closeWindow();
+                               });
     ctx->navigation->pushView(intro);
     return;
   }

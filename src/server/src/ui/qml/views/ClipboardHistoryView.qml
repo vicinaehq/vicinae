@@ -3,9 +3,18 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property ClipboardHistoryViewHost host
+
+    searchPlaceholder: qsTr("Browse clipboard history...")
+    searchAccessory: CategoryFilterAccessory {
+        filterSource: history
+    }
+
+    ClipboardHistoryModel {
+        id: history
+        host: root.host
+    }
 
     function moveUp() {
         return listView.moveUp();
@@ -35,7 +44,7 @@ Item {
             spacing: 8
 
             Text {
-                text: root.host.itemCountText
+                text: history.totalCount === undefined ? qsTr("Loading...") : qsTr("%n Items", "", history.totalCount)
                 color: Theme.foreground
                 font.pointSize: Theme.regularFontSize
             }
@@ -45,20 +54,19 @@ Item {
             }
 
             Text {
-                text: root.host.clipboardStatusText
+                text: !Clipboard.canMonitor ? qsTr("Clipboard monitoring unavailable") : Clipboard.monitoring ? qsTr("Pause clipboard") : qsTr("Resume clipboard")
                 color: Theme.textMuted
                 font.pointSize: Theme.smallerFontSize
             }
 
             Item {
-                visible: root.host.clipboardStatusIcon !== ""
                 Layout.preferredWidth: 20
                 Layout.preferredHeight: 20
                 opacity: statusMouseArea.containsMouse ? 1.0 : 0.6
 
                 ViciImage {
                     anchors.fill: parent
-                    source: root.host.clipboardStatusIcon
+                    source: !Clipboard.canMonitor ? Img.icon(BuiltinIcon.Warning).withFillColor(Theme.toastDanger) : Clipboard.monitoring ? Img.icon(BuiltinIcon.PauseFilled).withFillColor(Theme.accent) : Img.icon(BuiltinIcon.PlayFilled).withFillColor(Theme.toastSuccess)
                     sourceSize.width: 20
                     sourceSize.height: 20
                 }
@@ -67,9 +75,9 @@ Item {
                     id: statusMouseArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: root.host.canToggleMonitoring ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    enabled: root.host.canToggleMonitoring
-                    onClicked: root.host.toggleMonitoring()
+                    cursorShape: Clipboard.canMonitor ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    enabled: Clipboard.canMonitor
+                    onClicked: Clipboard.monitoring = !Clipboard.monitoring
                 }
             }
         }
@@ -83,12 +91,12 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            listModel: root.host.listModel
-            model: root.host.listModel
+            listModel: history
+            model: history
             autoWireModel: true
-            selectFirstOnReset: root.host.listModel.selectFirstOnReset
+            selectFirstOnReset: history.selectFirstOnReset
             detailComponent: detailPanel
-            detailVisible: root.host.hasDetail
+            detailVisible: history.hasDetail
 
             delegate: Loader {
                 id: delegateLoader
@@ -130,7 +138,7 @@ Item {
                         draggable: delegateLoader.isDraggable
                         onDragRequested: function (source) {
                             listView.currentIndex = delegateLoader.index;
-                            root.host.listModel.startDrag(delegateLoader.index, source);
+                            history.startDrag(delegateLoader.index, source);
                         }
 
                         RowLayout {
@@ -203,61 +211,61 @@ Item {
             metadata: [
                 {
                     label: qsTr("Type"),
-                    value: root.host.detailType,
-                    icon: root.host.detailEncryptionIcon
+                    value: history.detailType,
+                    icon: history.detailEncryptionIcon
                 },
                 {
                     label: qsTr("Size"),
-                    value: root.host.detailSize
+                    value: history.detailSize
                 },
                 {
                     label: qsTr("Copied at"),
-                    value: root.host.detailCopiedAt
+                    value: history.detailCopiedAt
                 },
                 {
                     label: "MD5",
-                    value: root.host.detailMd5
+                    value: history.detailMd5
                 }
             ]
 
             Loader {
                 anchors.fill: parent
-                active: root.host.hasDetailError
+                active: history.hasDetailError
                 visible: active
                 sourceComponent: EmptyView {
-                    title: root.host.detailErrorTitle
-                    description: root.host.detailErrorDescription
+                    title: history.detailErrorTitle
+                    description: history.detailErrorDescription
                     icon: Img.icon(BuiltinIcon.Key).withFillColor(Theme.danger)
                 }
             }
 
             Loader {
                 anchors.fill: parent
-                active: !root.host.hasDetailError && root.host.detailImageSource !== ""
+                active: !history.hasDetailError && history.detailImageSource !== ""
                 visible: active
                 sourceComponent: ImagePreview {
-                    source: root.host.detailImageSource
+                    source: history.detailImageSource
                     cache: false
                 }
             }
 
             Loader {
                 anchors.fill: parent
-                active: !root.host.hasDetailError && root.host.detailImageSource === "" && root.host.detailTextContent !== ""
+                active: !history.hasDetailError && history.detailImageSource === "" && history.detailTextContent !== ""
                 visible: active
                 sourceComponent: TextViewer {
-                    text: root.host.detailTextContent
+                    text: history.detailTextContent
                     monospace: true
-                    highlightTerms: root.host.searchTerms
+                    highlightTerms: history.searchTerms
                 }
             }
 
             Loader {
                 anchors.fill: parent
-                active: !root.host.hasDetailError && root.host.detailImageSource === "" && root.host.detailTextContent === ""
+                active: !history.hasDetailError && history.detailImageSource === "" && history.detailTextContent === ""
                 visible: active
                 sourceComponent: EmptyView {
-                    title: root.host.detailType
+                    title: history.detailType
                     description: qsTr("Preview not available for this content type")
                 }
             }

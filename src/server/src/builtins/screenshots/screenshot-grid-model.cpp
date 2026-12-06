@@ -1,6 +1,8 @@
 #include <QLocale>
 #include <algorithm>
 #include "builtins/screenshots/screenshot-grid-model.hpp"
+#include "services/screenshots/screenshot-service.hpp"
+#include "services/toast/toast-service.hpp"
 #include "builtins/screenshots/screenshot-actions.hpp"
 #include "services/clipboard/clipboard-mime.hpp"
 
@@ -48,13 +50,24 @@ std::unique_ptr<ActionPanelState> ScreenshotGridSource::actionPanel(int i) const
 
 ScreenshotGridModel::ScreenshotGridModel(QObject *parent) : SectionGridModel(parent) {}
 
-void ScreenshotGridModel::initialize() {
+void ScreenshotGridModel::onAttached() {
   setColumns(3);
   setAspectRatio(16.0 / 10.0);
   setInset(0.04);
   for (auto &section : m_sections)
     addSource(&section);
+
+  auto *service = scope().services()->screenshots();
+  connect(service, &ScreenshotService::loadingChanged, this,
+          [this, service] { scope().setLoading(service->isLoading()); });
+  connect(service, &ScreenshotService::refreshed, this, [this, service] {
+    setItems(service->items());
+    if (service->error()) scope().services()->toastService()->failure(*service->error());
+  });
+  service->refresh();
 }
+
+void ScreenshotGridModel::onViewReactivated() { scope().services()->screenshots()->refresh(); }
 
 void ScreenshotGridModel::setItems(const std::vector<Screenshot> &items) {
   m_items = items;

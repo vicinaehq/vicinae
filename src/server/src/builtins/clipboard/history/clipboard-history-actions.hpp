@@ -6,7 +6,7 @@
 #include "services/app-service/app-service.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "actions/clipboard-actions.hpp"
-#include "ui/views/edit-keywords-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 #include "services/clipboard/clipboard-service.hpp"
 #include "services/toast/toast-service.hpp"
 #include "ui/alert/alert.hpp"
@@ -141,10 +141,10 @@ class EditClipboardKeywordsAction : public AbstractAction {
   void execute(ApplicationContext *ctx) override {
     auto clipman = ctx->services->clipman();
     auto id = m_id;
-    auto view =
-        new EditKeywordsViewHost([clipman, id]() { return clipman->retrieveKeywords(id).value_or(""); },
-                                 [clipman, id](const QString &kw) { return clipman->setKeywords(id, kw); },
-                                 tr("Additional keywords that will be used to index this selection."));
+    auto *view = views::editKeywords(
+        clipman->retrieveKeywords(id).value_or(""),
+        [clipman, id](const QString &kw) { return clipman->setKeywords(id, kw); },
+        tr("Additional keywords that will be used to index this selection."));
     ctx->navigation->pushView(view);
     ctx->navigation->setNavigationTitle(title());
   }

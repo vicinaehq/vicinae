@@ -2,14 +2,15 @@
 #include "glyph/emoji.hpp"
 #include "builtins/vicinae/emoji-preferences.hpp"
 #include "command/typed-command.hpp"
-#include "builtins/vicinae/emoji-grid-view-host.hpp"
 #include "ui/image/url.hpp"
 #include "command/single-view-command-context.hpp"
 #include "services/paste/paste-service.hpp"
 #include "utils.hpp"
 #include <QCoreApplication>
 
-class SearchEmojiCommand : public TypedViewCommand<EmojiGridViewHost, EmojiPreferences> {
+class SearchEmojiCommand : public TypedQmlViewCommand<EmojiPreferences> {
+  QString viewComponent() const override { return QStringLiteral("EmojiGridView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchEmojiCommand)
 
   QString id() const override { return "search-emojis"; }

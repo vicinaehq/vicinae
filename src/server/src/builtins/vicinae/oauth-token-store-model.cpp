@@ -6,6 +6,7 @@
 #include "services/oauth/oauth-service.hpp"
 #include "services/toast/toast-service.hpp"
 #include "ui/image/url.hpp"
+#include "service-registry.hpp"
 
 QString OAuthTokenStoreSection::displayTitle(const OAuth::TokenSet &set) const { return set.extensionId; }
 
@@ -79,3 +80,11 @@ std::unique_ptr<ActionPanelState> OAuthTokenStoreSection::buildActionPanel(const
 
   return panel;
 }
+
+void OAuthTokenStoreSection::initialize() {
+  connect(&scope().services()->oauthService()->store(), &OAuth::TokenStore::setRemoved, this,
+          &OAuthTokenStoreSection::reload);
+  reload();
+}
+
+void OAuthTokenStoreSection::reload() { setItems(scope().services()->oauthService()->store().list()); }

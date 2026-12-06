@@ -1,9 +1,10 @@
 #include "builtins/vicinae/emoji-grid-model.hpp"
+#include "common/enumerate.hpp"
 #include "builtins/vicinae/emoji-preferences.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "extension/model/grid-model.hpp"
 #include "actions/clipboard-actions.hpp"
-#include "ui/views/edit-keywords-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
 #include "ui/action-panel/action.hpp"
@@ -127,10 +128,8 @@ class EditEmojiKeywordsAction : public AbstractAction {
 public:
   void execute(ApplicationContext *ctx) override {
     auto glyphService = ctx->services->glyphService();
-    auto view = new EditKeywordsViewHost(
-        [glyphService, emoji = m_emoji]() {
-          return QString::fromStdString(glyphService->mapMetadata(emoji).keyword);
-        },
+    auto *view = views::editKeywords(
+        QString::fromStdString(glyphService->mapMetadata(m_emoji).keyword),
         [glyphService, emoji = m_emoji](const QString &kw) {
           return glyphService->setKeywords(emoji, kw.toStdString());
         },
@@ -292,7 +291,7 @@ const glyph::Item *SearchEmojiGridSource::emojiAt(int i) const {
 
 EmojiGridModel::EmojiGridModel(QObject *parent) : SectionGridModel(parent) {}
 
-void EmojiGridModel::initialize() {
+void EmojiGridModel::onAttached() {
   m_glyphService = scope().services()->glyphService();
   m_sections = glyph::sections();
   setInset(insetRatio(GridInset::Medium));
@@ -371,6 +370,9 @@ void EmojiGridModel::initialize() {
       selectFirst();
     }
   });
+
+  m_categoryFilterModel.setStringOptions(categoryFilterOptions());
+  restoreCategoryFilter();
 }
 
 void EmojiGridModel::refreshMetadataCache() {
@@ -453,7 +455,53 @@ void EmojiGridModel::setFilter(const QString &text) {
   selectFirst();
 }
 
-void EmojiGridModel::setCategoryFilter(std::optional<glyph::Category> category) {
+namespace {
+
+QString categoryKey(glyph::Category category) {
+  const auto label = glyph::categoryLabel(category);
+  return QString::fromUtf8(label.data(), static_cast<qsizetype>(label.size()));
+}
+
+} // namespace
+
+QStringList EmojiGridModel::categoryFilterOptions() const {
+  QStringList options{tr("All")};
+  for (const auto &section : glyph::sections()) {
+    const QByteArray label(section.label.data(), static_cast<qsizetype>(section.label.size()));
+    options.append(QCoreApplication::translate("emoji-categories", label.constData()));
+  }
+  return options;
+}
+
+void EmojiGridModel::restoreCategoryFilter() {
+  const auto saved = scope().command()->storage().getItem("categoryFilter");
+  if (saved.isUndefined() || saved.isNull()) return;
+
+  const QString key = saved.toString();
+  for (const auto &[index, section] : vicinae::enumerate(glyph::sections())) {
+    if (categoryKey(section.category) == key) {
+      setCategoryFilter(static_cast<int>(index) + 1);
+      return;
+    }
+  }
+}
+
+void EmojiGridModel::setCategoryFilter(int index) {
+  if (m_currentCategoryFilter == index) return;
+  m_currentCategoryFilter = index;
+  emit currentCategoryFilterChanged();
+
+  const auto sections = glyph::sections();
+  std::optional<glyph::Category> category;
+  if (index >= 1 && std::cmp_less(index - 1, sections.size())) category = sections[index - 1].category;
+
+  filterByCategory(category);
+  scope().command()->storage().setItem("categoryFilter",
+                                       category ? categoryKey(*category) : QStringLiteral("all"));
+  if (!host()->searchText().isEmpty()) host()->clearSearchText();
+}
+
+void EmojiGridModel::filterByCategory(std::optional<glyph::Category> category) {
   m_categoryFilter = category;
 
   setSelectFirstOnReset(true);

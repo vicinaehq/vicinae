@@ -9,7 +9,7 @@
 #include "services/clipboard/clipboard-service.hpp"
 #include "navigation-controller.hpp"
 #include "services/shortcut/shortcut-service.hpp"
-#include "builtins/shortcut/shortcut-form-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "../../ui/image/url.hpp"
 #include "service-registry.hpp"
 #include "ui/action-panel/action.hpp"
@@ -144,7 +144,7 @@ public:
   std::shared_ptr<Shortcut> m_shortcut;
 
   void execute(ApplicationContext *ctx) override {
-    auto view = new ShortcutFormViewHost(m_shortcut, ShortcutFormViewHost::Mode::Edit);
+    auto *view = new QmlViewHost(u"ShortcutFormView", {{QStringLiteral("shortcutId"), m_shortcut->id()}});
 
     ctx->navigation->pushView(view);
   }
@@ -185,7 +185,8 @@ public:
   std::shared_ptr<Shortcut> link;
 
   void execute(ApplicationContext *ctx) override {
-    auto view = new ShortcutFormViewHost(link, ShortcutFormViewHost::Mode::Duplicate);
+    auto *view = new QmlViewHost(u"ShortcutFormView", {{QStringLiteral("shortcutId"), link->id()},
+                                                       {QStringLiteral("duplicate"), true}});
 
     ctx->navigation->pushView(view);
   }
@@ -208,9 +209,10 @@ public:
   };
 
   void execute(ApplicationContext *ctx) override {
-    auto view = new ShortcutFormViewHost;
-
-    view->setPrefilledValues(m_prefill.link, m_prefill.name, m_prefill.app, m_prefill.icon);
+    auto *view = new QmlViewHost(u"ShortcutFormView", {{QStringLiteral("link"), m_prefill.link},
+                                                       {QStringLiteral("name"), m_prefill.name},
+                                                       {QStringLiteral("app"), m_prefill.app},
+                                                       {QStringLiteral("shortcutIcon"), m_prefill.icon}});
     ctx->navigation->pushView(view);
     ctx->navigation->setNavigationTitle(title());
     ctx->navigation->setNavigationIcon(

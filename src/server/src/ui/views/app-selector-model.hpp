@@ -17,7 +17,7 @@ struct AppSelectorOptions {
 
 class AppSelectorModel : public QObject {
   Q_OBJECT
-  QML_ANONYMOUS
+  QML_NAMED_ELEMENT(AppSelectorModel)
   Q_PROPERTY(CompletionModel *model READ model CONSTANT)
   Q_PROPERTY(QVariantMap currentItem READ currentItem NOTIFY currentItemChanged)
 

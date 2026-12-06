@@ -2,6 +2,7 @@
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "common/context.hpp"
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "services/app-service/abstract-app-db.hpp"
 #include "services/window-manager/abstract-window-manager.hpp"
@@ -11,6 +12,8 @@
 #include "ui/views/list-accessory.hpp"
 #include <QCoreApplication>
 #include <ranges>
+#include "services/app-service/app-service.hpp"
+#include <algorithm>
 
 struct WorkspaceInfo {
   std::optional<AbstractWindowManager::Screen> screen;
@@ -35,13 +38,19 @@ template <> struct fuzzy::FuzzySearchable<WorkspaceInfo> {
   }
 };
 
-class SwitchWorkspacesSection : public FuzzySection<WorkspaceInfo> {
-  Q_DECLARE_TR_FUNCTIONS(SwitchWorkspacesSection)
+class SwitchWorkspacesSection : public ListSection, public FuzzySection<WorkspaceInfo> {
+  Q_OBJECT
+  QML_ELEMENT
 
 public:
-  SwitchWorkspacesSection(QString label) : m_label(std::move(label)) {}
+  void initialize() override {
+    auto *wm = scope().services()->windowManager();
+    wm->provider()->refresh();
+    connect(wm, &WindowManager::windowsChanged, this, &SwitchWorkspacesSection::reload);
+    reload();
+  }
 
-  QString sectionName() const override { return m_label; }
+  QString sectionName() const override { return tr("Open Workspaces"); }
 
 protected:
   QString displayTitle(const WorkspaceInfo &e) const override { return tr("%1").arg(e.workspace->name()); }
@@ -85,5 +94,35 @@ protected:
   };
 
 private:
-  QString m_label;
+  void reload() {
+    auto *wm = scope().services()->windowManager();
+    auto *appDb = scope().services()->appDb();
+    const auto screens = wm->provider()->listScreensSync();
+    const auto workspaces = wm->provider()->listWorkspaces();
+
+    std::vector<WorkspaceInfo> infos;
+    infos.reserve(workspaces.size());
+
+    for (const auto &workspace : workspaces) {
+      WorkspaceInfo info{.workspace = workspace};
+      const auto windows = wm->provider()->listWorkspaceWindows(workspace->id());
+      info.apps.reserve(windows.size());
+      info.windowCount = windows.size();
+
+      if (auto it = std::ranges::find_if(screens, [&](auto &&s) { return s.name == workspace->monitor(); });
+          it != screens.end()) {
+        info.screen = *it;
+      }
+
+      for (const auto &win : windows) {
+        auto app = appDb->findByClass(win->wmClass());
+        if (!app) app = appDb->findById(win->wmClass());
+        if (app && !std::ranges::contains(info.apps, app)) info.apps.emplace_back(std::move(app));
+      }
+
+      infos.emplace_back(std::move(info));
+    }
+
+    setItems(std::move(infos));
+  }
 };

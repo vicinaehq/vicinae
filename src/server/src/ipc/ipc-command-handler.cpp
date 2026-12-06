@@ -25,9 +25,9 @@
 #include "service-registry.hpp"
 #include "theme/theme.hpp"
 #include "builtins/dictation/dictation.hpp"
-#include "builtins/root/provider-search-view-host.hpp"
-#include "builtins/raycast/raycast-store-detail-host.hpp"
-#include "builtins/vicinae/vicinae-store-detail-host.hpp"
+#include "ui/views/qml-view-host.hpp"
+#include "builtins/raycast/raycast-store-detail.hpp"
+#include "builtins/vicinae/vicinae-store-detail.hpp"
 #include "services/dictation/dictation-service.hpp"
 #include "services/toast/toast.hpp"
 #include "vicinae.hpp"
@@ -138,7 +138,10 @@ std::expected<void, std::string> IpcCommandHandler::handleUrl(const QUrl &url) {
     if (auto provider = root->findProviderById(str.c_str())) {
       m_ctx.navigation->popToRoot({.clearSearch = false});
       m_ctx.navigation->setInstantDismiss();
-      m_ctx.navigation->pushView(new ProviderSearchViewHost(*provider));
+      m_ctx.navigation->pushView(new QmlViewHost(
+          u"ProviderSearchView", {{"providerId", provider->uniqueId()},
+                                  {"providerName", provider->displayName()},
+                                  {"providerIcon", QVariant::fromValue(ImageUrl(provider->icon()))}}));
 
       if (auto text = query.queryItemValue("fallbackText", QUrl::FullyDecoded); !text.isEmpty()) {
         m_ctx.navigation->setSearchText(text);
@@ -240,9 +243,9 @@ std::expected<void, std::string> IpcCommandHandler::handleUrl(const QUrl &url) {
     if (segments.size() != 2) return std::unexpected("Usage: vicinae://extensions/<author>/<extension-name>");
 
     auto scheme = url.scheme();
-    BaseView *host = (scheme == "raycast" || scheme == "com.raycast")
-                         ? static_cast<BaseView *>(new RaycastStoreDetailHost(segments[0], segments[1]))
-                         : static_cast<BaseView *>(new VicinaeStoreDetailHost(segments[0], segments[1]));
+    auto *host = (scheme == "raycast" || scheme == "com.raycast")
+                     ? StoreDetail::createView<RaycastStoreDetail>(segments[0], segments[1])
+                     : StoreDetail::createView<VicinaeStoreDetail>(segments[0], segments[1]);
 
     m_ctx.navigation->popToRoot({.clearSearch = false});
     m_ctx.navigation->pushView(host);

@@ -1,10 +1,14 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include <QCoreApplication>
 
-class LocalStorageNamespaceSection : public FuzzySection<QString> {
-  Q_DECLARE_TR_FUNCTIONS(LocalStorageNamespaceSection)
+class LocalStorageNamespaceSection : public ListSection, public FuzzySection<QString> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Namespaces ({count})"); }
 
 protected:
@@ -13,12 +17,14 @@ protected:
   std::unique_ptr<ActionPanelState> buildActionPanel(const QString &item) const override;
 };
 
-class LocalStorageItemSection : public FuzzySection<QString> {
-  Q_DECLARE_TR_FUNCTIONS(LocalStorageItemSection)
-public:
-  QString sectionName() const override { return tr("Items ({count})"); }
+class LocalStorageItemSection : public ListSection, public FuzzySection<QString> {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(QString storageNamespace MEMBER m_ns)
 
-  void setNamespace(const QString &ns) { m_ns = ns; }
+public:
+  void initialize() override;
+  QString sectionName() const override { return tr("Items ({count})"); }
 
 protected:
   QString displayTitle(const QString &item) const override { return item; }

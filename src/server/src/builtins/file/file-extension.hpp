@@ -3,7 +3,7 @@
 #include "command/preference.hpp"
 #include "services/files-service/file-service.hpp"
 #include "builtins/file/file-tools.hpp"
-#include "builtins/file/search-files-view-host.hpp"
+#include "builtins/file/search-files-model.hpp"
 #include "command/single-view-command-context.hpp"
 #include "command/typed-command.hpp"
 #include "services/files-service/file-preferences.hpp"
@@ -13,7 +13,9 @@
 #include "services/toast/toast-service.hpp"
 #include <QCoreApplication>
 
-class SearchFilesCommand : public BuiltinViewCommand<SearchFilesViewHost> {
+class SearchFilesCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SearchFilesView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchFilesCommand)
 
   QString id() const override { return "search"; }

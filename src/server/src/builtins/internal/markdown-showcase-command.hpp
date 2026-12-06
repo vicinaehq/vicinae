@@ -1,15 +1,26 @@
 #pragma once
-#include "ui/views/intro-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 #include "command/single-view-command-context.hpp"
 #include "vicinae.hpp"
 #include <QCoreApplication>
 
-class MarkdownShowcaseView : public IntroViewHost {
-  Q_OBJECT
+class MarkdownShowcase : public GuardedBuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(MarkdownShowcase)
 
-public:
-  MarkdownShowcaseView()
-      : IntroViewHost(showcase(), ImageURL::builtin(BuiltinIcon::Text), tr("Close"), [this] { popSelf(); }) {}
+  QString id() const override { return "markdown-showcase"; }
+  QString name() const override { return tr("Markdown Showcase"); }
+  QString description() const override { return tr("Preview all supported markdown features"); }
+  bool isFallback() const override { return false; }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::Text).setBackgroundTint(Omnicast::ACCENT_COLOR);
+  }
+  bool isInternal() const override { return true; }
+
+  void execute(CommandController &controller) const override {
+    auto *navigation = controller.context()->navigation.get();
+    navigation->pushView(views::intro(showcase(), ImageURL::builtin(BuiltinIcon::Text), tr("Close"),
+                                      [navigation] { navigation->popCurrentView(); }));
+  }
 
 private:
   static QString showcase() {
@@ -184,17 +195,4 @@ Just some preformatted text.
 *End of markdown showcase.*
 )");
   }
-};
-
-class MarkdownShowcase : public BuiltinViewCommand<MarkdownShowcaseView> {
-  Q_DECLARE_TR_FUNCTIONS(MarkdownShowcase)
-
-  QString id() const override { return "markdown-showcase"; }
-  QString name() const override { return tr("Markdown Showcase"); }
-  QString description() const override { return tr("Preview all supported markdown features"); }
-  bool isFallback() const override { return false; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Text).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
-  bool isInternal() const override { return true; }
 };

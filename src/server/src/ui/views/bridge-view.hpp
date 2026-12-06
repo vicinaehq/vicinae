@@ -11,7 +11,6 @@ class ViewHostBase : public BaseView {
   Q_OBJECT
   QML_NAMED_ELEMENT(ViewHostBase)
   QML_UNCREATABLE("")
-  Q_PROPERTY(SectionListModel *listModel READ listModel CONSTANT)
 
 signals:
   void searchAccessoryUrlChanged();
@@ -26,11 +25,4 @@ public:
 
   void textChanged(const QString &) override {}
   bool inputFilter(QKeyEvent *event) override;
-};
-
-class FormViewBase : public ViewHostBase {
-  Q_OBJECT
-
-public:
-  bool searchInteractive() const override { return false; }
 };

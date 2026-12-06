@@ -4,24 +4,32 @@
 #include "command/command.hpp"
 #include "command/command-types.hpp"
 #include "ui/views/base-view.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "navigation-controller.hpp"
-#include <concepts>
 
-template <typename T>
-concept DerivedFromView = std::derived_from<T, BaseView>;
-
-template <DerivedFromView T> class SingleViewCommand : public CommandContext {
+/**
+ * A command whose single view is written in QML, named by its component.
+ */
+class QmlViewCommandContext : public CommandContext {
 public:
-  SingleViewCommand(const std::shared_ptr<AbstractCmd> &command) : CommandContext(command) {}
+  QmlViewCommandContext(const std::shared_ptr<AbstractCmd> &command, QString component)
+      : CommandContext(command), m_component(std::move(component)) {}
 
-  void load(const LaunchProps &props) override { context()->navigation->pushView(new T()); }
+  void load(const LaunchProps &props) override {
+    context()->navigation->pushView(new QmlViewHost(m_component));
+  }
+
+private:
+  QString m_component;
 };
 
-template <DerivedFromView T> class BuiltinViewCommand : public BuiltinCommand {
+class BuiltinQmlViewCommand : public BuiltinCommand {
 public:
-  CommandMode mode() const override final { return CommandMode::CommandModeView; }
+  virtual QString viewComponent() const = 0;
+
+  CommandMode mode() const final { return CommandMode::CommandModeView; }
   CommandContext *createContext(const std::shared_ptr<AbstractCmd> &command) const override {
-    return new SingleViewCommand<T>(command);
+    return new QmlViewCommandContext(command, viewComponent());
   }
 };
 

@@ -1,8 +1,9 @@
 #pragma once
 #include "command/single-view-command-context.hpp"
-#include "builtins/root/root-view-host.hpp"
 
-class RootCommand : public BuiltinViewCommand<RootViewHost> {
+class RootCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("RootSearchView"); }
+
   QString id() const override { return "root"; }
   QString name() const override { return ""; }
   ImageURL iconUrl() const override { return ImageURL::builtin(BuiltinIcon::Vicinae); }

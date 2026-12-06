@@ -18,17 +18,22 @@ class Manager;
 
 class RootSearchModel : public SectionListModel {
   Q_OBJECT
+  QML_ELEMENT
 
 public:
   using CalculatorWatcher = QFutureWatcher<AbstractCalculatorBackend::ComputeResult>;
   using FileSearchWatcher = QFutureWatcher<std::vector<IndexerFileResult>>;
 
-  explicit RootSearchModel(const ViewScope &scope, QObject *parent = nullptr);
+  explicit RootSearchModel(QObject *parent = nullptr);
 
-  Q_INVOKABLE void setFilter(const QString &text);
+  Q_INVOKABLE void setFilter(const QString &text) override;
+  Q_INVOKABLE QString selectedItemId() const;
   void setSelectedIndex(int index) override;
 
   const RootItem *selectedRootItem() const;
+
+protected:
+  void onAttached() override;
 
 private:
   void refresh();

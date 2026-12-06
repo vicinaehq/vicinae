@@ -4,6 +4,8 @@
 #include <QCoreApplication>
 #include "command/preference-schema.hpp"
 #include "fuzzy/scored.hpp"
+#include "program-db/program-db.hpp"
+#include "ui/views/section-list-model.hpp"
 #include "ui/views/section-source.hpp"
 #include <QCoreApplication>
 #include <filesystem>
@@ -80,4 +82,20 @@ protected:
 private:
   std::vector<Scored<std::filesystem::path>> m_programs;
   SystemRunDefaultAction m_defaultAction = SystemRunDefaultAction::RunInTerminal;
+};
+
+class SystemRunModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+
+public:
+  void setFilter(const QString &text) override;
+
+protected:
+  void onAttached() override;
+
+private:
+  CommandLineSection m_cmdSection;
+  ProgramsSection m_progSection;
+  ProgramDb m_programDb;
 };

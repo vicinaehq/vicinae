@@ -3,19 +3,40 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+// A single page with one action to move on: a markdown document, or a centered icon, title and
+// description for short setup screens. The code that pushes it handles "continue".
+ViewPage {
     id: root
-    required property IntroViewHost host
+
+    property string markdown: ""
+    property string heading: ""
+    property string description: ""
+    property imageUrl image
+    required property string actionLabel
+    readonly property bool centered: markdown === ""
+
+    searchInteractive: false
+
+    actions: ActionPanel {
+        preset: ActionPanel.List
+
+        ViewAction {
+            title: root.actionLabel
+            icon: root.image
+            primary: true
+            onTriggered: root.host.call("continue")
+        }
+    }
 
     MarkdownText {
-        visible: !root.host.centered
+        visible: !root.centered
         anchors.fill: parent
-        markdown: root.host.introMarkdown
+        markdown: root.markdown
         contentPadding: 20
     }
 
     ColumnLayout {
-        visible: root.host.centered
+        visible: root.centered
         anchors.top: parent.top
         anchors.topMargin: 40
         anchors.horizontalCenter: parent.horizontalCenter
@@ -23,14 +44,14 @@ Item {
         spacing: 12
 
         ViciImage {
-            source: root.host.icon
+            source: root.image
             Layout.preferredWidth: 56
             Layout.preferredHeight: 56
             Layout.alignment: Qt.AlignHCenter
         }
 
         Text {
-            text: root.host.title
+            text: root.heading
             color: Theme.foreground
             font.pointSize: Theme.regularFontSize * 1.6
             font.weight: Font.Bold
@@ -40,7 +61,7 @@ Item {
         }
 
         Text {
-            text: root.host.description
+            text: root.description
             color: Theme.textMuted
             font.pointSize: Theme.regularFontSize
             horizontalAlignment: Text.AlignHCenter

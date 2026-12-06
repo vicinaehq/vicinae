@@ -1,7 +1,7 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/browser-extension-service.hpp"
-#include <QCoreApplication>
 
 using BrowserTab = BrowserExtensionService::BrowserTab;
 
@@ -11,15 +11,16 @@ template <> struct fuzzy::FuzzySearchable<BrowserTab> {
   }
 };
 
-class BrowserTabsSection : public FuzzySection<BrowserTab> {
-  Q_DECLARE_TR_FUNCTIONS(BrowserTabsSection)
-public:
-  enum class Kind { PlayingMedia, Tabs };
+class BrowserTabsSection : public ListSection, public FuzzySection<BrowserTab> {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(bool playingMedia MEMBER m_playingMedia)
 
-  explicit BrowserTabsSection(Kind kind) : m_kind(kind) {}
+public:
+  void initialize() override;
 
   QString sectionName() const override {
-    return m_kind == Kind::PlayingMedia ? tr("Playing Media ({count})") : tr("Tabs ({count})");
+    return m_playingMedia ? tr("Playing Media ({count})") : tr("Tabs ({count})");
   }
 
 protected:
@@ -30,5 +31,7 @@ protected:
   std::unique_ptr<ActionPanelState> buildActionPanel(const BrowserTab &tab) const override;
 
 private:
-  Kind m_kind;
+  void reload();
+
+  bool m_playingMedia = false;
 };

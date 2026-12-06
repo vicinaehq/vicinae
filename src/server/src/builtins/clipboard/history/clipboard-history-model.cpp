@@ -1,220 +1,325 @@
 #include "builtins/clipboard/history/clipboard-history-model.hpp"
-#include "actions/app-actions.hpp"
-#include "actions/save-as-action.hpp"
-#include "common/context.hpp"
-#include "builtins/clipboard/history/clipboard-history-actions.hpp"
-#include "internal/keyboard/keybind.hpp"
-#include "navigation-controller.hpp"
-#include "services/clipboard/clipboard-db.hpp"
-#include "ui/settings/settings-controller.hpp"
+#include "builtins/clipboard/clipboard-preferences.hpp"
+#include "builtins/clipboard/history/clipboard-history-controller.hpp"
+#include "ui/views/view-utils.hpp"
 #include "service-registry.hpp"
 #include "services/clipboard/clipboard-service.hpp"
 #include "services/paste/paste-service.hpp"
-#include "ui/action-panel/action.hpp"
 #include "utils/utils.hpp"
+#include "vicinae.hpp"
 #include <QCoreApplication>
 #include <QDateTime>
-#include <QMimeDatabase>
-#include <filesystem>
-#include <qlogging.h>
-#include <qnamespace.h>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QUrl>
 
-static std::string suggestedFileName(const ClipboardHistoryEntry &entry) {
-  QMimeDatabase const db;
-  auto suffix = db.mimeTypeForName(Utils::normalizeMimeName(entry.mimeType)).preferredSuffix();
-
-  if (suffix.isEmpty() && entry.kind != ClipboardOfferKind::Image) suffix = QStringLiteral("txt");
-
-  auto name = QStringLiteral("clipboard-") +
-              QDateTime::fromSecsSinceEpoch(entry.updatedAt).toString(QStringLiteral("yyyyMMdd-HHmmss"));
-
-  if (!suffix.isEmpty()) name += u'.' + suffix;
-
-  return name.toStdString();
-}
-
-static SaveAsAction *saveSelectionAction(ClipboardService *clipman, const ClipboardHistoryEntry &entry) {
-  auto save =
-      new SaveAsAction([clipman, id = entry.id,
-                        name = suggestedFileName(entry)]() -> std::expected<SaveAsAction::Payload, QString> {
-        auto data = clipman->getMainOfferData(id);
-        if (!data) {
-          return std::unexpected(
-              QCoreApplication::translate("ClipboardHistorySection", "Failed to read clipboard data"));
-        }
-        return SaveAsAction::Payload{.suggestedName = name, .content = std::move(*data)};
-      });
-  save->setShortcut(Keybind::SaveAction);
-  return save;
-}
-
-static SaveAsAction *saveFileAction(std::filesystem::path path) {
-  auto save = new SaveAsAction([path = std::move(path)]() -> std::expected<SaveAsAction::Payload, QString> {
-    return SaveAsAction::Payload{.suggestedName = path.filename().string(), .content = path};
-  });
-  save->setShortcut(Keybind::SaveAction);
-  return save;
-}
-
-void ClipboardHistorySection::setEntries(const PaginatedResponse<ClipboardHistoryEntry> &page) {
-  m_entries = page.data;
-  notifyChanged();
-}
-
-QString ClipboardHistorySection::itemId(int i) const { return m_entries[i].id; }
-
-QString ClipboardHistorySection::itemTitle(int i) const { return m_entries[i].textPreview; }
-
-QString ClipboardHistorySection::itemSubtitle(int i) const {
-  auto dt = QDateTime::fromSecsSinceEpoch(m_entries[i].updatedAt);
-  return getRelativeTimeString(dt);
-}
-
-std::optional<ImageURL> ClipboardHistorySection::itemIcon(int i) const { return iconForEntry(m_entries[i]); }
-
-ImageURL ClipboardHistorySection::iconForEntry(const ClipboardHistoryEntry &entry) const {
-  switch (entry.kind) {
-  case ClipboardOfferKind::Image:
-    return ImageURL::builtin(BuiltinIcon::Image);
-  case ClipboardOfferKind::Link:
-    if (entry.urlHost)
-      return ImageURL::favicon(*entry.urlHost).withFallback(ImageURL::builtin(BuiltinIcon::Link));
-    return ImageURL::builtin(BuiltinIcon::Link);
+static QString kindLabel(ClipboardOfferKind kind) {
+  switch (kind) {
   case ClipboardOfferKind::Text:
-    return ImageURL::builtin(BuiltinIcon::Text);
+    return QCoreApplication::translate("clipboard-history-view-host", "Text");
+  case ClipboardOfferKind::Link:
+    return QCoreApplication::translate("clipboard-history-view-host", "Link");
+  case ClipboardOfferKind::Image:
+    return QCoreApplication::translate("clipboard-history-view-host", "Image");
   case ClipboardOfferKind::File:
-    return ImageURL::builtin(BuiltinIcon::Folder);
+    return QCoreApplication::translate("clipboard-history-view-host", "File");
+  case ClipboardOfferKind::Unknown:
+  case ClipboardOfferKind::Count:
+    break;
+  }
+  return QCoreApplication::translate("clipboard-history-view-host", "Unknown");
+}
+
+static std::optional<ClipboardOfferKind> kindFromFilterIndex(int index) {
+  switch (index) {
+  case 1:
+    return ClipboardOfferKind::Text;
+  case 2:
+    return ClipboardOfferKind::Image;
+  case 3:
+    return ClipboardOfferKind::Link;
+  case 4:
+    return ClipboardOfferKind::File;
   default:
-    return ImageURL::builtin(BuiltinIcon::QuestionMarkCircle);
+    return std::nullopt;
   }
 }
 
-bool ClipboardHistorySection::isDraggable(int idx) const { return true; }
-
-std::unique_ptr<QMimeData> ClipboardHistorySection::dragMimeData(int idx) const {
-  auto clipman = scope().services()->clipman();
-  auto selection = clipman->retrieveSelectionById(m_entries[idx].id);
-
-  if (!selection) return nullptr;
-
-  return clipman->dragMimeDataForSelection(*std::move(selection));
+static int filterIndexFromKind(std::optional<ClipboardOfferKind> kind) {
+  if (!kind) return 0;
+  switch (*kind) {
+  case ClipboardOfferKind::Text:
+    return 1;
+  case ClipboardOfferKind::Image:
+    return 2;
+  case ClipboardOfferKind::Link:
+    return 3;
+  case ClipboardOfferKind::File:
+    return 4;
+  default:
+    return 0;
+  }
 }
 
-std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) const {
-  const auto &entry = m_entries[i];
-  auto panel = std::make_unique<ListActionPanelState>();
-  auto clipman = scope().services()->clipman();
-  auto mainSection = panel->createSection();
-  auto appDb = scope().services()->appDb();
-  bool const isCopyable = entry.encryption == ClipboardEncryptionType::None || clipman->isEncryptionReady();
+static const std::unordered_map<QString, ClipboardOfferKind> savedFilterToKind{
+    {"text", ClipboardOfferKind::Text},
+    {"image", ClipboardOfferKind::Image},
+    {"link", ClipboardOfferKind::Link},
+    {"file", ClipboardOfferKind::File},
+};
 
-  if (!isCopyable) {
-    mainSection->addAction(
-        new StaticAction(QCoreApplication::translate("ClipboardHistorySection", "Open Settings"),
-                         BuiltinIcon::Cog, [](ApplicationContext *ctx) {
-                           ctx->settings->openTab(QStringLiteral("advanced"));
-                           ctx->navigation->closeWindow();
-                         }));
+static const char *filterIndexToSavedValue[] = {"all", "text", "image", "link", "file"};
+
+ClipboardHistoryModel::ClipboardHistoryModel(QObject *parent) : SectionListModel(parent) {
+  m_kindFilterModel.setStringOptions({tr("All"), tr("Text"), tr("Images"), tr("Links"), tr("Files")});
+}
+
+ClipboardHistoryModel::~ClipboardHistoryModel() {
+  if (m_clipman) m_clipman->resumeEviction();
+}
+
+void ClipboardHistoryModel::onAttached() {
+  m_clipman = scope().services()->clipman();
+  m_clipman->pauseEviction();
+
+  m_section.setOnEntrySelected([this](const ClipboardHistoryEntry &e) { loadDetail(e); });
+  addSource(&m_section);
+
+  m_controller = new ClipboardHistoryController(m_clipman, this);
+
+  const auto defaultAction = scope().command()->preferences<ClipboardHistoryPreferences>().defaultAction;
+  m_section.setDefaultAction(scope().services()->pasteService()->supportsPaste()
+                                 ? defaultAction
+                                 : ClipboardHistorySection::DefaultAction::Copy);
+
+  connect(m_controller, &ClipboardHistoryController::dataRetrieved, this,
+          [this](const PaginatedResponse<ClipboardHistoryEntry> &page) {
+            bool const incremental = !selectFirstOnReset();
+            m_section.setEntries(page);
+            setSelectFirstOnReset(false);
+            if (incremental) refreshActionPanel();
+            if (std::exchange(m_detailStale, false)) reloadDetail();
+            if (m_totalCount != page.totalCount) {
+              m_totalCount = page.totalCount;
+              emit totalCountChanged();
+            }
+          });
+
+  connect(m_controller, &ClipboardHistoryController::dataLoadingChanged, this,
+          [this](bool loading) { scope().setLoading(loading); });
+
+  // the detail is reloaded once the list has the updated entry
+  connect(m_clipman, &ClipboardService::selectionContentChanged, this, [this](const QString &id) {
+    if (m_hasDetail && id == m_detailEntryId) m_detailStale = true;
+  });
+
+  m_detailFileDebounce.setSingleShot(true);
+  m_detailFileDebounce.setInterval(DETAIL_FILE_DEBOUNCE);
+  connect(&m_detailFileDebounce, &QTimer::timeout, this, &ClipboardHistoryModel::reloadChangedDetailFile);
+  connect(&m_detailFileWatcher, &QFileSystemWatcher::fileChanged, &m_detailFileDebounce,
+          qOverload<>(&QTimer::start));
+  connect(&m_detailFileWatcher, &QFileSystemWatcher::directoryChanged, &m_detailFileDebounce,
+          qOverload<>(&QTimer::start));
+
+  auto savedFilter = getSavedDropdownFilter().value_or("all");
+  if (auto it = savedFilterToKind.find(savedFilter); it != savedFilterToKind.end()) {
+    m_currentKindFilter = filterIndexFromKind(it->second);
+    m_controller->setKindFilter(it->second);
   }
 
-  auto pasteService = scope().services()->pasteService();
-  auto pin = new PinClipboardAction(entry.id, !entry.pinnedAt);
-  auto editKeywords = new EditClipboardKeywordsAction(entry.id);
-  auto remove = new RemoveSelectionAction(entry.id);
-  auto removeAll = new RemoveAllSelectionsAction();
+  m_controller->setFilter(searchText());
+  updateSearchTerms(searchText());
+}
 
-  editKeywords->setShortcut(Keybind::EditAction);
-  remove->setStyle(AbstractAction::Style::Danger);
-  remove->setShortcut(Keybind::RemoveAction);
-  removeAll->setShortcut(Keybind::DangerousRemoveAction);
-  pin->setShortcut(Keybind::PinAction);
+void ClipboardHistoryModel::setFilter(const QString &text) {
+  setSelectFirstOnReset(true);
+  m_controller->setFilter(text);
+  updateSearchTerms(text);
+}
 
-  if (isCopyable) {
-    auto copy = new CopyClipboardSelection(entry.id);
-    copy->addShortcut(Keybind::CopyAction);
+void ClipboardHistoryModel::updateSearchTerms(const QString &text) {
+  auto terms = ClipboardDatabase::searchTerms(text);
+  if (terms == m_searchTerms) return;
+  m_searchTerms = std::move(terms);
+  emit searchTermsChanged();
+}
 
-    if (pasteService->supportsPaste()) {
-      auto paste = new PasteClipboardSelection(entry.id);
-      paste->addShortcut(Keybind::PasteAction);
-      if (m_defaultAction == DefaultAction::Copy) {
-        mainSection->addAction(copy);
-        mainSection->addAction(paste);
-      } else {
-        mainSection->addAction(paste);
-        mainSection->addAction(copy);
-      }
-    } else {
-      mainSection->addAction(copy);
+void ClipboardHistoryModel::setCategoryFilter(int kind) {
+  if (m_currentKindFilter == kind) return;
+  m_currentKindFilter = kind;
+  emit currentCategoryFilterChanged();
+
+  auto offerKind = kindFromFilterIndex(kind);
+  setSelectFirstOnReset(true);
+  m_controller->setKindFilter(offerKind);
+
+  if (kind >= 0 && kind <= 4) { saveDropdownFilter(filterIndexToSavedValue[kind]); }
+
+  if (!searchText().isEmpty()) host()->clearSearchText();
+}
+
+void ClipboardHistoryModel::loadDetail(const ClipboardHistoryEntry &entry) {
+  unwatchDetailFile();
+  m_detailTextContent.clear();
+  m_detailImageSource.clear();
+  m_hasDetailError = false;
+  m_detailErrorTitle.clear();
+  m_detailErrorDescription.clear();
+
+  m_detailType = kindLabel(entry.kind);
+  m_detailSize = formatSize(entry.size);
+  m_detailCopiedAt = QDateTime::fromSecsSinceEpoch(entry.updatedAt).toString();
+  m_detailMd5 = entry.md5sum;
+  m_detailEntryId = entry.id;
+
+  if (entry.encryption != ClipboardEncryptionType::None) {
+    m_detailEncryptionIcon =
+        qml::imageSourceFor(ImageURL::builtin(BuiltinIcon::Key).setFill(SemanticColor::Green));
+  } else {
+    m_detailEncryptionIcon.clear();
+  }
+
+  auto data = m_clipman->getMainOfferData(entry.id);
+  if (!data) {
+    m_hasDetailError = true;
+    switch (data.error()) {
+    case ClipboardService::OfferDecryptionError::DecryptionFailed:
+      m_detailErrorTitle = tr("Decryption failed");
+      m_detailErrorDescription =
+          tr("Vicinae could not decrypt the data for this selection. It was most likely encrypted "
+             "with a different key and cannot be recovered. You can remove this entry from the "
+             "history.");
+      break;
+    case ClipboardService::OfferDecryptionError::DataUnavailable:
+      m_detailErrorTitle = tr("Data unavailable");
+      m_detailErrorDescription = tr("The data for this selection could not be found on disk.");
+      break;
+    case ClipboardService::OfferDecryptionError::DecryptionRequired:
+      m_detailErrorTitle = tr("Data is encrypted");
+      m_detailErrorDescription =
+          tr("Data for this selection was previously encrypted but the clipboard is not currently "
+             "configured to use encryption. You should be able to fix this by enabling it in the "
+             "settings.");
+      break;
     }
+    m_hasDetail = true;
+    emit detailChanged();
+    return;
   }
 
-  {
-    if (entry.kind == ClipboardOfferKind::File) {
-      if (const auto data = clipman->getMainOfferData(entry.id)) {
-        auto urls = QString{*data}.split("\r\n", Qt::SkipEmptyParts);
-        if (urls.size() == 1) {
-          if (QUrl url{urls.front()}; QFile::exists(url.path())) {
-            if (auto app = appDb->findDefaultOpener(url.path())) {
-              auto open = new OpenAppAction(app, "Open", {url.path()});
-              open->setShortcut(Keybind::OpenAction);
-              mainSection->addAction(open);
-            }
+  const auto &rawData = data.value();
+  const auto &mime = entry.mimeType;
 
-            auto openWith = new OpenWithAction(url.path());
-            openWith->setShortcut(Keyboard::Shortcut(Qt::Key_O, Qt::ControlModifier).shifted());
-            mainSection->addAction(openWith);
-
-            std::error_code ec;
-            std::filesystem::path path = url.toLocalFile().toStdString();
-            if (std::filesystem::is_regular_file(path, ec)) {
-              mainSection->addAction(saveFileAction(std::move(path)));
-            }
-          }
+  if (mime == "text/uri-list") {
+    QString const text(rawData);
+    auto paths = text.split("\r\n", Qt::SkipEmptyParts);
+    if (paths.size() == 1) {
+      QUrl const url(paths.at(0));
+      if (url.isLocalFile()) {
+        std::error_code ec;
+        std::filesystem::path const path = url.toLocalFile().toStdString();
+        if (std::filesystem::is_regular_file(path, ec)) {
+          auto preview = qml::resolveFilePreview(path, m_mimeDb);
+          watchDetailFile(path);
+          m_detailImageSource = preview.imageSource;
+          m_detailTextContent = preview.textContent;
+          m_hasDetail = true;
+          emit detailChanged();
+          return;
         }
       }
     }
-
-    else if (entry.kind == ClipboardOfferKind::Link) {
-      if (const auto data = clipman->getMainOfferData(entry.id)) {
-        if (auto app = appDb->findDefaultOpener(*data)) {
-          auto open = new OpenAppAction(app, "Open", {*data});
-          open->setShortcut(Keybind::OpenAction);
-          mainSection->addAction(open);
-        }
-
-        auto openWith = new OpenWithAction(*data);
-        openWith->setShortcut(Keyboard::Shortcut(Qt::Key_O, Qt::ControlModifier).shifted());
-        mainSection->addAction(openWith);
-      }
-    }
-
-    else if (isCopyable) {
-      const auto mime = Utils::normalizeMimeName(entry.mimeType);
-      auto fileName = suggestedFileName(entry);
-
-      if (auto app = appDb->findDefaultOpenerForMime(mime)) {
-        auto open = new OpenClipboardSelectionAction(
-            app, QCoreApplication::translate("ClipboardHistorySection", "Open"), entry.id, fileName);
-        open->setShortcut(Keybind::OpenAction);
-        mainSection->addAction(open);
-      }
-
-      auto openWith = new OpenClipboardSelectionWithAction(entry.id, mime, std::move(fileName));
-      openWith->setShortcut(Keyboard::Shortcut(Qt::Key_O, Qt::ControlModifier).shifted());
-      mainSection->addAction(openWith);
-    }
   }
 
-  if (isCopyable && entry.kind != ClipboardOfferKind::File) {
-    mainSection->addAction(saveSelectionAction(clipman, entry));
+  if (mime.startsWith("image/")) {
+    auto const cacheDir = QString::fromStdString(Omnicast::cacheDir().string());
+    QDir().mkpath(cacheDir);
+    QString const path = cacheDir + QStringLiteral("/clipboard-") + entry.md5sum;
+    QFile f(path);
+    if (!f.exists() && f.open(QIODevice::WriteOnly)) {
+      f.write(rawData);
+      f.close();
+    }
+    m_detailImageSource = qml::imageSourceFor(ImageURL::local(path));
+    m_hasDetail = true;
+    emit detailChanged();
+    return;
   }
 
-  auto toolsSection = panel->createSection();
-  auto dangerSection = panel->createSection();
-  toolsSection->addAction(pin);
-  toolsSection->addAction(editKeywords);
-  dangerSection->addAction(remove);
-  dangerSection->addAction(removeAll);
+  if (Utils::isTextMimeType(mime) || mime == "text/uri-list") {
+    static constexpr qsizetype MAX_DISPLAY = 10 * 1024;
+    m_detailTextContent = QString::fromUtf8(rawData.first(qMin<qsizetype>(rawData.size(), MAX_DISPLAY)));
+    m_hasDetail = true;
+    emit detailChanged();
+    return;
+  }
 
-  return panel;
+  m_hasDetail = true;
+  emit detailChanged();
+}
+
+void ClipboardHistoryModel::reloadDetail() {
+  const auto entries = m_section.entries();
+  const auto it = std::ranges::find(entries, m_detailEntryId, &ClipboardHistoryEntry::id);
+
+  if (it == entries.end()) return;
+
+  // an image file keeps the same source, it has to change for the image to be loaded again
+  if (!m_detailImageSource.isEmpty()) {
+    m_detailImageSource.clear();
+    emit detailChanged();
+  }
+
+  loadDetail(*it);
+}
+
+void ClipboardHistoryModel::watchDetailFile(const std::filesystem::path &path) {
+  m_detailFile = QString::fromStdString(path.string());
+  m_detailFileModifiedAt = QFileInfo(m_detailFile).lastModified();
+  // the directory is watched as well, as saving by renaming a new file over the old one drops the file watch
+  m_detailFileWatcher.addPaths({m_detailFile, QString::fromStdString(path.parent_path().string())});
+}
+
+void ClipboardHistoryModel::unwatchDetailFile() {
+  m_detailFileDebounce.stop();
+  m_detailFile.clear();
+
+  if (const auto paths = m_detailFileWatcher.files() + m_detailFileWatcher.directories(); !paths.isEmpty()) {
+    m_detailFileWatcher.removePaths(paths);
+  }
+}
+
+void ClipboardHistoryModel::reloadChangedDetailFile() {
+  if (m_detailFile.isEmpty() || QFileInfo(m_detailFile).lastModified() == m_detailFileModifiedAt) return;
+
+  reloadDetail();
+}
+
+void ClipboardHistoryModel::clearDetail() {
+  unwatchDetailFile();
+  if (!m_hasDetail) return;
+  m_hasDetail = false;
+  m_hasDetailError = false;
+  m_detailTextContent.clear();
+  m_detailImageSource.clear();
+  m_detailType.clear();
+  m_detailSize.clear();
+  m_detailCopiedAt.clear();
+  m_detailMd5.clear();
+  m_detailEntryId.clear();
+  m_detailEncryptionIcon.clear();
+  m_detailErrorTitle.clear();
+  m_detailErrorDescription.clear();
+  emit detailChanged();
+}
+
+void ClipboardHistoryModel::saveDropdownFilter(const QString &value) {
+  scope().command()->storage().setItem("filter", value);
+}
+
+std::optional<QString> ClipboardHistoryModel::getSavedDropdownFilter() {
+  auto value = scope().command()->storage().getItem("filter");
+  if (value.isNull()) return std::nullopt;
+  return value.toString();
 }

@@ -3,7 +3,6 @@
 #include "extension/model/grid-model.hpp"
 #include "common/context.hpp"
 #include "config/config.hpp"
-#include "builtins/font/font-demo-view-host.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "keyboard/keybind.hpp"
 #include "navigation-controller.hpp"
@@ -36,7 +35,10 @@ class PreviewFontAction : public AbstractAction {
   FontCategory m_category;
 
   void execute(ApplicationContext *ctx) override {
-    ctx->navigation->pushView(new FontDemoViewHost(m_family, m_category));
+    ctx->navigation->pushView(
+        new QmlViewHost(u"FontDemoView",
+                        {{QStringLiteral("family"), m_family},
+                         {QStringLiteral("specimen"), FontService::specimenMarkdown(m_family, m_category)}}));
   }
 
 public:
@@ -103,7 +105,7 @@ std::unique_ptr<ActionPanelState> FontGridSource::actionPanel(int i) const {
 
 FontGridModel::FontGridModel(QObject *parent) : SectionGridModel(parent) {}
 
-void FontGridModel::initialize() {
+void FontGridModel::onAttached() {
   m_fontService = ServiceRegistry::instance()->fontService();
   connect(this, &SectionGridModel::selectionChanged, this, &FontGridModel::updateNavigationTitle);
   setColumns(6);
@@ -111,7 +113,8 @@ void FontGridModel::initialize() {
   setInset(insetRatio(GridInset::Medium));
   buildFilterOptions();
   rebuildRoot();
-  setFilter(QString());
+  m_categoryFilterModel.setStringOptions(categoryFilterOptions());
+  restoreCategoryFilter();
 }
 
 void FontGridModel::updateNavigationTitle() {
@@ -169,7 +172,39 @@ void FontGridModel::setFilter(const QString &text) {
   applyReset();
 }
 
-void FontGridModel::setCategoryFilter(std::optional<int> index) {
+QStringList FontGridModel::categoryFilterOptions() const {
+  QStringList options{tr("All")};
+  for (const auto &name : m_categoryNames) {
+    options << QCoreApplication::translate("font-categories", qPrintable(name));
+  }
+  return options;
+}
+
+QStringList FontGridModel::categoryFilterKeys() const {
+  QStringList keys{QStringLiteral("All")};
+  keys << m_categoryNames;
+  return keys;
+}
+
+void FontGridModel::restoreCategoryFilter() {
+  const auto saved = scope().command()->storage().getItem("fontCategory");
+  if (saved.isUndefined() || saved.isNull()) return;
+  if (const auto index = categoryFilterKeys().indexOf(saved.toString()); index > 0) {
+    setCategoryFilter(static_cast<int>(index));
+  }
+}
+
+void FontGridModel::setCategoryFilter(int index) {
+  if (index == m_currentCategoryFilter) return;
+  m_currentCategoryFilter = index;
+  emit currentCategoryFilterChanged();
+
+  filterByCategory(index <= 0 ? std::nullopt : std::optional<int>(index - 1));
+  scope().command()->storage().setItem("fontCategory", categoryFilterKeys().value(index));
+  if (const auto text = host()->searchText(); !text.isEmpty()) setFilter(text);
+}
+
+void FontGridModel::filterByCategory(std::optional<int> index) {
   if (index && *index >= 0 && *index < static_cast<int>(m_filterCategories.size()))
     m_categoryFilter = m_filterCategories[*index];
   else

@@ -24,7 +24,7 @@
 #include "navigation-controller.hpp"
 #include "ui/windows/overlay-controller.hpp"
 #include "builtins/vicinae/bug-report-url.hpp"
-#include "builtins/vicinae/vicinae-store-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "builtins/ai/ai.hpp"
 #include "builtins/ai/ai.hpp"
 #include "services/ai/ai-preferences.hpp"
@@ -769,6 +769,8 @@ void LauncherWindow::popToRoot() {
 
 bool LauncherWindow::popOnBackspace() { return m_ctx.services->config()->value().popOnBackspace; }
 
+void LauncherWindow::focusCompleter() { m_ctx.navigation->requestCompleterFocus(); }
+
 void LauncherWindow::setCompleterValue(int index, const QString &value) {
   auto *nav = m_ctx.navigation.get();
   auto values = nav->completionValues();
@@ -949,7 +951,7 @@ void LauncherWindow::buildFooterMenu() {
                                          [](ApplicationContext *ctx) {
                                            ctx->navigation->popToRoot();
                                            ctx->navigation->clearSearchText();
-                                           ctx->navigation->pushView(new VicinaeStoreViewHost);
+                                           ctx->navigation->pushView(new QmlViewHost(u"VicinaeStoreView"));
                                          }));
 
   auto *helpSection = state->createSection();

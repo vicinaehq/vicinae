@@ -3,7 +3,7 @@
 #include "extension/extension-preferences.hpp"
 #include "command/command-types.hpp"
 #include "common/context.hpp"
-#include "extension/views/extension-error-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "extension/api/application-service.hpp"
 #include "extension/api/ext-browser-extension-service.hpp"
 #include "extension/api/clipboard-service.hpp"
@@ -210,7 +210,9 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
             auto &nav = context()->navigation;
 
             nav->popToRoot();
-            nav->pushView(new ExtensionErrorViewHost(QString::fromStdString(reason)));
+            nav->pushView(
+                new QmlViewHost(u"ExtensionErrorView",
+                                {{QStringLiteral("errorText"), QString::fromStdString(reason).trimmed()}}));
             nav->setNavigationTitle(QString("%1 - Crash handler").arg(m_command->name()));
             nav->setNavigationIcon(m_command->iconUrl());
           });

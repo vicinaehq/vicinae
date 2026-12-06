@@ -2,9 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property FontDemoViewHost host
+
+    required property string family
+    required property string specimen
+
+    title: family
+    searchInteractive: false
 
     function moveUp() {
         mdContent.scrollUp();
@@ -18,7 +23,7 @@ Item {
     MarkdownText {
         id: mdContent
         anchors.fill: parent
-        markdown: root.host.showcaseMarkdown
-        fontFamily: root.host.fontFamily
+        markdown: root.specimen
+        fontFamily: root.family
     }
 }

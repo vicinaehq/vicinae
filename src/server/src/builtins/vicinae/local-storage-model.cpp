@@ -1,5 +1,5 @@
 #include "builtins/vicinae/local-storage-model.hpp"
-#include "builtins/vicinae/local-storage-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "service-registry.hpp"
 #include "services/toast/toast-service.hpp"
 #include "ui/action-panel/action.hpp"
@@ -13,10 +13,7 @@ std::unique_ptr<ActionPanelState> LocalStorageNamespaceSection::buildActionPanel
   auto *section = panel->createSection();
   section->addAction(new StaticAction(
       tr("Browse namespace"), ImageURL::builtin(BuiltinIcon::Coin), [ns = item](ApplicationContext *ctx) {
-        auto localStorage = ctx->services->localStorage();
-        auto qkeys = localStorage->listNamespaceItems(ns).keys();
-        std::vector<QString> keys(qkeys.begin(), qkeys.end());
-        ctx->navigation->pushView(new LocalStorageItemViewHost(ns, std::move(keys)));
+        ctx->navigation->pushView(new QmlViewHost(u"LocalStorageItemView", {{"storageNamespace", ns}}));
       }));
   return panel;
 }
@@ -34,4 +31,16 @@ std::unique_ptr<ActionPanelState> LocalStorageItemSection::buildActionPanel(cons
                                         ctx->services->toastService()->setToast(value.toString());
                                       }));
   return panel;
+}
+
+void LocalStorageNamespaceSection::initialize() {
+  auto namespaces = scope().services()->localStorage()->namespaces();
+  // these hold API keys
+  std::erase_if(namespaces, [](const QString &ns) { return ns.startsWith(QStringLiteral("ai:")); });
+  setItems(std::move(namespaces));
+}
+
+void LocalStorageItemSection::initialize() {
+  const auto keys = scope().services()->localStorage()->listNamespaceItems(m_ns).keys();
+  setItems({keys.begin(), keys.end()});
 }

@@ -48,8 +48,8 @@ public:
   virtual void preferencesChanged(const P &) const {}
 };
 
-template <DerivedFromView T, TypedPreferences P, TypedPreferences R = NoPreferences>
-class TypedViewCommand : public BuiltinViewCommand<T> {
+/// A command with typed preferences whose view is written in QML.
+template <TypedPreferences P> class TypedQmlViewCommand : public BuiltinQmlViewCommand {
 public:
   std::vector<Preference> preferences() const override { return describePreferences<P>(); }
   void preferenceValuesChanged(const PreferenceValues &values) const override {

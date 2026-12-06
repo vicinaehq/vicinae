@@ -187,26 +187,19 @@
         <source>Additional words to index this item against</source>
         <translation>用於索引此專案的其他詞語</translation>
     </message>
-</context>
-<context>
-    <name>AliasFormViewHost</name>
     <message>
-        <location filename="../src/qml/alias-form-view-host.cpp" line="+28"/>
         <source>Set alias - %1</source>
         <translation>設定別名 - %1</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Submit</source>
         <translation>提交</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>Alias modified</source>
         <translation>別名已修改</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to modify alias</source>
         <translation>修改別名失敗</translation>
     </message>
@@ -476,14 +469,6 @@
     </message>
 </context>
 <context>
-    <name>BrowseAppsViewHost</name>
-    <message>
-        <location filename="../src/qml/browse-apps-view-host.cpp" line="+12"/>
-        <source>Search apps...</source>
-        <translation>搜尋應用程式…</translation>
-    </message>
-</context>
-<context>
     <name>BrowseFontsCommand</name>
     <message>
         <location filename="../src/extensions/font/browse-fonts-command.hpp" line="+8"/>
@@ -592,14 +577,6 @@
     </message>
 </context>
 <context>
-    <name>BrowserTabsViewHost</name>
-    <message>
-        <location filename="../src/qml/browser-tabs-view-host.cpp" line="+11"/>
-        <source>Search, focus and close tabs</source>
-        <translation>搜尋、聚焦和關閉標籤頁</translation>
-    </message>
-</context>
-<context>
     <name>BuiltinIconsSection</name>
     <message>
         <location filename="../src/qml/builtin-icons-model.hpp" line="+20"/>
@@ -610,14 +587,6 @@
         <location filename="../src/qml/builtin-icons-model.cpp" line="+15"/>
         <source>Copy Icon Name</source>
         <translation>複製圖示名稱</translation>
-    </message>
-</context>
-<context>
-    <name>BuiltinIconsViewHost</name>
-    <message>
-        <location filename="../src/qml/builtin-icons-view-host.cpp" line="+10"/>
-        <source>Search icons...</source>
-        <translation>搜尋圖示…</translation>
     </message>
 </context>
 <context>
@@ -644,14 +613,6 @@
         <location line="+2"/>
         <source>Copy question and answer</source>
         <translation>複製問題和答案</translation>
-    </message>
-</context>
-<context>
-    <name>CalcHistoryViewHost</name>
-    <message>
-        <location filename="../src/qml/calc-history-view-host.cpp" line="+83"/>
-        <source>Search past calculations...</source>
-        <translation>搜尋歷史計算…</translation>
     </message>
 </context>
 <context>
@@ -898,34 +859,6 @@
     </message>
 </context>
 <context>
-    <name>ClipboardFilterAccessory</name>
-    <message>
-        <location filename="../src/qml/qml/ClipboardFilterAccessory.qml" line="+8"/>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Text</source>
-        <translation>文本</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>圖片</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Links</source>
-        <translation>連結</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Files</source>
-        <translation>檔案</translation>
-    </message>
-</context>
-<context>
     <name>ClipboardHistoryCommand</name>
     <message>
         <location filename="../src/extensions/clipboard/clipboard-history-command.cpp" line="+16"/>
@@ -988,70 +921,31 @@
         <source>Preview not available for this content type</source>
         <translation>無法預覽此型別的內容</translation>
     </message>
-</context>
-<context>
-    <name>ClipboardHistoryViewHost</name>
     <message>
-        <location filename="../src/qml/clipboard-history-view-host.hpp" line="+84"/>
-        <source>Loading...</source>
-        <translation>正在載入…</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/clipboard-history-view-host.cpp" line="+101"/>
         <source>Browse clipboard history...</source>
         <translation>瀏覽剪貼簿歷史…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <source>Loading...</source>
+        <translation>正在載入…</translation>
+    </message>
+    <message>
         <source>Clipboard monitoring unavailable</source>
         <translation>剪貼簿監控不可用</translation>
     </message>
     <message>
-        <location line="+67"/>
         <source>Pause clipboard</source>
         <translation>暫停剪貼簿監控</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Resume clipboard</source>
         <translation>恢復剪貼簿監控</translation>
     </message>
     <message numerus="yes">
-        <location line="+8"/>
         <source>%n Items</source>
         <translation>
             <numerusform>%n 項</numerusform>
         </translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Decryption failed</source>
-        <translation>解密失敗</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
-        <translation>Vicinae 無法解密此選中項的資料。該資料很可能使用了其他金鑰加密，無法恢復。你可以從歷史記錄中刪除此條目。</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Data unavailable</source>
-        <translation>資料不可用</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The data for this selection could not be found on disk.</source>
-        <translation>無法在磁碟上找到此選中項的資料。</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Data is encrypted</source>
-        <translation>資料已加密</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
-        <translation>此選中項的資料之前已加密，但剪貼簿目前未配置為使用加密。在設定中啟用加密應該可以解決此問題。</translation>
     </message>
 </context>
 <context>
@@ -1303,6 +1197,18 @@
         <source>Template</source>
         <translation>模板</translation>
     </message>
+    <message>
+        <source>Create extension</source>
+        <translation>建立擴充套件</translation>
+    </message>
+    <message>
+        <source>Form has errors</source>
+        <translation>表單有錯誤</translation>
+    </message>
+    <message>
+        <source>Failed to create extension</source>
+        <translation>建立擴充套件失敗</translation>
+    </message>
 </context>
 <context>
     <name>CreateExtensionSuccessViewHost</name>
@@ -1338,52 +1244,6 @@ npm run dev
 
 有關擴充套件開發的更多資訊，請參閱 [Vicinae 文件](https://docs.vicinae.com/)。
 </translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>Open in %1</source>
-        <translation>在 %1 中開啟</translation>
-    </message>
-</context>
-<context>
-    <name>CreateExtensionViewHost</name>
-    <message>
-        <location filename="../src/qml/create-extension-view-host.cpp" line="+44"/>
-        <source>Create extension</source>
-        <translation>建立擴充套件</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <location line="+4"/>
-        <location line="+19"/>
-        <location line="+5"/>
-        <source>Min. 3 chars</source>
-        <translation>至少 3 個字元</translation>
-    </message>
-    <message>
-        <location line="-20"/>
-        <source>Min. 16 chars</source>
-        <translation>至少 16 個字元</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Must exist</source>
-        <translation>必須存在</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Form has errors</source>
-        <translation>表單有錯誤</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Failed to create extension</source>
-        <translation>建立擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Extension created!</source>
-        <translation>擴充套件已建立！</translation>
     </message>
 </context>
 <context>
@@ -1455,23 +1315,9 @@ npm run dev
         <source>Type</source>
         <translation>型別</translation>
     </message>
-</context>
-<context>
-    <name>DMenuViewHost</name>
     <message>
-        <location filename="../src/qml/dmenu-view-host.cpp" line="+34"/>
         <source>Search entries...</source>
         <translation>搜尋條目…</translation>
-    </message>
-    <message>
-        <location line="+73"/>
-        <source>Pass search text</source>
-        <translation>傳遞搜尋文本</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Pass and copy search text</source>
-        <translation>傳遞並複製搜尋文本</translation>
     </message>
 </context>
 <context>
@@ -1580,21 +1426,15 @@ npm run dev
         <source>Keywords</source>
         <translation>關鍵詞</translation>
     </message>
-</context>
-<context>
-    <name>EditKeywordsViewHost</name>
     <message>
-        <location filename="../src/qml/edit-keywords-view-host.cpp" line="+26"/>
         <source>Submit</source>
         <translation>提交</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Keywords edited</source>
         <translation>關鍵詞已編輯</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to edit keywords</source>
         <translation>編輯關鍵詞失敗</translation>
     </message>
@@ -1608,20 +1448,7 @@ npm run dev
     </message>
 </context>
 <context>
-    <name>EmojiCategoryFilterAccessory</name>
-    <message>
-        <location filename="../src/qml/qml/EmojiCategoryFilterAccessory.qml" line="+8"/>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-</context>
-<context>
     <name>EmojiGridModel</name>
-    <message>
-        <location filename="../src/qml/emoji-grid-model.hpp" line="+58"/>
-        <source>Search for emojis and symbols...</source>
-        <translation>搜尋表情符號和符號…</translation>
-    </message>
     <message>
         <location filename="../src/qml/emoji-grid-model.cpp" line="+241"/>
         <source>Pinned</source>
@@ -1632,11 +1459,7 @@ npm run dev
         <source>Recently used</source>
         <translation>最近使用</translation>
     </message>
-</context>
-<context>
-    <name>EmojiGridViewHost</name>
     <message>
-        <location filename="../src/qml/emoji-grid-view-host.hpp" line="+40"/>
         <source>All</source>
         <translation>全部</translation>
     </message>
@@ -1706,30 +1529,6 @@ npm run dev
         <location line="+3"/>
         <source>No View</source>
         <translation>無檢視</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionErrorViewHost</name>
-    <message>
-        <location filename="../src/qml/extension-error-view-host.cpp" line="+6"/>
-        <source># Extension crashed 💥!
-
-This extension threw an uncaught exception and crashed as a result.
-
-Find the full stacktrace below. You can also directly copy it from the action menu.
-
-```
-%1
-```</source>
-        <translation># 擴充套件崩潰了 💥！
-
-此擴充套件丟擲了未捕獲的異常並因此崩潰。
-
-完整堆疊跟蹤如下，也可直接從操作選單複製。
-
-```
-%1
-```</translation>
     </message>
 </context>
 <context>
@@ -1870,14 +1669,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>FontBrowserViewHost</name>
-    <message>
-        <location filename="../src/qml/font-browser-view-host.hpp" line="+38"/>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-</context>
-<context>
     <name>FontExtension</name>
     <message>
         <location filename="../src/extensions/font/font-extension.hpp" line="+9"/>
@@ -1888,11 +1679,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
 <context>
     <name>FontGridModel</name>
     <message>
-        <location filename="../src/qml/font-grid-model.hpp" line="+47"/>
-        <source>Search fonts...</source>
-        <translation>搜尋字型…</translation>
-    </message>
-    <message>
         <location filename="../src/qml/font-grid-model.cpp" line="+133"/>
         <source>All Fonts (%1)</source>
         <translation>所有字型（%1）</translation>
@@ -1901,6 +1687,10 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location line="+16"/>
         <source>Results (%1)</source>
         <translation>結果（%1）</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
     </message>
 </context>
 <context>
@@ -2296,14 +2086,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>InstalledExtensionsViewHost</name>
-    <message>
-        <location filename="../src/qml/installed-extensions-view-host.cpp" line="+12"/>
-        <source>Search extensions...</source>
-        <translation>搜尋擴充套件…</translation>
-    </message>
-</context>
-<context>
     <name>InternalExtension</name>
     <message>
         <location filename="../src/extensions/internal/internal-extension.hpp" line="+32"/>
@@ -2373,14 +2155,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>LocalStorageItemViewHost</name>
-    <message>
-        <location filename="../src/qml/local-storage-view-host.cpp" line="+23"/>
-        <source>Search items...</source>
-        <translation>搜尋專案…</translation>
-    </message>
-</context>
-<context>
     <name>LocalStorageNamespaceSection</name>
     <message>
         <location filename="../src/qml/local-storage-model.hpp" line="-11"/>
@@ -2391,14 +2165,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <location filename="../src/qml/local-storage-model.cpp" line="-16"/>
         <source>Browse namespace</source>
         <translation>瀏覽名稱空間</translation>
-    </message>
-</context>
-<context>
-    <name>LocalStorageViewHost</name>
-    <message>
-        <location filename="../src/qml/local-storage-view-host.cpp" line="-15"/>
-        <source>Search namespaces...</source>
-        <translation>搜尋名稱空間…</translation>
     </message>
 </context>
 <context>
@@ -2577,14 +2343,6 @@ Find the full stacktrace below. You can also directly copy it from the action me
     </message>
 </context>
 <context>
-    <name>ManageFallbackViewHost</name>
-    <message>
-        <location filename="../src/qml/manage-fallback-view-host.cpp" line="+12"/>
-        <source>Search commands...</source>
-        <translation>搜尋命令…</translation>
-    </message>
-</context>
-<context>
     <name>ManageShortcutsCommand</name>
     <message>
         <location filename="../src/extensions/shortcut/manage-shortcuts-command.hpp" line="+9"/>
@@ -2599,41 +2357,27 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Shortcuts ({count})</source>
         <translation>快捷方式（{count}）</translation>
     </message>
-</context>
-<context>
-    <name>ManageShortcutsViewHost</name>
     <message>
-        <location filename="../src/qml/manage-shortcuts-view-host.cpp" line="+28"/>
-        <source>Search shortcuts...</source>
-        <translation>搜尋快捷方式…</translation>
-    </message>
-    <message>
-        <location line="+28"/>
         <source>Name</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Application</source>
         <translation>應用程式</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Opened</source>
         <translation>開啟次數</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Last Opened</source>
         <translation>上次開啟</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Never</source>
         <translation>從未</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Created at</source>
         <translation>建立時間</translation>
     </message>
@@ -2688,61 +2432,35 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Failed to remove snippet</source>
         <translation>移除片段失敗</translation>
     </message>
-</context>
-<context>
-    <name>ManageSnippetsViewHost</name>
     <message>
-        <location filename="../src/qml/manage-snippets-view-host.hpp" line="+54"/>
-        <source>No snippets</source>
-        <translation>沒有片段</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Create a snippet to get started</source>
-        <translation>建立一個片段即可開始</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/manage-snippets-view-host.cpp" line="+28"/>
-        <source>Search for snippets...</source>
-        <translation>搜尋片段…</translation>
-    </message>
-    <message>
-        <location line="+25"/>
         <source>Text</source>
         <translation>文本</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>File</source>
-        <translation>檔案</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Type</source>
-        <translation>型別</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Created at</source>
         <translation>建立時間</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <source>File</source>
+        <translation>檔案</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>型別</translation>
+    </message>
+    <message>
         <source>Updated at</source>
         <translation>更新時間</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Keyword</source>
         <translation>關鍵詞</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>Apps</source>
         <translation>應用程式</translation>
     </message>
     <message>
-        <location line="+68"/>
         <source>Create snippet</source>
         <translation>建立片段</translation>
     </message>
@@ -2834,16 +2552,11 @@ Find the full stacktrace below. You can also directly copy it from the action me
         <source>Before you can use this command, you need to fill in the required preference fields below.</source>
         <translation>使用此命令前，需要填寫以下必填偏好設定。</translation>
     </message>
-</context>
-<context>
-    <name>MissingPreferenceViewHost</name>
     <message>
-        <location filename="../src/qml/missing-preference-view-host.cpp" line="+202"/>
         <source>Save preferences</source>
         <translation>儲存偏好設定</translation>
     </message>
     <message>
-        <location line="+9"/>
         <source>Please fill in all required fields</source>
         <translation>請填寫所有必填欄位</translation>
     </message>
@@ -2981,14 +2694,6 @@ Back to command in an instant...</source>
         <location line="+6"/>
         <source>Copy Expiration Date</source>
         <translation>複製過期時間</translation>
-    </message>
-</context>
-<context>
-    <name>OAuthTokenStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/oauth-token-store-view-host.cpp" line="+12"/>
-        <source>Search token sets...</source>
-        <translation>搜尋令牌組…</translation>
     </message>
 </context>
 <context>
@@ -3600,14 +3305,6 @@ Back to command in an instant...</source>
     </message>
 </context>
 <context>
-    <name>ProviderSearchViewHost</name>
-    <message>
-        <location filename="../src/qml/provider-search-view-host.cpp" line="+15"/>
-        <source>Search %1</source>
-        <translation>搜尋 %1</translation>
-    </message>
-</context>
-<context>
     <name>PruneMemoryCommand</name>
     <message>
         <location filename="../src/extensions/vicinae/vicinae-extension.cpp" line="+56"/>
@@ -3763,46 +3460,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
 <context>
     <name>RaycastStoreDetailHost</name>
     <message>
-        <location filename="../src/qml/raycast-store-detail-host.cpp" line="+43"/>
-        <source>Failed to load extension</source>
-        <translation>載入擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
-        <translation>無法載入擴充套件“%1”。它可能不存在，或商店暫時無法訪問。</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Extension Store - %1</source>
-        <translation>Extension Store - %1</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <source>This extension should be fully compatible.</source>
-        <translation>此擴充套件應該完全相容。</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension works but has a few quirks.</source>
-        <translation>此擴充套件可以執行，但有少量問題。</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension is not compatible.</source>
-        <translation>此擴充套件不相容。</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>No compatibility data is available for this extension.</source>
-        <translation>沒有此擴充套件的相容性資料。</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>No compatibility data is available — this extension may or may not work.</source>
-        <translation>沒有相容性資料——此擴充套件可能可用，也可能不可用。</translation>
-    </message>
-    <message>
         <location line="+83"/>
         <source>Install extension</source>
         <translation>安裝擴充套件</translation>
@@ -3827,11 +3484,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <source>Extension installed</source>
         <translation>擴充套件已安裝</translation>
     </message>
-    <message>
-        <location line="+14"/>
-        <source>Report issue</source>
-        <translation>報告問題</translation>
-    </message>
 </context>
 <context>
     <name>RaycastStoreSection</name>
@@ -3839,34 +3491,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <location filename="../src/qml/raycast-store-model.cpp" line="+45"/>
         <source>Show details</source>
         <translation>顯示詳情</translation>
-    </message>
-</context>
-<context>
-    <name>RaycastStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/raycast-store-view-host.cpp" line="+37"/>
-        <source>Browse Raycast extensions</source>
-        <translation>瀏覽 Raycast 擴充套件</translation>
-    </message>
-    <message>
-        <location line="+32"/>
-        <source>Failed to fetch extensions</source>
-        <translation>獲取擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Extensions</source>
-        <translation>擴充套件</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Failed to search extensions</source>
-        <translation>搜尋擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Results</source>
-        <translation>結果</translation>
     </message>
 </context>
 <context>
@@ -4249,53 +3873,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
     </message>
 </context>
 <context>
-    <name>RootViewHost</name>
-    <message>
-        <location filename="../src/qml/root-view-host.hpp" line="+15"/>
-        <source>Search for anything...</source>
-        <translation>搜尋任何內容…</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptExecutorViewHost</name>
-    <message>
-        <location filename="../src/qml/script-executor-view-host.cpp" line="+76"/>
-        <source>Script execution failed: %1</source>
-        <translation>指令碼執行失敗：%1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Running... (%1s ago)</source>
-        <translation>執行中…（%1 秒前）</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Done in %1s (exit=%2)</source>
-        <translation>已完成，用時 %1 秒（退出碼=%2）</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <location line="+9"/>
-        <source>Script process killed</source>
-        <translation>指令碼程序已終止</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Running...</source>
-        <translation>執行中…</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Kill process</source>
-        <translation>終止程序</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Run script again</source>
-        <translation>再次執行指令碼</translation>
-    </message>
-</context>
-<context>
     <name>ScriptRootItem</name>
     <message>
         <location filename="../src/root-search/scripts/script-root-provider.hpp" line="+27"/>
@@ -4446,74 +4023,9 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <source>Last modified</source>
         <translation>上次修改</translation>
     </message>
-</context>
-<context>
-    <name>SearchFilesViewHost</name>
     <message>
-        <location filename="../src/qml/search-files-view-host.cpp" line="+59"/>
         <source>Search for files...</source>
         <translation>搜尋檔案…</translation>
-    </message>
-    <message>
-        <location line="+30"/>
-        <location line="+4"/>
-        <source>Direct file path</source>
-        <translation>直接輸入檔案路徑</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Recently Accessed</source>
-        <translation>最近訪問</translation>
-    </message>
-    <message>
-        <location line="+30"/>
-        <source>Results</source>
-        <translation>結果</translation>
-    </message>
-    <message>
-        <location line="+40"/>
-        <source>All</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Other</source>
-        <translation>其他</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Directories</source>
-        <translation>目錄</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>圖片</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Videos</source>
-        <translation>影片</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Audio</source>
-        <translation>音訊</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Documents</source>
-        <translation>文件</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Archives</source>
-        <translation>壓縮包</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Applications</source>
-        <translation>應用程式</translation>
     </message>
 </context>
 <context>
@@ -4716,82 +4228,9 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <source>Icon</source>
         <translation>圖示</translation>
     </message>
-</context>
-<context>
-    <name>ShortcutFormViewHost</name>
     <message>
-        <location filename="../src/qml/shortcut-form-view-host.cpp" line="+47"/>
         <source>Submit</source>
         <translation>提交</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Copy of %1</source>
-        <translation>%1 的副本</translation>
-    </message>
-    <message>
-        <location line="+67"/>
-        <source>Edit &quot;%1&quot;</source>
-        <translation>編輯“%1”</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Duplicate &quot;%1&quot;</source>
-        <translation>建立“%1”副本</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <location line="+131"/>
-        <location line="+50"/>
-        <source>Default</source>
-        <translation>預設</translation>
-    </message>
-    <message>
-        <location line="-157"/>
-        <source>Selected Text</source>
-        <translation>所選文本</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Clipboard Text</source>
-        <translation>剪貼簿文本</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Argument</source>
-        <translation>引數</translation>
-    </message>
-    <message>
-        <location line="+35"/>
-        <location line="+5"/>
-        <location line="+5"/>
-        <source>Required</source>
-        <translation>必填</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Validation failed</source>
-        <translation>驗證失敗</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Failed to update shortcut</source>
-        <translation>更新快捷方式失敗</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut updated</source>
-        <translation>快捷方式已更新</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Failed to create shortcut</source>
-        <translation>建立快捷方式失敗</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut created</source>
-        <translation>快捷方式已建立</translation>
     </message>
 </context>
 <context>
@@ -5015,81 +4454,51 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <source>If a keyword is typed, it will only be expanded after space or punctuation.</source>
         <translation>輸入關鍵詞後，只有再輸入空格或標點才會展開。</translation>
     </message>
-</context>
-<context>
-    <name>SnippetFormViewHost</name>
     <message>
-        <location filename="../src/qml/snippet-form-view-host.cpp" line="+49"/>
         <source>Submit</source>
         <translation>提交</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Copy of %1</source>
         <translation>%1 的副本</translation>
     </message>
     <message>
-        <location line="+24"/>
         <source>Edit &quot;%1&quot;</source>
         <translation>編輯“%1”</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Duplicate &quot;%1&quot;</source>
         <translation>建立“%1”副本</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <source>2 chars min.</source>
-        <translation>至少 2 個字元。</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Content should not be empty</source>
-        <translation>內容不能為空</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Only one {cursor} placeholder is allowed</source>
-        <translation>只能使用一個 {cursor} 佔位符</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>Validation failed</source>
-        <translation>驗證失敗</translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>Snippet updated</source>
-        <translation>片段已更新</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Snippet successfully created</source>
-        <translation>片段建立成功</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Cursor Position</source>
-        <translation>游標位置</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Clipboard Text</source>
         <translation>剪貼簿文本</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Date</source>
-        <translation>日期</translation>
-    </message>
-    <message>
-        <location line="+7"/>
         <source>Argument</source>
         <translation>引數</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <source>Validation failed</source>
+        <translation>驗證失敗</translation>
+    </message>
+    <message>
+        <source>Snippet updated</source>
+        <translation>片段已更新</translation>
+    </message>
+    <message>
+        <source>Snippet successfully created</source>
+        <translation>片段建立成功</translation>
+    </message>
+    <message>
+        <source>Cursor Position</source>
+        <translation>游標位置</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>日期</translation>
+    </message>
+    <message>
         <source>Shell Command</source>
         <translation>Shell 命令</translation>
     </message>
@@ -5228,14 +4637,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
     </message>
 </context>
 <context>
-    <name>SwitchWindowsViewHost</name>
-    <message>
-        <location filename="../src/qml/switch-windows-view-host.cpp" line="+12"/>
-        <source>Search open window...</source>
-        <translation>搜尋已開啟的視窗…</translation>
-    </message>
-</context>
-<context>
     <name>SystemBrowseApps</name>
     <message>
         <location filename="../src/extensions/system/system-extension.hpp" line="-123"/>
@@ -5320,14 +4721,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
     </message>
 </context>
 <context>
-    <name>SystemRunViewHost</name>
-    <message>
-        <location filename="../src/qml/system-run-view-host.cpp" line="+20"/>
-        <source>Search for a program to execute...</source>
-        <translation>搜尋要執行的程式…</translation>
-    </message>
-</context>
-<context>
     <name>ThemeExtension</name>
     <message>
         <location filename="../src/extensions/theme/theme-extension.hpp" line="+9"/>
@@ -5356,24 +4749,6 @@ Vicinae 也有自己的 [Extension Store](vicinae://launch/core/store)。
         <location line="+6"/>
         <source>Copy path</source>
         <translation>複製路徑</translation>
-    </message>
-</context>
-<context>
-    <name>ThemeViewHost</name>
-    <message>
-        <location filename="../src/qml/theme-view-host.cpp" line="+22"/>
-        <source>Search for a theme...</source>
-        <translation>搜尋主題…</translation>
-    </message>
-    <message>
-        <location line="+51"/>
-        <source>Current Theme</source>
-        <translation>當前主題</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Available Themes</source>
-        <translation>可用主題</translation>
     </message>
 </context>
 <context>
@@ -5616,31 +4991,6 @@ Vicinae Store 收錄了由社群開發並經核心貢獻者批准的擴充套件
 <context>
     <name>VicinaeStoreDetailHost</name>
     <message>
-        <location filename="../src/qml/vicinae-store-detail-host.cpp" line="+38"/>
-        <source>Failed to load extension</source>
-        <translation>載入擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Could not fetch extension data from the store.</source>
-        <translation>無法從商店獲取擴充套件資料。</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Extension not found</source>
-        <translation>找不到擴充套件</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The extension &quot;%1&quot; could not be found in the store.</source>
-        <translation>在商店中找不到擴充套件“%1”。</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Extension Store - %1</source>
-        <translation>Extension Store - %1</translation>
-    </message>
-    <message>
         <location line="+81"/>
         <source>Install extension</source>
         <translation>安裝擴充套件</translation>
@@ -5665,11 +5015,6 @@ Vicinae Store 收錄了由社群開發並經核心貢獻者批准的擴充套件
         <source>Extension installed</source>
         <translation>擴充套件已安裝</translation>
     </message>
-    <message>
-        <location line="+14"/>
-        <source>Report issue</source>
-        <translation>報告問題</translation>
-    </message>
 </context>
 <context>
     <name>VicinaeStoreSection</name>
@@ -5677,24 +5022,6 @@ Vicinae Store 收錄了由社群開發並經核心貢獻者批准的擴充套件
         <location filename="../src/qml/vicinae-store-model.cpp" line="+41"/>
         <source>Show details</source>
         <translation>顯示詳情</translation>
-    </message>
-</context>
-<context>
-    <name>VicinaeStoreViewHost</name>
-    <message>
-        <location filename="../src/qml/vicinae-store-view-host.cpp" line="+27"/>
-        <source>Browse Vicinae extensions</source>
-        <translation>瀏覽 Vicinae 擴充套件</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Failed to fetch extensions</source>
-        <translation>獲取擴充套件失敗</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Extensions</source>
-        <translation>擴充套件</translation>
     </message>
 </context>
 <context>
@@ -7227,6 +6554,611 @@ Vicinae Store 收錄了由社群開發並經核心貢獻者批准的擴充套件
         <location filename="../src/services/window-manager/windows/virtual-desktops.cpp" line="+67"/>
         <source>Desktop %1</source>
         <translation>桌面 %1</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseAppsView</name>
+    <message>
+        <source>Search apps...</source>
+        <translation>搜尋應用程式…</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserTabsView</name>
+    <message>
+        <source>Search, focus and close tabs</source>
+        <translation>搜尋、聚焦和關閉標籤頁</translation>
+    </message>
+</context>
+<context>
+    <name>BuiltinIconsView</name>
+    <message>
+        <source>Search icons...</source>
+        <translation>搜尋圖示…</translation>
+    </message>
+</context>
+<context>
+    <name>CalcHistoryView</name>
+    <message>
+        <source>Search past calculations...</source>
+        <translation>搜尋歷史計算…</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryModel</name>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文本</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>連結</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>檔案</translation>
+    </message>
+    <message>
+        <source>Decryption failed</source>
+        <translation>解密失敗</translation>
+    </message>
+    <message>
+        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
+        <translation>Vicinae 無法解密此選中項的資料。該資料很可能使用了其他金鑰加密，無法恢復。你可以從歷史記錄中刪除此條目。</translation>
+    </message>
+    <message>
+        <source>Data unavailable</source>
+        <translation>資料不可用</translation>
+    </message>
+    <message>
+        <source>The data for this selection could not be found on disk.</source>
+        <translation>無法在磁碟上找到此選中項的資料。</translation>
+    </message>
+    <message>
+        <source>Data is encrypted</source>
+        <translation>資料已加密</translation>
+    </message>
+    <message>
+        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
+        <translation>此選中項的資料之前已加密，但剪貼簿目前未配置為使用加密。在設定中啟用加密應該可以解決此問題。</translation>
+    </message>
+</context>
+<context>
+    <name>SearchFilesModel</name>
+    <message>
+        <source>All</source>
+        <translation>全部</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>結果</translation>
+    </message>
+    <message>
+        <source>Direct file path</source>
+        <translation>直接輸入檔案路徑</translation>
+    </message>
+    <message>
+        <source>Recently Accessed</source>
+        <translation>最近訪問</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <source>Directories</source>
+        <translation>目錄</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>影片</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>音訊</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>壓縮包</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>應用程式</translation>
+    </message>
+</context>
+<context>
+    <name>CreateExtensionSuccessView</name>
+    <message>
+        <source>Open in %1</source>
+        <translation>在 %1 中開啟</translation>
+    </message>
+    <message>
+        <source>Extension created!</source>
+        <translation>擴充套件已建立！</translation>
+    </message>
+</context>
+<context>
+    <name>DeveloperBridge</name>
+    <message>
+        <source>Min. 3 chars</source>
+        <translation>至少 3 個字元</translation>
+    </message>
+    <message>
+        <source>Min. 16 chars</source>
+        <translation>至少 16 個字元</translation>
+    </message>
+    <message>
+        <source>Must exist</source>
+        <translation>必須存在</translation>
+    </message>
+</context>
+<context>
+    <name>DMenuModel</name>
+    <message>
+        <source>Pass search text</source>
+        <translation>傳遞搜尋文本</translation>
+    </message>
+    <message>
+        <source>Pass and copy search text</source>
+        <translation>傳遞並複製搜尋文本</translation>
+    </message>
+</context>
+<context>
+    <name>EmojiGridView</name>
+    <message>
+        <source>Search for emojis and symbols...</source>
+        <translation>搜尋表情符號和符號…</translation>
+    </message>
+</context>
+<context>
+    <name>ExtensionErrorView</name>
+    <message>
+        <source># Extension crashed 💥!
+
+This extension threw an uncaught exception and crashed as a result.
+
+Find the full stacktrace below. You can also directly copy it from the action menu.
+
+```
+%1
+```</source>
+        <translation># 擴充套件崩潰了 💥！
+
+此擴充套件丟擲了未捕獲的異常並因此崩潰。
+
+完整堆疊跟蹤如下，也可直接從操作選單複製。
+
+```
+%1
+```</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseFontsView</name>
+    <message>
+        <source>Search fonts...</source>
+        <translation>搜尋字型…</translation>
+    </message>
+</context>
+<context>
+    <name>InstalledExtensionsView</name>
+    <message>
+        <source>Search extensions...</source>
+        <translation>搜尋擴充套件…</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageItemView</name>
+    <message>
+        <source>Search items...</source>
+        <translation>搜尋專案…</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageView</name>
+    <message>
+        <source>Search namespaces...</source>
+        <translation>搜尋名稱空間…</translation>
+    </message>
+</context>
+<context>
+    <name>ManageFallbackView</name>
+    <message>
+        <source>Search commands...</source>
+        <translation>搜尋命令…</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>名稱</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardPreferences</name>
+    <message>
+        <source>Never</source>
+        <translation>從未</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>應用程式</translation>
+    </message>
+</context>
+<context>
+    <name>ManageShortcutsView</name>
+    <message>
+        <source>Search shortcuts...</source>
+        <translation>搜尋快捷方式…</translation>
+    </message>
+</context>
+<context>
+    <name>PreferenceSchema</name>
+    <message>
+        <source>Name</source>
+        <translation>名稱</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>從未</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSession</name>
+    <message>
+        <source>File</source>
+        <translation>檔案</translation>
+    </message>
+</context>
+<context>
+    <name>ManageSnippetsView</name>
+    <message>
+        <source>No snippets</source>
+        <translation>沒有片段</translation>
+    </message>
+    <message>
+        <source>Create a snippet to get started</source>
+        <translation>建立一個片段即可開始</translation>
+    </message>
+    <message>
+        <source>Search for snippets...</source>
+        <translation>搜尋片段…</translation>
+    </message>
+</context>
+<context>
+    <name>OAuthTokenStoreView</name>
+    <message>
+        <source>Search token sets...</source>
+        <translation>搜尋令牌組…</translation>
+    </message>
+</context>
+<context>
+    <name>ProviderSearchView</name>
+    <message>
+        <source>Search %1</source>
+        <translation>搜尋 %1</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>載入擴充套件失敗</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
+        <translation>無法載入擴充套件“%1”。它可能不存在，或商店暫時無法訪問。</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Extension Store - %1</translation>
+    </message>
+    <message>
+        <source>This extension should be fully compatible.</source>
+        <translation>此擴充套件應該完全相容。</translation>
+    </message>
+    <message>
+        <source>This extension works but has a few quirks.</source>
+        <translation>此擴充套件可以執行，但有少量問題。</translation>
+    </message>
+    <message>
+        <source>This extension is not compatible.</source>
+        <translation>此擴充套件不相容。</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available for this extension.</source>
+        <translation>沒有此擴充套件的相容性資料。</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available — this extension may or may not work.</source>
+        <translation>沒有相容性資料——此擴充套件可能可用，也可能不可用。</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>報告問題</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>載入擴充套件失敗</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Extension Store - %1</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>報告問題</translation>
+    </message>
+    <message>
+        <source>Could not fetch extension data from the store.</source>
+        <translation>無法從商店獲取擴充套件資料。</translation>
+    </message>
+    <message>
+        <source>Extension not found</source>
+        <translation>找不到擴充套件</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be found in the store.</source>
+        <translation>在商店中找不到擴充套件“%1”。</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>獲取擴充套件失敗</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>擴充套件</translation>
+    </message>
+    <message>
+        <source>Failed to search extensions</source>
+        <translation>搜尋擴充套件失敗</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>結果</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreView</name>
+    <message>
+        <source>Browse Raycast extensions</source>
+        <translation>瀏覽 Raycast 擴充套件</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>獲取擴充套件失敗</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>擴充套件</translation>
+    </message>
+</context>
+<context>
+    <name>RootSearchView</name>
+    <message>
+        <source>Search for anything...</source>
+        <translation>搜尋任何內容…</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptExecutorView</name>
+    <message>
+        <source>Kill process</source>
+        <translation>終止程序</translation>
+    </message>
+    <message>
+        <source>Run script again</source>
+        <translation>再次執行指令碼</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptRun</name>
+    <message>
+        <source>Script execution failed: %1</source>
+        <translation>指令碼執行失敗：%1</translation>
+    </message>
+    <message>
+        <source>Running... (%1s ago)</source>
+        <translation>執行中…（%1 秒前）</translation>
+    </message>
+    <message>
+        <source>Done in %1s (exit=%2)</source>
+        <translation>已完成，用時 %1 秒（退出碼=%2）</translation>
+    </message>
+    <message>
+        <source>Script process killed</source>
+        <translation>指令碼程序已終止</translation>
+    </message>
+    <message>
+        <source>Running...</source>
+        <translation>執行中…</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStylesSection</name>
+    <message>
+        <source>Applications</source>
+        <translation>應用程式</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>預設</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>%1 的副本</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>編輯“%1”</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>建立“%1”副本</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>所選文本</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>引數</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleForm</name>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>編輯“%1”</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>%1 的副本</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>編輯“%1”</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>建立“%1”副本</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>所選文本</translation>
+    </message>
+    <message>
+        <source>Clipboard Text</source>
+        <translation>剪貼簿文本</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>引數</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>必填</translation>
+    </message>
+    <message>
+        <source>Validation failed</source>
+        <translation>驗證失敗</translation>
+    </message>
+    <message>
+        <source>Failed to update shortcut</source>
+        <translation>更新快捷方式失敗</translation>
+    </message>
+    <message>
+        <source>Shortcut updated</source>
+        <translation>快捷方式已更新</translation>
+    </message>
+    <message>
+        <source>Failed to create shortcut</source>
+        <translation>建立快捷方式失敗</translation>
+    </message>
+    <message>
+        <source>Shortcut created</source>
+        <translation>快捷方式已建立</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetService</name>
+    <message>
+        <source>2 chars min.</source>
+        <translation>至少 2 個字元。</translation>
+    </message>
+    <message>
+        <source>Content should not be empty</source>
+        <translation>內容不能為空</translation>
+    </message>
+    <message>
+        <source>Only one {cursor} placeholder is allowed</source>
+        <translation>只能使用一個 {cursor} 佔位符</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWindowsView</name>
+    <message>
+        <source>Search open window...</source>
+        <translation>搜尋已開啟的視窗…</translation>
+    </message>
+</context>
+<context>
+    <name>SystemRunView</name>
+    <message>
+        <source>Search for a program to execute...</source>
+        <translation>搜尋要執行的程式…</translation>
+    </message>
+</context>
+<context>
+    <name>SetThemeView</name>
+    <message>
+        <source>Search for a theme...</source>
+        <translation>搜尋主題…</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeListModel</name>
+    <message>
+        <source>Current Theme</source>
+        <translation>當前主題</translation>
+    </message>
+    <message>
+        <source>Available Themes</source>
+        <translation>可用主題</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreView</name>
+    <message>
+        <source>Browse Vicinae extensions</source>
+        <translation>瀏覽 Vicinae 擴充套件</translation>
     </message>
 </context>
 </TS>

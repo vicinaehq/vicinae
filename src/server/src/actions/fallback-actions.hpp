@@ -1,13 +1,12 @@
 #pragma once
 #include <QCoreApplication>
-#include "builtins/vicinae/manage-fallback-view-host.hpp"
+#include "navigation-controller.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "ui/action-panel/action.hpp"
 
 class ManageFallbackActions : public AbstractAction {
   void execute(ApplicationContext *ctx) override {
-    auto view = new ManageFallbackViewHost();
-
-    ctx->navigation->pushView(view);
+    ctx->navigation->pushView(new QmlViewHost(u"ManageFallbackView"));
   }
 
 public:

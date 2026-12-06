@@ -1,8 +1,15 @@
 #pragma once
+#include "ui/views/section-list-model.hpp"
 #include "ui/views/fuzzy-section.hpp"
 #include "services/browser-extension-service.hpp"
 #include <QCoreApplication>
 #include <functional>
+#include <QTimer>
+#include <QtQml/qqmlregistration.h>
+#include <optional>
+#include <string>
+#include "builtins/browser/browser-history-model.hpp"
+#include "ui/image/image-url.hpp"
 
 using BrowserHistoryItem = BrowserExtensionService::BrowserHistoryItem;
 
@@ -16,24 +23,13 @@ class BrowserHistorySection : public FuzzySection<BrowserHistoryItem> {
   Q_DECLARE_TR_FUNCTIONS(BrowserHistorySection)
 
 public:
-  using SelectionHandler = std::function<void(const BrowserHistoryItem *item)>;
-
   QString sectionName() const override {
     return m_truncated ? tr("History ({count}+)") : tr("History ({count})");
   }
 
-  void setOnSelectionChanged(SelectionHandler handler) { m_onSelectionChanged = std::move(handler); }
   void setOnToggleDetail(std::function<void()> handler) { m_onToggleDetail = std::move(handler); }
   void setDetailVisible(bool visible) { m_detailVisible = visible; }
   void setTruncated(bool truncated) { m_truncated = truncated; }
-
-  void onSelected(int i) override {
-    if (m_onSelectionChanged) m_onSelectionChanged(&at(i));
-  }
-
-  void onSelectionCleared() override {
-    if (m_onSelectionChanged) m_onSelectionChanged(nullptr);
-  }
 
 protected:
   QString displayId(const BrowserHistoryItem &item) const override;
@@ -41,10 +37,52 @@ protected:
   QString displaySubtitle(const BrowserHistoryItem &item) const override;
   std::optional<ImageURL> displayIcon(const BrowserHistoryItem &item) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const BrowserHistoryItem &item) const override;
+  std::optional<ListItemDetail> displayDetail(const BrowserHistoryItem &item) const override;
 
 private:
-  SelectionHandler m_onSelectionChanged;
   std::function<void()> m_onToggleDetail;
   bool m_detailVisible = false;
   bool m_truncated = false;
+};
+
+class BrowserHistoryModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(QString emptyTitle READ emptyTitle NOTIFY accessChanged)
+  Q_PROPERTY(QString emptyDescription READ emptyDescription NOTIFY accessChanged)
+  Q_PROPERTY(ImageUrl emptyIcon READ emptyIcon NOTIFY accessChanged)
+
+signals:
+  void accessChanged();
+
+public:
+  void onAttached() override;
+  void setFilter(const QString &text) override;
+  void beforePop() override;
+
+  QString emptyTitle() const;
+  QString emptyDescription() const;
+  ImageUrl emptyIcon() const;
+
+protected:
+  std::unique_ptr<ActionPanelState> emptyActionPanel() override;
+
+private:
+  using Access = BrowserExtensionService::PermissionAccess;
+
+  static constexpr std::chrono::milliseconds SEARCH_THROTTLE{100};
+
+  void handleBrowsersChanged();
+  void search();
+  void reload();
+  void toggleDetail();
+
+  BrowserHistorySection m_section;
+  QTimer m_searchThrottle;
+  bool m_searchPending = false;
+  std::string m_query;
+  std::string m_searchedQuery;
+  std::string m_appliedQuery;
+  Access m_access = Access::Granted;
+  bool m_detailVisible = false;
 };

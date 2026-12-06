@@ -7,6 +7,7 @@
 #include "services/window-manager/window-manager.hpp"
 #include "abstract-snippet-server.hpp"
 #include "snippet-db.hpp"
+#include "utils/placeholder.hpp"
 #include <qguiapplication.h>
 #include <qobject.h>
 #include <QTimer>
@@ -84,6 +85,51 @@ public:
     emit snippetsChanged();
 
     return res;
+  }
+
+  struct ValidationErrors {
+    std::optional<std::string> name;
+    std::optional<std::string> content;
+    std::optional<std::string> keyword;
+    std::optional<std::string> voicePhrase;
+
+    bool valid() const { return !name && !content && !keyword && !voicePhrase; }
+  };
+
+  /**
+   * Checks what a snippet has to satisfy before it is created or updated.
+   * `existingId` is the snippet being updated, which may keep its own voice phrase.
+   */
+  ValidationErrors validate(const snippet::SnippetPayload &payload,
+                            std::optional<std::string_view> existingId = std::nullopt) {
+    ValidationErrors errors;
+
+    if (QString::fromStdString(payload.name).size() < 2) errors.name = tr("2 chars min.").toStdString();
+
+    if (const auto *text = std::get_if<snippet::TextSnippet>(&payload.data)) {
+      if (text->text.empty()) {
+        errors.content = tr("Content should not be empty").toStdString();
+      } else {
+        const auto parsed = PlaceholderString::parseSnippetText(QString::fromStdString(text->text));
+        const auto cursors = std::ranges::count_if(
+            parsed.placeholders(), [](const auto &ph) { return ph.id == QStringLiteral("cursor"); });
+        if (cursors > 1) errors.content = tr("Only one {cursor} placeholder is allowed").toStdString();
+      }
+    }
+
+    if (payload.expansion) errors.keyword = snippet::Expansion::validateKeyword(payload.expansion->keyword);
+
+    if (payload.voicePhrase) {
+      const auto *existing = m_db.findByVoicePhrase(*payload.voicePhrase);
+      if (snippet::normalizeVoicePhrase(*payload.voicePhrase).empty()) {
+        errors.voicePhrase = tr("Must contain a letter or a number").toStdString();
+      } else if (existing && existing->id != existingId) {
+        errors.voicePhrase =
+            tr("Already used by \"%1\"").arg(QString::fromStdString(existing->name)).toStdString();
+      }
+    }
+
+    return errors;
   }
 
   static constexpr int DEFAULT_PRE_PASTE_DELAY_MS = 0;

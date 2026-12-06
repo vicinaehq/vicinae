@@ -9,10 +9,16 @@ For development:
 
 ## Separation of concerns
 
-QML is exclusively used for presentation. DO NOT put business logic inside QML files.
-It's okay to make small JavaScript functions and utilities as long as their purpose is to help deal with presentation concerns.
+QML is used for presentation and for wiring a view together. DO NOT put business logic inside QML files: it belongs to C++ services, models and form objects.
+It's okay to make small JavaScript functions and utilities as long as their purpose is to help deal with presentation concerns or to call into C++.
 
-To implement views, we use a bridge pattern: a C++ "view host" class exposes data and actions as `Q_PROPERTY`s and `Q_INVOKABLE`s, and a QML component binds to them.
+Views are written in QML on top of `ViewPage` (or `ListPage`, `GridPage`, `FormPage`) and pushed by component name: `new QmlViewHost(u"SnippetFormView", {props})` from C++, `host.push(...)` from QML, or a `BuiltinQmlViewCommand`. Do not write a C++ host class per view. A view reaches C++ through:
+
+- service bridges: the QML singletons under `ui/bridges` (`Snippets`, `Toast`, `Apps`...).
+- models it declares itself: `SectionListModel { XSection {} }` with C++ sections, a `SectionListModel`/`SectionGridModel` subclass when the list has its own loading logic, or a QML `Section` for small data that QML already has.
+- a form or presenter object when the view has real logic (validation against services, asynchronous state). The view creates it when it can (`ShortcutForm`), otherwise the C++ code that pushes the view creates it and passes it as a property (`TranscribeProgress::createView`).
+
+Extension views are the exception: they keep their own host (`ExtensionViewHost`).
 
 Remain pragmatic about this, we don't want to go back and forth between QML and C++ to execute 2 lines of logic. But most of the time, the separation is clear.
 

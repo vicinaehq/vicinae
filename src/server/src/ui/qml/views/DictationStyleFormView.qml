@@ -3,9 +3,32 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property DictationStyleFormViewHost host
+
+    // the style to edit, empty to create one
+    property string styleId: ""
+
+    readonly property DictationStyleForm form: DictationStyleForm {
+        styleId: root.styleId
+    }
+
+    title: form.title
+    icon: form.icon
+    searchInteractive: false
+
+    actions: ActionPanel {
+        preset: ActionPanel.Form
+
+        ViewAction {
+            title: root.form.submitTitle
+            icon: Img.icon(BuiltinIcon.EnterKey)
+            onTriggered: {
+                if (root.form.submit())
+                    root.pop();
+            }
+        }
+    }
 
     FormView {
         id: formView
@@ -27,13 +50,13 @@ Item {
                     id: nameField
                     stacked: true
                     label: qsTr("Name")
-                    error: root.host.nameError
+                    error: root.form.nameError
 
                     FormTextInput {
-                        text: root.host.name
+                        text: root.form.name
                         placeholder: qsTr("Clean up")
                         hasError: nameField.error !== ""
-                        onTextEdited: root.host.name = text
+                        onTextEdited: root.form.name = text
                     }
                 }
 
@@ -41,7 +64,7 @@ Item {
                     id: instructionsField
                     stacked: true
                     label: qsTr("Instructions")
-                    error: root.host.instructionsError
+                    error: root.form.instructionsError
 
                     FormTextArea {
                         id: instructionsInput
@@ -49,10 +72,10 @@ Item {
                         readonly property int rows: Math.max(5, Math.floor((formView.usableHeight - formView.padding * 2 - nameField.height - leftColumn.spacing - instructionsField.stackedChromeHeight - _verticalPadding * 2) / _lineHeight))
                         minRows: rows
                         maxRows: rows
-                        text: root.host.instructions
+                        text: root.form.instructions
                         placeholder: qsTr("Fix grammar and remove filler words. Keep my wording.")
                         hasError: instructionsField.error !== ""
-                        onTextEdited: root.host.instructions = text
+                        onTextEdited: root.form.instructions = text
                     }
                 }
             }
@@ -67,28 +90,28 @@ Item {
                     id: modelField
                     stacked: true
                     label: qsTr("Model")
-                    error: root.host.modelError
+                    error: root.form.modelError
 
                     SearchableDropdown {
-                        items: root.host.modelItems
-                        currentItem: root.host.currentModel
+                        items: root.form.modelItems
+                        currentItem: root.form.currentModel
                         hasError: modelField.error !== ""
-                        onActivated: item => root.host.selectModel(item)
+                        onActivated: item => root.form.selectModel(item)
                     }
                 }
 
                 FormField {
                     stacked: true
                     label: qsTr("Applications")
-                    error: root.host.appsError
+                    error: root.form.appsError
                     info: qsTr("Used when you finish dictating in one of these apps.")
 
                     FormAppSelector {
-                        model: root.host.apps
-                        appsModel: root.host.appSelectorModel.model
+                        model: root.form.apps
+                        appsModel: root.form.appSelectorModel.model
                         placeholder: qsTr("+ Add app…")
                         emptyText: ""
-                        onChanged: apps => root.host.apps = apps
+                        onChanged: apps => root.form.apps = apps
                     }
                 }
 
@@ -98,8 +121,8 @@ Item {
 
                     FormCheckbox {
                         label: qsTr("Use as default")
-                        checked: root.host.useAsDefault
-                        onToggled: root.host.useAsDefault = checked
+                        checked: root.form.useAsDefault
+                        onToggled: root.form.useAsDefault = checked
                     }
                 }
             }

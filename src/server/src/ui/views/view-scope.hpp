@@ -2,6 +2,7 @@
 #include "common/context.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
+#include "ui/views/base-view.hpp"
 
 class ViewScope {
 public:
@@ -18,7 +19,6 @@ public:
   bool executePrimaryAction() const { return nav()->executePrimaryAction(); }
   void closeWindow(const CloseWindowOptions &opts = {}) const { nav()->closeWindow(opts); }
   void pushView(BaseView *view) const { nav()->pushView(view); }
-  template <typename T> void pushView() const { nav()->pushView<T>(); }
   void showHud(const QString &title, const std::optional<ImageURL> &icon = std::nullopt) const {
     nav()->showHud(title, icon);
   }
@@ -32,6 +32,12 @@ public:
   }
   void destroyCurrentCompletion() const { nav()->destroyCurrentCompletion(); }
 
+  CommandController *command() const { return m_owner->command(); }
+  /// Whether the view this scope belongs to is the one currently shown.
+  bool isCurrentView() const {
+    const auto *state = topState();
+    return state && state->sender == m_owner;
+  }
   ServiceRegistry *services() const { return m_ctx->services; }
   ApplicationContext *appContext() const { return m_ctx; }
 

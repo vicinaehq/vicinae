@@ -177,8 +177,6 @@ set(SRCS
 	src/builtins/screenshots/screenshot-actions.cpp
 	src/builtins/screenshots/screenshot-grid-model.hpp
 	src/builtins/screenshots/screenshot-grid-model.cpp
-	src/builtins/screenshots/screenshots-view-host.hpp
-	src/builtins/screenshots/screenshots-view-host.cpp
 
 	src/internal/template-engine/template-engine.cpp
 	src/internal/glaze-qt.cpp
@@ -387,38 +385,26 @@ set(SRCS
 	src/builtins/system/browse-apps-model.hpp
 	src/builtins/system/browse-apps-model.cpp
 	src/builtins/system/browse-apps-preferences.hpp
-	src/builtins/system/browse-apps-view-host.hpp
-	src/builtins/system/browse-apps-view-host.cpp
 	src/builtins/browser/browser-tabs-model.hpp
 	src/builtins/browser/browser-tabs-model.cpp
-	src/builtins/browser/browser-tabs-view-host.hpp
-	src/builtins/browser/browser-tabs-view-host.cpp
 	src/builtins/browser/browser-bookmarks-model.hpp
 	src/builtins/browser/browser-bookmarks-model.cpp
-	src/builtins/browser/browser-bookmarks-view-host.hpp
-	src/builtins/browser/browser-bookmarks-view-host.cpp
 	src/builtins/browser/browser-history-model.hpp
 	src/builtins/browser/browser-history-model.cpp
-	src/builtins/browser/browser-history-view-host.hpp
-	src/builtins/browser/browser-history-view-host.cpp
 	src/builtins/vicinae/builtin-icons-model.hpp
 	src/builtins/vicinae/builtin-icons-model.cpp
-	src/builtins/vicinae/builtin-icons-view-host.hpp
-	src/builtins/vicinae/builtin-icons-view-host.cpp
 	src/builtins/vicinae/manage-fallback-model.hpp
 	src/builtins/vicinae/manage-fallback-model.cpp
-	src/builtins/vicinae/manage-fallback-view-host.hpp
-	src/builtins/vicinae/manage-fallback-view-host.cpp
 	src/builtins/ai/ai.hpp
 	src/builtins/ai/ai-extension.hpp
-	src/builtins/ai/conversation-history-view-host.hpp
+	src/builtins/ai/conversation-history-section.hpp
 	src/builtins/ai/ai-extension.cpp
 	src/builtins/ai/chat-session.hpp
 	src/builtins/ai/chat-session.cpp
 	src/builtins/ai/conversation-list-model.hpp
 	src/builtins/ai/conversation-list-model.cpp
-	src/builtins/ai/quick-ai-view-host.hpp
-	src/builtins/ai/quick-ai-view-host.cpp
+	src/builtins/ai/quick-chat.hpp
+	src/builtins/ai/quick-chat.cpp
 	src/builtins/ai/chat-document-model.cpp
 	src/builtins/ai/chat-document-model.hpp
 	src/builtins/ai/chat-conversation-model.hpp
@@ -427,39 +413,28 @@ set(SRCS
 	src/builtins/ai/ai-commands.cpp
 	src/builtins/ai/ai-command-run.hpp
 	src/builtins/ai/ai-command-run.cpp
-	src/builtins/ai/ai-command-form-view-host.hpp
-	src/builtins/ai/ai-command-form-view-host.cpp
-	src/builtins/ai/ai-commands-view-host.hpp
-	src/builtins/ai/ai-commands-view-host.cpp
+	src/builtins/ai/ai-command-form.hpp
+	src/builtins/ai/ai-command-form.cpp
+	src/builtins/ai/ai-commands-section.hpp
+	src/builtins/ai/ai-commands-section.cpp
 	src/builtins/dictation/dictation.hpp
 	src/builtins/dictation/dictation-preferences.hpp
 	src/builtins/dictation/dictation-extension.hpp
-	src/builtins/dictation/dictation-history-view-host.hpp
-	src/builtins/dictation/vocabulary-view-host.hpp
-	src/builtins/dictation/vocabulary-form-view-host.hpp
-	src/builtins/dictation/vocabulary-form-view-host.cpp
-	src/builtins/dictation/style-form-view-host.hpp
-	src/builtins/dictation/style-form-view-host.cpp
-	src/builtins/dictation/styles-view-host.hpp
-	src/builtins/dictation/styles-view-host.cpp
+	src/builtins/dictation/dictation-history-section.hpp
+	src/builtins/dictation/style-form.hpp
+	src/builtins/dictation/style-form.cpp
+	src/builtins/dictation/styles-section.hpp
+	src/builtins/dictation/styles-section.cpp
 	src/builtins/dictation/dictation-command.hpp
 	src/builtins/dictation/dictation-command.cpp
-	src/builtins/dictation/transcribe-view-host.hpp
-	src/builtins/dictation/transcribe-view-host.cpp
 	src/builtins/system/system-run-model.hpp
 	src/builtins/system/system-run-model.cpp
 	src/builtins/system/bash-tool.hpp
 	src/builtins/system/bash-tool.cpp
-	src/builtins/system/system-run-view-host.hpp
-	src/builtins/system/system-run-view-host.cpp
-	src/builtins/developer/create-extension-success-view-host.hpp
-	src/builtins/developer/create-extension-success-view-host.cpp
-	src/script/script-executor-view-host.hpp
-	src/script/script-executor-view-host.cpp
+	src/script/script-run.hpp
+	src/script/script-run.cpp
 	src/builtins/root/provider-search-model.hpp
 	src/builtins/root/provider-search-model.cpp
-	src/builtins/root/provider-search-view-host.hpp
-	src/builtins/root/provider-search-view-host.cpp
 
 	src/server.cpp
 
@@ -571,13 +546,11 @@ set(SRCS
 	src/builtins/clipboard/clipboard-tools.cpp
 	src/builtins/file/file-tools.cpp
 	src/builtins/notes/notes-tools.cpp
-	src/builtins/notes/notes-view-host.hpp
+	src/builtins/notes/notes-section.hpp
 	src/builtins/system/open-tool.cpp
 
 	src/builtins/file/search-files-model.hpp
 	src/builtins/file/search-files-model.cpp
-	src/builtins/file/search-files-view-host.hpp
-	src/builtins/file/search-files-view-host.cpp
 
 	src/services/raycast/raycast-store.cpp
 	src/services/extension-store/vicinae-store.cpp
@@ -627,7 +600,7 @@ set(SRCS
 	src/services/tray-host/dummy-tray-host.hpp
 	src/services/tray-host/tray-host.hpp
 	src/services/tray-host/tray-host.cpp
-	src/builtins/vicinae/search-tray-view-host.hpp
+	src/builtins/vicinae/search-tray-sections.hpp
 	src/builtins/vicinae/search-tray-command.hpp
 
 	src/services/desktop-notification/dummy-desktop-notification-client.hpp
@@ -644,13 +617,9 @@ set(SRCS
 
 	src/builtins/vicinae/local-storage-model.hpp
 	src/builtins/vicinae/local-storage-model.cpp
-	src/builtins/vicinae/local-storage-view-host.hpp
-	src/builtins/vicinae/local-storage-view-host.cpp
 
 	src/ui/views/dmenu-model.hpp
 	src/ui/views/dmenu-model.cpp
-	src/ui/views/dmenu-view-host.hpp
-	src/ui/views/dmenu-view-host.cpp
 
 	src/services/news/news-service.hpp
 	src/services/news/news-service.cpp
@@ -738,8 +707,6 @@ set(SRCS
 	src/services/permissions/macos-permission-service.hpp
 	src/ui/qml-dev-loader.hpp
 	src/ui/qml-dev-loader.cpp
-	src/builtins/root/root-view-host.hpp
-	src/builtins/root/root-view-host.cpp
 	src/builtins/root/root-search-model.hpp
 	src/builtins/root/root-search-model.cpp
 	src/builtins/root/root-search-sources.hpp
@@ -750,7 +717,21 @@ set(SRCS
 	src/ui/views/section-list-model.hpp
 	src/ui/views/section-list-model.cpp
 	src/ui/views/fuzzy-section.hpp
-	src/ui/views/list-view-host.hpp
+	src/ui/views/list-section.hpp
+	src/builtins/dictation/transcribe-progress.hpp
+	src/builtins/dictation/transcribe-progress.cpp
+	src/ui/views/standard-views.hpp
+	src/ui/views/standard-views.cpp
+	src/ui/bridges/media-bridge.hpp
+	src/ui/bridges/dictation-bridge.hpp
+	src/ui/bridges/apps-bridge.hpp
+	src/ui/bridges/developer-bridge.hpp
+	src/ui/bridges/clipboard-bridge.hpp
+	src/ui/bridges/developer-bridge.cpp
+	src/ui/views/qml-section.hpp
+	src/ui/views/qml-section.cpp
+	src/builtins/system/default-terminal-section.hpp
+	src/builtins/system/default-browser-section.hpp
 	src/ui/action-panel/action-panel-model.hpp
 	src/ui/action-panel/action-panel-model.cpp
 	src/ui/quick/completion-model.hpp
@@ -763,42 +744,37 @@ set(SRCS
 	src/ui/views/bridge-view.cpp
 	src/builtins/calculator/calc-history-model.hpp
 	src/builtins/calculator/calc-history-model.cpp
-	src/builtins/calculator/calc-history-view-host.hpp
-	src/builtins/calculator/calc-history-view-host.cpp
 	src/builtins/theme/theme-list-model.hpp
 	src/builtins/theme/theme-list-model.cpp
-	src/builtins/theme/theme-view-host.hpp
-	src/builtins/theme/theme-view-host.cpp
 	src/ui/views/grid-source.hpp
 	src/ui/views/section-grid-model.hpp
 	src/ui/views/section-grid-model.cpp
 	src/builtins/vicinae/emoji-preferences.hpp
 	src/builtins/vicinae/emoji-grid-model.hpp
 	src/builtins/vicinae/emoji-grid-model.cpp
-	src/builtins/vicinae/emoji-grid-view-host.hpp
 	src/ui/views/view-utils.cpp
 	src/extension/views/extension-view-host.hpp
 	src/extension/views/extension-view-host.cpp
-	src/extension/views/extension-error-view-host.hpp
-	src/extension/views/extension-error-view-host.cpp
-	src/ui/views/empty-view-host.hpp
-	src/ui/views/empty-view-host.cpp
-	src/extension/views/missing-preference-view-host.hpp
-	src/extension/views/missing-preference-view-host.cpp
+	src/extension/views/missing-preference-form.hpp
+	src/extension/views/missing-preference-form.cpp
 	src/extension/views/extension-form-model.hpp
 	src/extension/views/extension-form-model.cpp
+	src/builtins/clipboard/history/clipboard-history-section.hpp
+	src/builtins/clipboard/history/clipboard-history-section.cpp
 	src/builtins/clipboard/history/clipboard-history-model.hpp
 	src/builtins/clipboard/history/clipboard-history-model.cpp
-	src/builtins/clipboard/history/clipboard-history-view-host.hpp
-	src/builtins/clipboard/history/clipboard-history-view-host.cpp
-	src/builtins/snippet/snippet-form-view-host.hpp
-	src/builtins/snippet/snippet-form-view-host.cpp
-	src/builtins/root/alias-form-view-host.hpp
-	src/builtins/root/alias-form-view-host.cpp
+	src/ui/views/qml-view-host.hpp
+	src/ui/views/qml-view-host.cpp
+	src/ui/action-panel/qml-action-panel.hpp
+	src/ui/action-panel/qml-action-panel.cpp
+	src/ui/bridges/snippets-bridge.hpp
+	src/ui/bridges/snippets-bridge.cpp
+	src/ui/bridges/toast-bridge.hpp
+	src/ui/bridges/root-items-bridge.hpp
 	src/ui/views/app-selector-model.hpp
 	src/ui/views/app-selector-model.cpp
-	src/builtins/shortcut/shortcut-form-view-host.hpp
-	src/builtins/shortcut/shortcut-form-view-host.cpp
+	src/builtins/shortcut/shortcut-form.hpp
+	src/builtins/shortcut/shortcut-form.cpp
 	src/extension/views/deferred-actions-loader.hpp
 	src/extension/views/deferred-actions-loader.cpp
 	src/extension/views/extension-list-model.hpp
@@ -821,43 +797,25 @@ set(SRCS
 	src/ui/bridges/style-bridge.hpp
 	src/ui/settings/shortcut-conflict.hpp
 	src/ui/settings/shortcut-conflict.cpp
-	src/builtins/developer/create-extension-view-host.hpp
-	src/builtins/developer/create-extension-view-host.cpp
 	src/builtins/vicinae/installed-extensions-model.hpp
 	src/builtins/vicinae/installed-extensions-model.cpp
-	src/builtins/vicinae/installed-extensions-view-host.hpp
-	src/builtins/vicinae/installed-extensions-view-host.cpp
 	src/builtins/vicinae/oauth-token-store-model.hpp
 	src/builtins/vicinae/oauth-token-store-model.cpp
-	src/builtins/vicinae/oauth-token-store-view-host.hpp
-	src/builtins/vicinae/oauth-token-store-view-host.cpp
 	src/builtins/wm/switch-windows-model.hpp
 	src/builtins/wm/switch-windows-model.cpp
-	src/builtins/wm/switch-windows-view-host.hpp
-	src/builtins/wm/switch-windows-view-host.cpp
 	src/builtins/wm/switch-workspaces-model.hpp
-	src/builtins/wm/switch-workspaces-view-host.hpp
-	src/builtins/wm/switch-workspaces-view-host.cpp
 	src/builtins/shortcut/manage-shortcuts-model.hpp
 	src/builtins/shortcut/manage-shortcuts-model.cpp
-	src/builtins/shortcut/manage-shortcuts-view-host.hpp
-	src/builtins/shortcut/manage-shortcuts-view-host.cpp
 	src/builtins/snippet/manage-snippets-model.hpp
 	src/builtins/snippet/manage-snippets-model.cpp
-	src/builtins/snippet/manage-snippets-view-host.hpp
-	src/builtins/snippet/manage-snippets-view-host.cpp
 	src/builtins/raycast/raycast-store-model.hpp
 	src/builtins/raycast/raycast-store-model.cpp
-	src/builtins/raycast/raycast-store-view-host.hpp
-	src/builtins/raycast/raycast-store-view-host.cpp
 	src/builtins/vicinae/vicinae-store-model.hpp
 	src/builtins/vicinae/vicinae-store-model.cpp
-	src/builtins/vicinae/vicinae-store-view-host.hpp
-	src/builtins/vicinae/vicinae-store-view-host.cpp
-	src/builtins/raycast/raycast-store-detail-host.hpp
-	src/builtins/raycast/raycast-store-detail-host.cpp
-	src/builtins/vicinae/vicinae-store-detail-host.hpp
-	src/builtins/vicinae/vicinae-store-detail-host.cpp
+	src/builtins/raycast/raycast-store-detail.hpp
+	src/builtins/raycast/raycast-store-detail.cpp
+	src/builtins/vicinae/vicinae-store-detail.hpp
+	src/builtins/vicinae/vicinae-store-detail.cpp
 	src/ui/quick/math-renderer.hpp
 	src/ui/quick/math-renderer.cpp
 	src/ui/quick/markdown-math.hpp
@@ -889,15 +847,8 @@ set(SRCS
 	src/ui/quick/index-model.hpp
 	src/ui/quick/markdown-document.cpp
 	src/ui/quick/markdown-document.hpp
-	src/ui/views/intro-view-host.hpp
-	src/ui/views/intro-view-host.cpp
-	src/builtins/font/font-browser-view-host.hpp
 	src/builtins/font/font-grid-model.hpp
 	src/builtins/font/font-grid-model.cpp
-	src/builtins/font/font-demo-view-host.hpp
-	src/builtins/font/font-demo-view-host.cpp
-	src/ui/views/edit-keywords-view-host.hpp
-	src/ui/views/edit-keywords-view-host.cpp
 	src/ui/windows/hud-bridge.hpp
 	src/ui/windows/hud-bridge.cpp
 	src/ui/windows/hud-activity.hpp
@@ -1002,7 +953,7 @@ if (APPLE)
 		src/services/menu-bar/macos-menu-bar.mm
 		src/app-platform.hpp
 		src/app-platform-macos.mm
-		src/builtins/vicinae/menu-bar-search-view-host.hpp
+		src/builtins/vicinae/menu-bar-search-model.hpp
 		src/builtins/vicinae/search-menu-bar-command.hpp
 	)
 	set_source_files_properties(
@@ -1488,13 +1439,48 @@ set(VICINAE_QML_FILES
 	src/ui/qml/actions/ActionItemDelegate.qml
 	src/ui/qml/controls/SearchableDropdown.qml
 	src/ui/qml/views/ClipboardHistoryView.qml
-	src/ui/qml/accessories/ClipboardFilterAccessory.qml
-	src/ui/qml/accessories/EmojiCategoryFilterAccessory.qml
 	src/ui/qml/detail/DetailPanel.qml
 	src/ui/qml/detail/MetadataBar.qml
 	src/ui/qml/launcher/AlertDialog.qml
 	src/ui/qml/launcher/SaveFileFallback.qml
 	src/ui/qml/form/FormView.qml
+	src/ui/qml/views/ViewPage.qml
+	src/ui/qml/views/ListPage.qml
+	src/ui/qml/views/ExtensionErrorView.qml
+	src/ui/qml/views/RootSearchView.qml
+	src/ui/qml/views/RaycastStoreView.qml
+	src/ui/qml/views/VicinaeStoreView.qml
+	src/ui/qml/views/SetThemeView.qml
+	src/ui/qml/views/GridPage.qml
+	src/ui/qml/views/CreateExtensionSuccessView.qml
+	src/ui/qml/views/EmptyPage.qml
+	src/ui/qml/views/CalcHistoryView.qml
+	src/ui/qml/views/ManageSnippetsView.qml
+	src/ui/qml/views/ManageShortcutsView.qml
+	src/ui/qml/views/SearchNotesView.qml
+	src/ui/qml/views/NowPlayingView.qml
+	src/ui/qml/views/TrayMenuView.qml
+	src/ui/qml/views/SearchTrayView.qml
+	src/ui/qml/views/AiCommandsView.qml
+	src/ui/qml/views/SetDefaultTerminalView.qml
+	src/ui/qml/views/SetDefaultBrowserView.qml
+	src/ui/qml/views/ConversationHistoryView.qml
+	src/ui/qml/views/DictationHistoryView.qml
+	src/ui/qml/views/DictationStylesView.qml
+	src/ui/qml/views/VocabularyView.qml
+	src/ui/qml/views/SystemRunView.qml
+	src/ui/qml/views/SwitchWorkspacesView.qml
+	src/ui/qml/views/SwitchWindowsView.qml
+	src/ui/qml/views/BrowserTabsView.qml
+	src/ui/qml/views/ProviderSearchView.qml
+	src/ui/qml/views/ManageFallbackView.qml
+	src/ui/qml/views/LocalStorageItemView.qml
+	src/ui/qml/views/LocalStorageView.qml
+	src/ui/qml/views/BuiltinIconsView.qml
+	src/ui/qml/views/InstalledExtensionsView.qml
+	src/ui/qml/views/OAuthTokenStoreView.qml
+	src/ui/qml/views/BrowseAppsView.qml
+	src/ui/qml/form/FormPage.qml
 	src/ui/qml/form/FormField.qml
 	src/ui/qml/form/FormInputStyle.qml
 	src/ui/qml/form/FormInputBackground.qml
@@ -1516,7 +1502,6 @@ set(VICINAE_QML_FILES
 	src/ui/qml/controls/CompletionPopup.qml
 	src/ui/qml/views/CreateExtensionFormView.qml
 	src/ui/qml/launcher/ArgCompleter.qml
-	src/ui/qml/views/DetailListView.qml
 	src/ui/qml/views/StoreListingView.qml
 	src/ui/qml/views/StoreDetailView.qml
 	src/ui/qml/views/IntroView.qml
@@ -1623,6 +1608,7 @@ if(APPLE)
 		src/ui/qml/chat/ChatWindowMacOS.qml
 		src/ui/qml/notes/NotesWindowMacOS.qml
 		src/ui/qml/settings/SettingsWindowMacOS.qml
+		src/ui/qml/views/SearchMenuBarView.qml
 	)
 	set_source_files_properties(src/ui/qml/controls/MaterialColorsMacOS.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 endif()
@@ -1664,8 +1650,7 @@ set(VICINAE_QML_SOURCES
 	src/ui/quick/text-document-edit.hpp
 	src/ui/quick/text-document-edit.cpp
 	src/ui/quick/completion-model.hpp
-	src/ui/views/detail-list-view-host.hpp
-	src/ui/views/store-detail-host.hpp
+	src/ui/views/store-detail.hpp
 	src/ui/quick/markdown-model.hpp
 	src/ui/quick/markdown-document.hpp
 	src/ui/quick/document-controller.hpp
@@ -1763,6 +1748,16 @@ target_include_directories(${TARGET} PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/root
 	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/ai
 	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/dictation
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/calculator
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/internal
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/media
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/notes
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/power-management
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/raycast
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/screenshots
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/system
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/theme
+	${CMAKE_CURRENT_SOURCE_DIR}/src/builtins/wm
 	${CMAKE_SOURCE_DIR}/vendor/kirigami-wheelhandler
 	${CMAKE_SOURCE_DIR}/vendor/sqlcipher)
 FetchContent_GetProperties(jkqtmathtext SOURCE_DIR MATHTEXT_SOURCE_DIR)

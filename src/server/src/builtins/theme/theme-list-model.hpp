@@ -1,4 +1,7 @@
 #pragma once
+#include "config/config.hpp"
+#include "theme/theme.hpp"
+#include "ui/views/section-list-model.hpp"
 #include "ui/views/section-source.hpp"
 #include "theme/theme-file.hpp"
 #include <QCoreApplication>
@@ -47,4 +50,25 @@ private:
   QString m_name;
   std::vector<std::shared_ptr<ThemeFile>> m_themes;
   std::function<void(const std::shared_ptr<ThemeFile> &)> m_onThemeSelected;
+};
+
+class ThemeListModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+
+public:
+  void setFilter(const QString &text) override;
+  void beforePop() override;
+
+protected:
+  void onAttached() override;
+
+private:
+  void regenerateThemes();
+
+  ThemeSection m_currentSection;
+  ThemeSection m_availableSection;
+  ThemeService *m_themeService = nullptr;
+  config::Manager *m_config = nullptr;
+  QString m_query;
 };

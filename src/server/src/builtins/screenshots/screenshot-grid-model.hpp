@@ -24,14 +24,16 @@ public:
 
 class ScreenshotGridModel : public SectionGridModel {
   Q_OBJECT
+  QML_ELEMENT
 
 public:
   explicit ScreenshotGridModel(QObject *parent = nullptr);
-  void initialize();
   void setItems(const std::vector<Screenshot> &items);
-  void setFilter(const QString &text);
+  void setFilter(const QString &text) override;
 
 protected:
+  void onAttached() override;
+  void onViewReactivated() override;
   void onSelectionCleared() override;
 
 private:

@@ -3,6 +3,8 @@
 #include "actions/clipboard-actions.hpp"
 #include "service-registry.hpp"
 #include "utils/utils.hpp"
+#include <sstream>
+#include "xdgpp/desktop-entry/exec.hpp"
 
 // --- CommandLineSection ---
 
@@ -112,4 +114,36 @@ std::unique_ptr<ActionPanelState> ProgramsSection::actionPanel(int i) const {
                                            tr("Copy exec path")));
 
   return panel;
+}
+
+void SystemRunModel::onAttached() {
+  const auto defaultAction = scope().command()->preferences<SystemRunPreferences>().defaultAction;
+  m_cmdSection.setDefaultAction(defaultAction);
+  m_progSection.setDefaultAction(defaultAction);
+  addSource(&m_cmdSection);
+  addSource(&m_progSection);
+
+  scope().setLoading(true);
+  connect(&m_programDb, &ProgramDb::backgroundScanFinished, this, [this]() {
+    scope().setLoading(false);
+    setFilter(host()->searchText());
+  });
+  m_programDb.backgroundScan();
+}
+
+void SystemRunModel::setFilter(const QString &text) {
+  const auto query = text.trimmed().toStdString();
+#ifdef Q_OS_WIN
+  std::vector<std::string> parsed;
+  std::istringstream iss(query);
+  for (std::string token; iss >> token;) {
+    parsed.emplace_back(std::move(token));
+  }
+#else
+  auto parsed = xdgpp::ExecParser("").parse(query);
+#endif
+
+  const bool hasProgram = !parsed.empty() && ProgramDb::programPath(parsed.front()).has_value();
+  m_cmdSection.setCommandLine(std::move(parsed), hasProgram);
+  m_progSection.setPrograms(m_programDb.search(query, 100));
 }

@@ -2,10 +2,11 @@
 
 #include <QCoreApplication>
 #include "builtins/screenshots/screenshot-actions.hpp"
-#include "builtins/screenshots/screenshots-view-host.hpp"
 #include "command/single-view-command-context.hpp"
 
-class SearchScreenshotsCommand : public BuiltinViewCommand<ScreenshotsViewHost> {
+class SearchScreenshotsCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("ScreenshotsView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchScreenshotsCommand)
 
 public:

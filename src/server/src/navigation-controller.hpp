@@ -263,7 +263,6 @@ public:
   void goBack(const GoBackOptions &opts = {});
 
   void popCurrentView();
-  template <typename T> void pushView() { pushView(new T); }
   void pushView(BaseView *view);
 
   /**
@@ -271,7 +270,6 @@ public:
    * Can be useful to display introduction views before pushing the actual view.
    */
   void replaceView(BaseView *view);
-  template <typename T> void replaceView() { replaceView(new T); }
 
   size_t viewStackSize() const;
   const std::vector<std::unique_ptr<ViewState>> &viewStack() const { return m_views; }

@@ -54,3 +54,38 @@ std::unique_ptr<ActionPanelState> AvailableFallbackSection::buildActionPanel(con
 
   return panel;
 }
+
+void ManageFallbackModel::onAttached() {
+  addSource(&m_enabledSection);
+  addSource(&m_availableSection);
+
+  auto *manager = scope().services()->rootItemManager();
+  connect(manager, &RootItemManager::fallbackEnabled, this, &ManageFallbackModel::reload);
+  connect(manager, &RootItemManager::fallbackDisabled, this, &ManageFallbackModel::reload);
+  reload();
+}
+
+void ManageFallbackModel::reload() {
+  auto *manager = scope().services()->rootItemManager();
+  auto fallbacks = manager->fallbackItems();
+  m_enabledSection.setFallbackOrder(fallbacks);
+
+  const auto results = manager->search("");
+  std::vector<RootItemPtr> enabled;
+  std::vector<RootItemPtr> available;
+  enabled.reserve(fallbacks.size());
+  available.reserve(results.size());
+
+  for (const auto &scored : results) {
+    auto item = scored.item.get();
+    if (!item->isSuitableForFallback()) continue;
+    if (std::ranges::contains(fallbacks, item)) {
+      enabled.emplace_back(std::move(item));
+    } else {
+      available.emplace_back(std::move(item));
+    }
+  }
+
+  m_enabledSection.setItems(std::move(enabled));
+  m_availableSection.setItems(std::move(available));
+}

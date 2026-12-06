@@ -1,10 +1,11 @@
 #pragma once
 
-#include "builtins/vicinae/installed-extensions-view-host.hpp"
 #include "command/single-view-command-context.hpp"
 #include <QCoreApplication>
 
-class VicinaeListInstalledExtensionsCommand : public BuiltinViewCommand<InstalledExtensionsViewHost> {
+class VicinaeListInstalledExtensionsCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("InstalledExtensionsView"); }
+
   Q_DECLARE_TR_FUNCTIONS(VicinaeListInstalledExtensionsCommand)
 
   QString id() const override { return "list-extensions"; }

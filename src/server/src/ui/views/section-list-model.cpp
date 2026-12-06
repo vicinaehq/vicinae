@@ -1,5 +1,9 @@
+#include <algorithm>
 #include <utility>
 
+#include <QKeyEvent>
+
+#include "keyboard/keyboard.hpp"
 #include "ui/views/drag-utils.hpp"
 #include "ui/views/section-list-model.hpp"
 #include "services/navigation/list-navigation.hpp"
@@ -11,10 +15,95 @@ SectionListModel::SectionListModel(QObject *parent) : QAbstractListModel(parent)
   });
 }
 
+void SectionListModel::componentComplete() {
+  m_complete = true;
+  if (m_host) attach();
+}
+
+void SectionListModel::setHost(QmlViewHost *host) {
+  if (m_host == host) return;
+  m_host = host;
+  emit hostChanged();
+  // a model created from C++ is never completed by the QML engine
+  if (m_host && (m_complete || !m_declared)) attach();
+}
+
+QQmlListProperty<ListSection> SectionListModel::sections() {
+  using List = QQmlListProperty<ListSection>;
+  return {
+      this,
+      &m_declaredSections,
+      [](List *list, ListSection *section) {
+        if (!section) return;
+        static_cast<std::vector<ListSection *> *>(list->data)->emplace_back(section);
+        qobject_cast<SectionListModel *>(list->object)->addSource(section);
+      },
+      [](List *list) {
+        return static_cast<qsizetype>(static_cast<std::vector<ListSection *> *>(list->data)->size());
+      },
+      [](List *list, qsizetype i) { return static_cast<std::vector<ListSection *> *>(list->data)->at(i); },
+      nullptr};
+}
+
+void SectionListModel::attach() {
+  if (m_attached) return;
+  m_attached = true;
+
+  m_scope = ViewScope(m_host->context(), m_host);
+  for (auto *source : m_sources)
+    source->setScope(m_scope);
+
+  connect(m_host, &QmlViewHost::searchTextChanged, this, [this]() { setFilter(m_host->searchText()); });
+  connect(m_host, &QmlViewHost::reactivated, this, [this]() {
+    for (auto *source : m_sources)
+      source->onViewReactivated();
+    refreshActionPanel();
+  });
+  connect(m_host, &QmlViewHost::aboutToPop, this, &SectionListModel::beforePop);
+  m_host->setKeyHandler(
+      [model = QPointer(this)](QKeyEvent *event) { return model && model->handleKey(event); });
+
+  onAttached();
+  for (auto *source : m_sources)
+    source->initialize();
+  if (const auto text = m_host->searchText(); !text.isEmpty()) setFilter(text);
+  if (m_selectedIndex < 0) onSelectionCleared();
+}
+
+bool SectionListModel::handleKey(QKeyEvent *event) {
+  if (event->type() != QEvent::KeyPress || event->isAutoRepeat() ||
+      (event->modifiers() & ~Qt::KeypadModifier) != Qt::ControlModifier) {
+    return false;
+  }
+
+  const Keyboard::KeyPress press(*event);
+  const auto candidates = press.candidates();
+  const auto digitKey = std::ranges::find_if(
+      candidates, [](const Keyboard::Shortcut &c) { return c.key() >= Qt::Key_0 && c.key() <= Qt::Key_9; });
+  if (digitKey == candidates.end()) return false;
+
+  const int digit = digitKey->key() - Qt::Key_0;
+  return activateQuickAccess(digit == 0 ? 9 : digit - 1);
+}
+
+void SectionListModel::refreshDetail() {
+  std::optional<ListItemDetail> detail;
+  int sourceIdx = 0;
+  int itemIdx = 0;
+  if (dataItemAt(m_selectedIndex, sourceIdx, itemIdx)) detail = m_sources[sourceIdx]->itemDetail(itemIdx);
+
+  if (!detail && !m_detail) return;
+  m_detail = std::move(detail);
+  emit detailChanged();
+}
+
 void SectionListModel::addSource(SectionSource *source) {
   m_sources.push_back(source);
   source->setScope(m_scope);
+  source->setOnDetailChanged([this]() { refreshDetail(); });
   source->setOnChanged([this](bool preserveSelection) {
+    // sections declared in QML may get their data before the model belongs to a view
+    if (m_declared && !m_attached) return;
     if (preserveSelection && !m_awaitingData) {
       auto saved = m_selectFirstOnReset;
       m_selectFirstOnReset = false;
@@ -29,8 +118,10 @@ void SectionListModel::addSource(SectionSource *source) {
 }
 
 void SectionListModel::clearSources() {
-  for (auto *source : m_sources)
+  for (auto *source : m_sources) {
     source->setOnChanged(nullptr);
+    source->setOnDetailChanged(nullptr);
+  }
   m_sources.clear();
   m_customRoleDefaults.clear();
 }
@@ -45,7 +136,6 @@ void SectionListModel::setSelectFirstOnReset(bool value) {
 void SectionListModel::rebuild() { rebuildFlatList(); }
 
 void SectionListModel::setFilter(const QString &text) {
-  m_filterText = text;
   auto query = text.toStdString();
   for (auto *source : m_sources) {
     source->setFilter(query);
@@ -155,6 +245,7 @@ void SectionListModel::setSelectedIndex(int index) {
   if (index < 0 || std::cmp_greater_equal(index, m_flat.size())) {
     m_lastSelectedItemId.clear();
     onSelectionCleared();
+    refreshDetail();
     return;
   }
 
@@ -162,6 +253,7 @@ void SectionListModel::setSelectedIndex(int index) {
   if (flat.kind == FlatItem::SectionHeader) {
     m_lastSelectedItemId.clear();
     onSelectionCleared();
+    refreshDetail();
     return;
   }
 
@@ -179,6 +271,7 @@ void SectionListModel::setSelectedIndex(int index) {
     m_scope.clearActions();
   }
 
+  refreshDetail();
   emit itemSelected(source, flat.itemIdx);
 }
 
@@ -317,8 +410,20 @@ int SectionListModel::scrollTargetIndex(int index, int direction) const {
 void SectionListModel::onSelectionCleared() {
   for (auto *source : m_sources)
     source->onSelectionCleared();
-  m_scope.clearActions();
+
+  if (auto panel = emptyActionPanel()) {
+    m_scope.setActions(std::move(panel));
+  } else {
+    m_scope.clearActions();
+  }
   emit selectionCleared();
+}
+
+std::unique_ptr<ActionPanelState> SectionListModel::emptyActionPanel() {
+  for (const auto *source : m_sources) {
+    if (auto panel = source->emptyActionPanel()) return panel;
+  }
+  return nullptr;
 }
 
 void SectionListModel::beforePop() {}
@@ -370,6 +475,7 @@ void SectionListModel::rebuildFlatList() {
     m_selectedIndex = -1;
     m_lastSelectedItemId.clear();
     endResetModel();
+    if (m_selectedIndex < 0) refreshDetail();
     return;
   }
 

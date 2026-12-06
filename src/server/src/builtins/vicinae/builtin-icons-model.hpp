@@ -1,6 +1,7 @@
 #pragma once
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include <QCoreApplication>
 
 struct IconEntry {
@@ -14,9 +15,12 @@ template <> struct fuzzy::FuzzySearchable<IconEntry> {
   }
 };
 
-class BuiltinIconsSection : public FuzzySection<IconEntry> {
-  Q_DECLARE_TR_FUNCTIONS(BuiltinIconsSection)
+class BuiltinIconsSection : public ListSection, public FuzzySection<IconEntry> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Icons ({count})"); }
 
 protected:

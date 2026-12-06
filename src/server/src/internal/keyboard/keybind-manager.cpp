@@ -243,3 +243,8 @@ KeybindManager::SerializedKeybindMap KeybindManager::toSerializedMap() {
 
   return mp;
 }
+
+std::optional<Keybind> KeybindManager::findById(const QString &id) const {
+  if (const auto it = m_idToBind.find(id); it != m_idToBind.end()) return it->second;
+  return std::nullopt;
+}

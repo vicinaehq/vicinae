@@ -322,7 +322,11 @@ Item {
                     }
                 }
                 Keys.onPressed: event => {
-                    if (_handleEmacsEditing(event)) {
+                    // qmllint disable missing-property
+                    if (typeof root.commandView.keyPressed === "function" && root.commandView.keyPressed(event)) {
+                        // qmllint enable missing-property
+                        event.accepted = true;
+                    } else if (_handleEmacsEditing(event)) {
                         event.accepted = true;
                     } else if (_handleNavigation(event)) {
                         event.accepted = true;
@@ -379,11 +383,26 @@ Item {
 
         Loader {
             id: accessoryLoader
-            active: Launcher.searchAccessoryUrl.toString() !== ""
-            source: Launcher.searchAccessoryUrl
+            // declared by the view itself, or named by the host of an extension view
+            readonly property Component viewAccessory: (Launcher.commandViewHost as ViewHost)?.searchAccessory ?? null
+            active: viewAccessory !== null || Launcher.searchAccessoryUrl.toString() !== ""
             visible: active
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: root.flatAccessories && item instanceof SearchableDropdown ? Math.min(200, (item as SearchableDropdown).preferredWidth) : 200
+        }
+
+        Binding {
+            target: accessoryLoader
+            property: "sourceComponent"
+            value: accessoryLoader.viewAccessory
+            when: accessoryLoader.viewAccessory !== null
+        }
+
+        Binding {
+            target: accessoryLoader
+            property: "source"
+            value: Launcher.searchAccessoryUrl
+            when: accessoryLoader.viewAccessory === null
         }
 
         Binding {

@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/quick/completion-model.hpp"
 #include <QtQml/qqmlregistration.h>
 #include "services/font-service/font-service.hpp"
 #include "fuzzy-scorer.hpp"
@@ -40,17 +41,25 @@ private:
 
 class FontGridModel : public SectionGridModel {
   Q_OBJECT
-  QML_NAMED_ELEMENT(FontGridModel)
-  QML_UNCREATABLE("")
+  QML_ELEMENT
+  Q_PROPERTY(CompletionModel *categoryFilterModel READ categoryFilterModel CONSTANT)
+  Q_PROPERTY(int currentCategoryFilter READ currentCategoryFilter NOTIFY currentCategoryFilterChanged)
+
+public:
+  Q_INVOKABLE void setCategoryFilter(int index);
+
+signals:
+  void currentCategoryFilterChanged();
 
 public:
   explicit FontGridModel(QObject *parent = nullptr);
 
-  void initialize();
-  void setFilter(const QString &text);
-  void setCategoryFilter(std::optional<int> index);
-  const QStringList &categoryNames() const { return m_categoryNames; }
-  QString searchPlaceholder() const { return tr("Search fonts..."); }
+  void setFilter(const QString &text) override;
+  CompletionModel *categoryFilterModel() { return &m_categoryFilterModel; }
+  int currentCategoryFilter() const { return m_currentCategoryFilter; }
+
+protected:
+  void onAttached() override;
 
 private:
   enum class Mode : std::uint8_t { Root, Search };
@@ -60,10 +69,16 @@ private:
   void rebuildSections();
   void applyReset();
   void updateNavigationTitle();
+  void filterByCategory(std::optional<int> index);
+  void restoreCategoryFilter();
+  QStringList categoryFilterOptions() const;
+  QStringList categoryFilterKeys() const;
   const FontFamily *familyAt(int section, int item) const;
 
   FontService *m_fontService = nullptr;
   Mode m_mode = Mode::Root;
+  CompletionModel m_categoryFilterModel{this};
+  int m_currentCategoryFilter = 0;
   std::vector<FontCategory> m_filterCategories;
   QStringList m_categoryNames;
   std::optional<FontCategory> m_categoryFilter;

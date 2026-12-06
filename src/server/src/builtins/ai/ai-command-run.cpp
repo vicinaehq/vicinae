@@ -8,7 +8,8 @@
 #include <QPointer>
 #include <QTimer>
 #include "builtins/ai/ai-commands.hpp"
-#include "builtins/ai/quick-ai-view-host.hpp"
+#include "builtins/ai/quick-chat.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "common/enumerate.hpp"
 #include "common/context.hpp"
 #include "navigation-controller.hpp"
@@ -214,11 +215,11 @@ void AiCommandRunner::openInChat(const AiCommandStore::Command &command,
 
   const auto open = [ctx, prompt, arguments, model = QString::fromStdString(command.model)](
                         const std::optional<QString> &selection, std::optional<FileAttachment> image) {
-    auto *view = new QuickAIViewHost(*ctx->services);
-    view->session()->selectModel(model);
-    view->setInitialQuery(expandPrompt(prompt, arguments, selection, image.has_value()));
-    if (image) view->session()->attachments()->add(std::move(*image));
-    ctx->navigation->pushView(view);
+    auto *chat = QuickChat::create(*ctx->services);
+    chat->session()->selectModel(model);
+    chat->setInitialQuery(expandPrompt(prompt, arguments, selection, image.has_value()));
+    if (image) chat->session()->attachments()->add(std::move(*image));
+    ctx->navigation->pushView(chat->view());
     ctx->navigation->showWindow();
   };
 

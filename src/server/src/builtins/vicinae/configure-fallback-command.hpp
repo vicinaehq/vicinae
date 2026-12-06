@@ -1,10 +1,11 @@
 #pragma once
 #include "ui/image/url.hpp"
 #include "command/single-view-command-context.hpp"
-#include "builtins/vicinae/manage-fallback-view-host.hpp"
 #include <QCoreApplication>
 
-class ManageFallbackCommand : public BuiltinViewCommand<ManageFallbackViewHost> {
+class ManageFallbackCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("ManageFallbackView"); }
+
   Q_DECLARE_TR_FUNCTIONS(ManageFallbackCommand)
 
   QString id() const override { return "manage-fallback"; }

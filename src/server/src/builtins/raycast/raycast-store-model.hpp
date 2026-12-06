@@ -1,6 +1,10 @@
 #pragma once
 #include "ui/views/section-source.hpp"
 #include "services/raycast/raycast-store.hpp"
+#include "builtins/raycast/raycast-store-model.hpp"
+#include "ui/views/section-list-model.hpp"
+#include <QFutureWatcher>
+#include <QTimer>
 
 class ExtensionRegistry;
 
@@ -44,4 +48,36 @@ protected:
 private:
   std::vector<Entry> m_entries;
   QString m_sectionName;
+};
+
+class RaycastStoreModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+
+public:
+  RaycastStoreModel();
+
+  void setFilter(const QString &text) override;
+
+protected:
+  void onAttached() override;
+
+private:
+  void fetchExtensions();
+  void handleFinishedPage();
+  void handleFinishedQuery();
+  void handleFinishedCompat();
+  void handleDebounce();
+  void refresh();
+  void tryPopulateModel();
+
+  RaycastStoreSection m_section;
+  RaycastStoreService *m_store = nullptr;
+  QFutureWatcher<Raycast::ListResult> m_listResultWatcher;
+  QFutureWatcher<Raycast::ListResult> m_queryResultWatcher;
+  QFutureWatcher<Raycast::CompatResult> m_compatResultWatcher;
+  QString m_lastQueryText;
+  QTimer m_debounce;
+  std::optional<Raycast::ListResponse> m_pendingPage;
+  bool m_compatReady = !Raycast::hasCompatSheet();
 };

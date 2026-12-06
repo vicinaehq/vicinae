@@ -4,6 +4,10 @@
 #include "ui/views/fuzzy-section.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "services/extension-store/vicinae-store.hpp"
+#include "ui/views/section-list-model.hpp"
+#include "builtins/vicinae/vicinae-store-model.hpp"
+#include "ui/image/url.hpp"
+#include <QFutureWatcher>
 
 class ExtensionRegistry;
 
@@ -51,4 +55,26 @@ protected:
 
 private:
   QString m_sectionName;
+};
+
+class VicinaeStoreModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+
+public:
+  VicinaeStoreModel();
+
+  void setFilter(const QString &text) override;
+
+protected:
+  void onAttached() override;
+
+private:
+  void fetchExtensions();
+  void handleFinished();
+  void refresh();
+
+  VicinaeStoreSection m_section;
+  VicinaeStoreService *m_store = nullptr;
+  QFutureWatcher<VicinaeStore::ListResult> m_watcher;
 };

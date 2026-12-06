@@ -2,8 +2,8 @@
 #include <qcoreapplication.h>
 #include "builtins/ai/ai.hpp"
 #include "builtins/ai/ai-commands.hpp"
-#include "builtins/ai/ai-commands-view-host.hpp"
-#include "conversation-history-view-host.hpp"
+#include "builtins/ai/ai-commands-section.hpp"
+#include "conversation-history-section.hpp"
 #include "command/command-database.hpp"
 #include "command/single-view-command-context.hpp"
 #include "command/typed-command.hpp"
@@ -50,7 +50,9 @@ class OpenLastChatCommand : public GuardedBuiltinCallbackCommand {
   void execute(CommandController &controller) const override;
 };
 
-class ConversationHistoryCommand : public BuiltinViewCommand<ConversationHistoryViewHost> {
+class ConversationHistoryCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("ConversationHistoryView"); }
+
   Q_DECLARE_TR_FUNCTIONS(ConversationHistoryCommand)
   QString id() const override { return QStringLiteral("conversations"); }
   QString name() const override { return tr("Browse AI Conversations"); }
@@ -63,7 +65,9 @@ class ConversationHistoryCommand : public BuiltinViewCommand<ConversationHistory
   }
 };
 
-class ManageAiCommandsCommand : public BuiltinViewCommand<AiCommandsViewHost> {
+class ManageAiCommandsCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("AiCommandsView"); }
+
   Q_DECLARE_TR_FUNCTIONS(ManageAiCommandsCommand)
   QString id() const override { return QStringLiteral("manage-commands"); }
   QString name() const override { return tr("Manage AI Commands"); }

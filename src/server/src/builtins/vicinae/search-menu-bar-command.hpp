@@ -1,10 +1,12 @@
 #pragma once
-#include "builtins/vicinae/menu-bar-search-view-host.hpp"
+#include "builtins/vicinae/menu-bar-search-model.hpp"
 #include "command/single-view-command-context.hpp"
 #include "theme/colors.hpp"
 #include <QCoreApplication>
 
-class SearchMenuBarCommand : public BuiltinViewCommand<MenuBarSearchViewHost> {
+class SearchMenuBarCommand : public BuiltinQmlViewCommand {
+  QString viewComponent() const override { return QStringLiteral("SearchMenuBarView"); }
+
   Q_DECLARE_TR_FUNCTIONS(SearchMenuBarCommand)
 
   QString id() const override { return "search-menu-bar"; }

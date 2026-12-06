@@ -3,9 +3,34 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property AiCommandFormViewHost host
+
+    // the command to edit, or to start from when duplicating
+    property string commandId: ""
+    property bool duplicate: false
+
+    readonly property AiCommandForm form: AiCommandForm {
+        commandId: root.commandId
+        duplicate: root.duplicate
+    }
+
+    title: form.title
+    icon: form.icon
+    searchInteractive: false
+
+    actions: ActionPanel {
+        preset: ActionPanel.Form
+
+        ViewAction {
+            title: root.form.submitTitle
+            icon: Img.icon(BuiltinIcon.EnterKey)
+            onTriggered: {
+                if (root.form.submit())
+                    root.pop();
+            }
+        }
+    }
 
     FormView {
         id: formView
@@ -27,13 +52,13 @@ Item {
                     id: nameField
                     stacked: true
                     label: qsTr("Name")
-                    error: root.host.nameError
+                    error: root.form.nameError
 
                     FormTextInput {
-                        text: root.host.name
+                        text: root.form.name
                         placeholder: qsTr("Fix Spelling and Grammar")
                         hasError: nameField.error !== ""
-                        onTextEdited: root.host.name = text
+                        onTextEdited: root.form.name = text
                     }
                 }
 
@@ -41,7 +66,7 @@ Item {
                     id: promptField
                     stacked: true
                     label: qsTr("Prompt")
-                    error: root.host.promptError
+                    error: root.form.promptError
                     info: qsTr("Type { to insert the selected text, the clipboard or an argument. When pasted, the response replaces the selection if there is one.")
 
                     FormTextArea {
@@ -49,12 +74,12 @@ Item {
                         readonly property int rows: Math.max(5, Math.floor((formView.usableHeight - formView.padding * 2 - nameField.height - leftColumn.spacing - promptField.stackedChromeHeight - _verticalPadding * 2) / _lineHeight))
                         minRows: rows
                         maxRows: rows
-                        text: root.host.prompt
+                        text: root.form.prompt
                         placeholder: qsTr("Fix the spelling and grammar of {selection}. Keep my wording and tone.")
-                        completions: root.host.promptCompletions
+                        completions: root.form.promptCompletions
                         highlighter: PlaceholderHighlight {}
                         hasError: promptField.error !== ""
-                        onTextEdited: root.host.prompt = text
+                        onTextEdited: root.form.prompt = text
                     }
                 }
             }
@@ -69,13 +94,13 @@ Item {
                     id: modelField
                     stacked: true
                     label: qsTr("Model")
-                    error: root.host.modelError
+                    error: root.form.modelError
 
                     SearchableDropdown {
-                        items: root.host.modelItems
-                        currentItem: root.host.currentModel
+                        items: root.form.modelItems
+                        currentItem: root.form.currentModel
                         hasError: modelField.error !== ""
-                        onActivated: item => root.host.selectModel(item)
+                        onActivated: item => root.form.selectModel(item)
                     }
                 }
 
@@ -84,9 +109,9 @@ Item {
                     label: qsTr("Output")
 
                     SearchableDropdown {
-                        items: root.host.outputItems
-                        currentItem: root.host.currentOutput
-                        onActivated: item => root.host.selectOutput(item)
+                        items: root.form.outputItems
+                        currentItem: root.form.currentOutput
+                        onActivated: item => root.form.selectOutput(item)
                     }
                 }
 
@@ -95,9 +120,9 @@ Item {
                     label: qsTr("Icon")
 
                     SearchableDropdown {
-                        model: root.host.iconModel
-                        currentItem: root.host.selectedIcon
-                        onActivated: item => root.host.selectIcon(item)
+                        model: root.form.iconModel
+                        currentItem: root.form.selectedIcon
+                        onActivated: item => root.form.selectIcon(item)
                     }
                 }
             }

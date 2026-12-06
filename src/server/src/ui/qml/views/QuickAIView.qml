@@ -6,7 +6,32 @@ import Vicinae
 
 LauncherView {
     id: root
-    required property QuickAIViewHost host
+    required property ViewHost host
+    required property QuickChat chat
+
+    Binding {
+        target: root.host
+        property: "title"
+        value: root.chat.session.conversationId !== "" ? root.chat.session.title : qsTr("Quick AI")
+    }
+
+    Binding {
+        target: root.host
+        property: "icon"
+        value: Img.icon(BuiltinIcon.Stars).withBackgroundTint("accent")
+    }
+
+    Binding {
+        target: root.host
+        property: "searchVisible"
+        value: false
+    }
+
+    Binding {
+        target: root.host
+        property: "statusBarVisible"
+        value: false
+    }
 
     function restoreFocus() {
         composer.forceActiveFocus();
@@ -56,7 +81,7 @@ LauncherView {
                 ToolTip.visible: hovered
                 ToolTip.text: accessibleName
                 ToolTip.delay: 600
-                onClicked: root.host.openInWindow()
+                onClicked: root.chat.openInWindow()
             }
         }
     }
@@ -68,7 +93,7 @@ LauncherView {
     ChatTranscript {
         id: transcript
         anchors.fill: parent
-        session: root.host.session
+        session: root.chat.session
         typingTarget: composer.inputItem
         topInset: root.topInset
         bottomInset: root.bottomInset
@@ -77,18 +102,18 @@ LauncherView {
     }
 
     ChatGreeting {
-        session: root.host.session
+        session: root.chat.session
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -root.footer.height / 2
         width: Math.min(440, parent.width - 64)
         compact: true
-        visible: transcript.count === 0 && !root.host.session.streaming && !root.host.opening && !root.host.session.loading
+        visible: transcript.count === 0 && !root.chat.session.streaming && !root.chat.opening && !root.chat.session.loading
     }
 
     AttachmentDropArea {
         anchors.fill: parent
-        attachmentModel: root.host.session.attachments
-        enabled: !root.host.session.streaming
+        attachmentModel: root.chat.session.attachments
+        enabled: !root.chat.session.streaming
         z: 1
     }
 
@@ -102,8 +127,8 @@ LauncherView {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 10
-            session: root.host.session
-            placeholder: transcript.count === 0 && !root.host.session.streaming ? qsTr("Ask anything...") : qsTr("Ask a follow-up...")
+            session: root.chat.session
+            placeholder: transcript.count === 0 && !root.chat.session.streaming ? qsTr("Ask anything...") : qsTr("Ask a follow-up...")
             onMessageSent: transcript.followLatest()
             onPreviewRequested: content => attachmentPreview.show(content)
 

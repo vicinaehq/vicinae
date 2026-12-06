@@ -1,5 +1,4 @@
-#include "builtins/raycast/raycast-store-view-host.hpp"
-#include "ui/views/intro-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 #include "services/raycast/raycast-store.hpp"
 #include "builtins/vicinae/store-intro-preferences.hpp"
 #include "command/single-view-command-context.hpp"
@@ -46,14 +45,13 @@ Vicinae also has its own [extension store](vicinae://launch/core/store).
       }();
       auto icon = plainIcon();
       auto storage = ctrl.storage();
-      ctx->navigation->pushView(
-          new IntroViewHost(INTRO, icon, tr("Continue to store"), [storage, ctx]() mutable {
-            storage.setItem("introCompleted", true);
-            ctx->navigation->replaceView<RaycastStoreViewHost>();
-          }));
+      ctx->navigation->pushView(views::intro(INTRO, icon, tr("Continue to store"), [storage, ctx]() mutable {
+        storage.setItem("introCompleted", true);
+        ctx->navigation->replaceView(new QmlViewHost(u"RaycastStoreView"));
+      }));
       return;
     }
 
-    ctx->navigation->pushView<RaycastStoreViewHost>();
+    ctx->navigation->pushView(new QmlViewHost(u"RaycastStoreView"));
   }
 };

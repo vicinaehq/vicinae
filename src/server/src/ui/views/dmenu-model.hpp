@@ -1,4 +1,5 @@
 #pragma once
+#include "ui/views/section-list-model.hpp"
 #include "fuzzy/scored.hpp"
 #include "generated/ipc-server.hpp"
 #include "internal/keyboard/keyboard.hpp"
@@ -11,6 +12,9 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <QtQml/qqmlregistration.h>
+#include "ui/views/dmenu-model.hpp"
+#include <qmimedatabase.h>
 
 struct DMenuAction {
   QString title;
@@ -66,4 +70,62 @@ private:
   std::vector<DMenuAction> m_actions;
   std::function<void(const QString &, std::optional<int>)> m_onEntryChosen;
   std::function<void(std::string_view)> m_onFileHighlighted;
+};
+
+class DMenuModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("")
+  Q_PROPERTY(QString title READ title CONSTANT)
+  Q_PROPERTY(QString placeholder READ placeholder CONSTANT)
+  Q_PROPERTY(bool footerVisible READ footerVisible CONSTANT)
+  Q_PROPERTY(bool password READ password CONSTANT)
+  Q_PROPERTY(bool fileSelected READ fileSelected NOTIFY detailChanged)
+  Q_PROPERTY(QString detailName READ detailName NOTIFY detailChanged)
+  Q_PROPERTY(QString detailPath READ detailPath NOTIFY detailChanged)
+  Q_PROPERTY(QString detailMimeType READ detailMimeType NOTIFY detailChanged)
+  Q_PROPERTY(QString detailImageSource READ detailImageSource NOTIFY detailChanged)
+  Q_PROPERTY(QString detailTextContent READ detailTextContent NOTIFY detailChanged)
+
+signals:
+  void selected(const QString &text, std::optional<int> action);
+
+public:
+  DMenuModel(ipc_gen::DMenuRequest data, std::vector<DMenuAction> actions) : m_data(std::move(data)) {
+    m_section.setActions(std::move(actions));
+  }
+
+  void onAttached() override;
+  void setFilter(const QString &text) override;
+  void beforePop() override;
+
+  QString title() const { return QString::fromStdString(m_data.navigationTitle.value_or({})); }
+  QString placeholder() const { return QString::fromStdString(m_data.placeholder.value_or({})); }
+  bool footerVisible() const { return !m_data.noFooter; }
+  bool password() const { return m_data.password; }
+  bool fileSelected() const { return m_hasDetail; }
+  QString detailName() const { return m_detailName; }
+  QString detailPath() const { return m_detailPath; }
+  QString detailMimeType() const { return m_detailMimeType; }
+  QString detailImageSource() const { return m_detailImageSource; }
+  QString detailTextContent() const { return m_detailTextContent; }
+
+protected:
+  std::unique_ptr<ActionPanelState> emptyActionPanel() override;
+
+private:
+  void loadDetail(std::string_view path);
+  void clearDetail();
+
+  ipc_gen::DMenuRequest m_data;
+  DMenuSection m_section;
+  QMimeDatabase m_mimeDb;
+  bool m_selected = false;
+
+  bool m_hasDetail = false;
+  QString m_detailName;
+  QString m_detailPath;
+  QString m_detailMimeType;
+  QString m_detailImageSource;
+  QString m_detailTextContent;
 };

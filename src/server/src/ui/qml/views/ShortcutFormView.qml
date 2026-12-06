@@ -2,9 +2,42 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property ShortcutFormViewHost host
+
+    // the shortcut to edit, or to start from when duplicating
+    property string shortcutId: ""
+    property bool duplicate: false
+    // what a new shortcut starts with
+    property string name: ""
+    property string link: ""
+    property string app: ""
+    property string shortcutIcon: ""
+
+    readonly property ShortcutForm form: ShortcutForm {
+        shortcutId: root.shortcutId
+        duplicate: root.duplicate
+        name: root.name
+        link: root.link
+        app: root.app
+        icon: root.shortcutIcon
+    }
+
+    title: form.title
+    searchInteractive: false
+
+    actions: ActionPanel {
+        preset: ActionPanel.Form
+
+        ViewAction {
+            title: qsTr("Submit")
+            icon: Img.icon(BuiltinIcon.EnterKey)
+            onTriggered: {
+                if (root.form.submit())
+                    root.pop();
+            }
+        }
+    }
 
     FormView {
         id: formView
@@ -15,31 +48,31 @@ Item {
             label: qsTr("Name")
 
             FormTextInput {
-                text: root.host.name
+                text: root.form.name
                 placeholder: qsTr("Shortcut Name")
-                onTextEdited: root.host.name = text
+                onTextEdited: root.form.name = text
             }
         }
 
         FormField {
             id: urlField
             label: "URL"
-            error: root.host.linkError
+            error: root.form.linkError
             info: qsTr("The URL that will be opened by the specified app. You can make it dynamic by using placeholders such as {argument}.")
 
             FormTextInput {
                 id: linkInput
-                text: root.host.link
+                text: root.form.link
                 placeholder: "https://google.com/search?q={argument}"
-                completions: root.host.linkCompletions
+                completions: root.form.linkCompletions
                 highlighter: PlaceholderHighlight {}
                 hasError: urlField.error !== ""
 
-                onTextEdited: root.host.link = text
+                onTextEdited: root.form.link = text
 
                 onEditingChanged: {
                     if (!editing)
-                        root.host.handleLinkBlurred();
+                        root.form.handleLinkBlurred();
                 }
             }
         }
@@ -49,26 +82,26 @@ Item {
         FormField {
             id: appField
             label: qsTr("Open with")
-            error: root.host.appError
+            error: root.form.appError
 
             SearchableDropdown {
-                model: root.host.appSelectorModel.model
-                currentItem: root.host.selectedApp
+                model: root.form.appSelectorModel.model
+                currentItem: root.form.selectedApp
                 hasError: appField.error !== ""
-                onActivated: item => root.host.selectApp(item)
+                onActivated: item => root.form.selectApp(item)
             }
         }
 
         FormField {
             id: iconField
             label: qsTr("Icon")
-            error: root.host.iconError
+            error: root.form.iconError
 
             SearchableDropdown {
-                model: root.host.iconModel
-                currentItem: root.host.selectedIcon
+                model: root.form.iconModel
+                currentItem: root.form.selectedIcon
                 hasError: iconField.error !== ""
-                onActivated: item => root.host.selectIcon(item)
+                onActivated: item => root.form.selectIcon(item)
             }
         }
     }

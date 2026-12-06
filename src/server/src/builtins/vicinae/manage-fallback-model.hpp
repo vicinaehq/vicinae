@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/section-list-model.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include <QCoreApplication>
 
@@ -53,4 +54,18 @@ protected:
   QString displaySubtitle(const RootItemPtr &item) const override;
   std::optional<ImageURL> displayIcon(const RootItemPtr &item) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const RootItemPtr &item) const override;
+};
+
+class ManageFallbackModel : public SectionListModel {
+  Q_OBJECT
+  QML_ELEMENT
+
+protected:
+  void onAttached() override;
+
+private:
+  void reload();
+
+  EnabledFallbackSection m_enabledSection;
+  AvailableFallbackSection m_availableSection;
 };

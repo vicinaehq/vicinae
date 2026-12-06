@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Vicinae
 
-GenericGridView {
+GridPage {
+    searchPlaceholder: qsTr("Search screenshots and recordings...")
+    model: ScreenshotGridModel {}
     columns: 3
     aspectRatio: 1.6
     showCellTitle: true

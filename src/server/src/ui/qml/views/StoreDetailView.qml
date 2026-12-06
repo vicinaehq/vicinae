@@ -3,11 +3,17 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+ViewPage {
     id: root
-    required property StoreDetailHost host
 
-    readonly property var _alert: root.host.alert ?? ({})
+    required property StoreDetail detail
+
+    title: detail.navigationTitle
+    icon: detail.navigationIcon
+    loading: !detail.isReady
+    searchInteractive: false
+
+    readonly property var _alert: root.detail.alert ?? ({})
     readonly property bool _hasAlert: Object.keys(_alert).length > 0
 
     readonly property var platformIcons: ({
@@ -43,7 +49,7 @@ Item {
         }
 
         TapHandler {
-            onTapped: root.host.openUrl(textLink.url)
+            onTapped: root.detail.openUrl(textLink.url)
         }
     }
 
@@ -65,7 +71,7 @@ Item {
             clip: true
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
-            visible: root.host.isReady
+            visible: root.detail.isReady
 
             ViciWheelHandler {
                 target: detailFlickable
@@ -85,7 +91,7 @@ Item {
                         Layout.preferredWidth: 64
                         Layout.preferredHeight: 64
                         Layout.alignment: Qt.AlignTop
-                        source: root.host.iconSource
+                        source: root.detail.iconSource
                     }
 
                     ColumnLayout {
@@ -93,7 +99,7 @@ Item {
                         spacing: 4
 
                         Text {
-                            text: root.host.title
+                            text: root.detail.title
                             color: Theme.foreground
                             font.pointSize: Theme.regularFontSize + 4
                             font.bold: true
@@ -110,11 +116,11 @@ Item {
                                 ViciImage {
                                     Layout.preferredWidth: 16
                                     Layout.preferredHeight: 16
-                                    source: root.host.authorAvatar
+                                    source: root.detail.authorAvatar
                                 }
 
                                 Text {
-                                    text: root.host.authorName
+                                    text: root.detail.authorName
                                     color: Theme.textMuted
                                     font.pointSize: Theme.smallerFontSize
                                 }
@@ -137,14 +143,14 @@ Item {
                                 }
 
                                 Text {
-                                    text: root.host.downloadCount
+                                    text: root.detail.downloadCount
                                     color: Theme.textMuted
                                     font.pointSize: Theme.smallerFontSize
                                 }
                             }
 
                             Repeater {
-                                model: root.host.platforms
+                                model: root.detail.platforms
 
                                 Row {
                                     id: platformRow
@@ -186,7 +192,7 @@ Item {
                     }
 
                     Rectangle {
-                        visible: root.host.isInstalled
+                        visible: root.detail.isInstalled
                         Layout.alignment: Qt.AlignTop
                         Layout.preferredHeight: 30
                         implicitWidth: badgeLayout.implicitWidth + 16
@@ -306,7 +312,7 @@ Item {
                 }
 
                 Flickable {
-                    visible: root.host.hasScreenshots
+                    visible: root.detail.hasScreenshots
                     Layout.fillWidth: true
                     Layout.preferredHeight: 160
                     Layout.margins: 20
@@ -320,7 +326,7 @@ Item {
                         spacing: 12
 
                         Repeater {
-                            model: root.host.screenshots
+                            model: root.detail.screenshots
 
                             Item {
                                 id: shotItem
@@ -346,7 +352,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: imageViewer.showImage(shotItem.index, root.host.screenshots)
+                                    onClicked: imageViewer.showImage(shotItem.index, root.detail.screenshots)
                                 }
                             }
                         }
@@ -354,7 +360,7 @@ Item {
                 }
 
                 ContentDivider {
-                    visible: root.host.hasScreenshots
+                    visible: root.detail.hasScreenshots
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
                     fallbackColor: Theme.divider
@@ -383,7 +389,7 @@ Item {
                             }
 
                             Text {
-                                text: root.host.description
+                                text: root.detail.description
                                 color: Theme.textMuted
                                 font.pointSize: Theme.regularFontSize
                                 wrapMode: Text.WordWrap
@@ -408,7 +414,7 @@ Item {
                             }
 
                             Repeater {
-                                model: root.host.commands
+                                model: root.detail.commands
 
                                 ColumnLayout {
                                     id: commandItem
@@ -448,7 +454,7 @@ Item {
                                     }
 
                                     ContentDivider {
-                                        visible: commandItem.index < root.host.commands.length - 1
+                                        visible: commandItem.index < root.detail.commands.length - 1
                                         Layout.fillWidth: true
                                         Layout.topMargin: 15
                                         Layout.preferredHeight: 1
@@ -473,7 +479,7 @@ Item {
                         spacing: 15
 
                         ColumnLayout {
-                            visible: (root.host.readmeUrl || "") !== ""
+                            visible: (root.detail.readmeUrl || "") !== ""
                             spacing: 5
 
                             SidebarLabel {
@@ -481,7 +487,7 @@ Item {
                             }
                             TextLink {
                                 label: qsTr("Open README")
-                                url: root.host.readmeUrl || ""
+                                url: root.detail.readmeUrl || ""
                             }
                         }
 
@@ -492,14 +498,14 @@ Item {
                                 text: qsTr("Last update")
                             }
                             Text {
-                                text: root.host.lastUpdate
+                                text: root.detail.lastUpdate
                                 color: Theme.foreground
                                 font.pointSize: Theme.regularFontSize
                             }
                         }
 
                         ColumnLayout {
-                            visible: root.host.contributors.length > 0
+                            visible: root.detail.contributors.length > 0
                             spacing: 10
 
                             SidebarLabel {
@@ -507,7 +513,7 @@ Item {
                             }
 
                             Repeater {
-                                model: root.host.contributors
+                                model: root.detail.contributors
 
                                 RowLayout {
                                     id: contributorRow
@@ -530,7 +536,7 @@ Item {
                         }
 
                         ColumnLayout {
-                            visible: root.host.categories.length > 0
+                            visible: root.detail.categories.length > 0
                             spacing: 5
 
                             SidebarLabel {
@@ -538,7 +544,7 @@ Item {
                             }
 
                             Repeater {
-                                model: root.host.categories
+                                model: root.detail.categories
 
                                 Text {
                                     required property string modelData
@@ -550,7 +556,7 @@ Item {
                         }
 
                         ColumnLayout {
-                            visible: (root.host.sourceUrl || "") !== ""
+                            visible: (root.detail.sourceUrl || "") !== ""
                             spacing: 5
 
                             SidebarLabel {
@@ -558,7 +564,7 @@ Item {
                             }
                             TextLink {
                                 label: qsTr("View Code")
-                                url: root.host.sourceUrl || ""
+                                url: root.detail.sourceUrl || ""
                             }
                         }
                     }

@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/shortcut/shortcut.hpp"
 #include <QCoreApplication>
 #include <memory>
@@ -11,25 +12,22 @@ template <> struct fuzzy::FuzzySearchable<std::shared_ptr<Shortcut>> {
   }
 };
 
-class ManageShortcutsSection : public FuzzySection<std::shared_ptr<Shortcut>> {
+class ManageShortcutsSection : public ListSection, public FuzzySection<std::shared_ptr<Shortcut>> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
-  QString sectionName() const override {
-    return QCoreApplication::translate("ManageShortcutsSection", "Shortcuts ({count})");
-  }
-
-  void setOnShortcutSelected(std::function<void(const std::shared_ptr<Shortcut> &)> cb) {
-    m_onShortcutSelected = std::move(cb);
-  }
-
-  void onSelected(int i) override {
-    if (m_onShortcutSelected) m_onShortcutSelected(at(i));
-  }
+  void initialize() override;
+  QString sectionName() const override { return tr("Shortcuts ({count})"); }
+  void onSelected(int i) override;
+  void onSelectionCleared() override;
 
 protected:
   QString displayTitle(const std::shared_ptr<Shortcut> &item) const override;
   std::optional<ImageURL> displayIcon(const std::shared_ptr<Shortcut> &item) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const std::shared_ptr<Shortcut> &item) const override;
+  std::optional<ListItemDetail> displayDetail(const std::shared_ptr<Shortcut> &item) const override;
 
 private:
-  std::function<void(const std::shared_ptr<Shortcut> &)> m_onShortcutSelected;
+  void reload();
 };

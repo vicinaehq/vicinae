@@ -6,7 +6,7 @@
 #include <glaze/core/common.hpp>
 #include <glaze/core/meta.hpp>
 #include <QCoreApplication>
-#include "builtins/clipboard/history/clipboard-history-model.hpp"
+#include "builtins/clipboard/history/clipboard-history-section.hpp"
 #include "command/preference-schema.hpp"
 #include "service-registry.hpp"
 #include "services/ai/ai-model-selector-utils.hpp"

@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/app-service/abstract-app-db.hpp"
 #include "services/window-manager/abstract-window-manager.hpp"
 #include <QCoreApplication>
@@ -22,9 +23,12 @@ template <> struct fuzzy::FuzzySearchable<WindowEntry> {
   }
 };
 
-class SwitchWindowsSection : public FuzzySection<WindowEntry> {
-  Q_DECLARE_TR_FUNCTIONS(SwitchWindowsSection)
+class SwitchWindowsSection : public ListSection, public FuzzySection<WindowEntry> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Open Windows"); }
 
 protected:
@@ -33,4 +37,7 @@ protected:
   std::optional<ImageURL> displayIcon(const WindowEntry &e) const override;
   AccessoryList displayAccessories(const WindowEntry &e) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const WindowEntry &e) const override;
+
+private:
+  void reload();
 };

@@ -1,5 +1,5 @@
 #include "actions/root-search-actions.hpp"
-#include "builtins/root/alias-form-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
 #include "keyboard/keyboard.hpp"
 #include "keyboard/keybind.hpp"
 #include "ui/action-panel/shortcut-recorder-panel-view.hpp"
@@ -138,7 +138,8 @@ void OpenItemPreferencesAction::execute(ApplicationContext *ctx) {
 }
 
 void SetRootItemAliasAction::execute(ApplicationContext *ctx) {
-  ctx->navigation->pushView(new AliasFormViewHost(m_id));
+  ctx->navigation->pushView(new QmlViewHost(
+      u"AliasFormView", {{QStringLiteral("entrypoint"), QString::fromStdString(std::string(m_id))}}));
 }
 
 SetRootItemShortcutAction::SetRootItemShortcutAction(const EntrypointId &id, const QString &itemTitle,

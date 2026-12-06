@@ -3,9 +3,17 @@ import QtQuick
 import QtQuick.Layouts
 import Vicinae
 
-Item {
+// The list of what an extension store offers.
+ViewPage {
     id: root
-    required property ViewHostBase host
+
+    required property SectionListModel model
+
+    Binding {
+        target: root.model
+        property: "host"
+        value: root.host
+    }
 
     function moveUp() {
         return listView.moveUp();
@@ -23,8 +31,8 @@ Item {
     GenericListView {
         id: listView
         anchors.fill: parent
-        listModel: root.host.listModel
-        model: root.host.listModel
+        listModel: root.model
+        model: root.model
         autoWireModel: true
 
         delegate: Loader {

@@ -26,6 +26,23 @@ void SectionGridModel::clearSources() {
 
 void SectionGridModel::rebuild() { rebuildFromSources(); }
 
+void SectionGridModel::setHost(QmlViewHost *host) {
+  if (m_host == host || !host) return;
+  m_host = host;
+  emit hostChanged();
+
+  m_scope = ViewScope(host->context(), host);
+  connect(host, &QmlViewHost::searchTextChanged, this, [this]() { setFilter(m_host->searchText()); });
+  connect(host, &QmlViewHost::reactivated, this, [this]() {
+    onViewReactivated();
+    refreshActionPanel();
+  });
+  connect(host, &QmlViewHost::aboutToPop, this, &SectionGridModel::beforePop);
+
+  onAttached();
+  setFilter(host->searchText());
+}
+
 void SectionGridModel::setFilter(const QString &text) {
   auto query = text.toStdString();
   for (auto *source : m_sources)

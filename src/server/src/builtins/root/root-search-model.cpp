@@ -56,14 +56,15 @@ std::optional<QString> bareHostToUrl(const QString &text) {
 
 } // namespace
 
-RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
-    : SectionListModel(parent), m_manager(scope.services()->rootItemManager()),
-      m_appDb(scope.services()->appDb()), m_newsService(scope.services()->newsService()),
-      m_updateService(scope.services()->updateService()), m_calculator(scope.services()->calculatorService()),
-      m_fileService(scope.services()->fileService()), m_config(scope.services()->config()),
+RootSearchModel::RootSearchModel(QObject *parent)
+    : SectionListModel(parent), m_manager(ServiceRegistry::instance()->rootItemManager()),
+      m_appDb(ServiceRegistry::instance()->appDb()),
+      m_newsService(ServiceRegistry::instance()->newsService()),
+      m_updateService(ServiceRegistry::instance()->updateService()),
+      m_calculator(ServiceRegistry::instance()->calculatorService()),
+      m_fileService(ServiceRegistry::instance()->fileService()),
+      m_config(ServiceRegistry::instance()->config()),
       m_fileSearchEnabled(m_config->value().searchFilesInRoot) {
-
-  setScope(scope);
 
   using namespace std::chrono_literals;
 
@@ -105,9 +106,9 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   addSource(m_resultsSource);
   addSource(m_filesSource);
   addSource(m_fallbackSource);
-
-  setFilter({});
 }
+
+void RootSearchModel::onAttached() { refresh(); }
 
 void RootSearchModel::setFilter(const QString &text) {
   auto query = text.toStdString();
@@ -271,6 +272,11 @@ void RootSearchModel::setSelectedIndex(int index) {
 
     if (!createdCompleter) scope().destroyCurrentCompletion();
   }
+}
+
+QString RootSearchModel::selectedItemId() const {
+  const auto *item = selectedRootItem();
+  return item ? QString::fromStdString(std::string(item->uniqueId())) : QString();
 }
 
 const RootItem *RootSearchModel::selectedRootItem() const {

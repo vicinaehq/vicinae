@@ -1,6 +1,6 @@
 #pragma once
 #include "fuzzy/fuzzy-searchable.hpp"
-#include "ui/views/section-source.hpp"
+#include "ui/views/list-section.hpp"
 #include <QString>
 #include <span>
 #include <string>
@@ -12,12 +12,14 @@ template <> struct fuzzy::FuzzySearchable<QString> {
   }
 };
 
-template <typename T> class FuzzySection : public SectionSource {
+template <typename T> class FuzzySection : public virtual SectionSource {
 public:
+  using ItemType = T;
+
   void setItems(std::vector<T> items, bool notify = true) {
     m_items = std::move(items);
     refilter();
-    if (notify) notifyItemsRefreshed();
+    if (notify) this->notifyItemsRefreshed();
   }
 
   void setFilter(std::string_view query) override {
@@ -38,6 +40,7 @@ protected:
   virtual AccessoryList displayAccessories(const T &) const { return {}; }
   virtual Keyboard::Shortcut displayShortcut(const T &) const { return {}; }
   virtual QString displayId(const T &item) const { return displayTitle(item); }
+  virtual std::optional<ListItemDetail> displayDetail(const T &) const { return std::nullopt; }
   virtual std::unique_ptr<ActionPanelState> buildActionPanel(const T &item) const = 0;
 
   std::vector<T> m_items;
@@ -56,6 +59,7 @@ private:
   std::optional<ImageURL> itemIcon(int i) const override { return displayIcon(at(i)); }
   AccessoryList itemAccessories(int i) const override { return displayAccessories(at(i)); }
   Keyboard::Shortcut itemShortcut(int i) const override { return displayShortcut(at(i)); }
+  std::optional<ListItemDetail> itemDetail(int i) const override { return displayDetail(at(i)); }
 
   std::unique_ptr<ActionPanelState> actionPanel(int i) const override { return buildActionPanel(at(i)); }
 };

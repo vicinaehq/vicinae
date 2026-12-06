@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/extension-registry/extension-manifest.hpp"
 #include <QCoreApplication>
 
@@ -12,9 +13,12 @@ template <> struct fuzzy::FuzzySearchable<ExtensionManifest> {
   }
 };
 
-class InstalledExtensionsSection : public FuzzySection<ExtensionManifest> {
-  Q_DECLARE_TR_FUNCTIONS(InstalledExtensionsSection)
+class InstalledExtensionsSection : public ListSection, public FuzzySection<ExtensionManifest> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Installed Extensions ({count})"); }
 
 protected:
@@ -23,4 +27,7 @@ protected:
   std::optional<ImageURL> displayIcon(const ExtensionManifest &m) const override;
   AccessoryList displayAccessories(const ExtensionManifest &m) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const ExtensionManifest &m) const override;
+
+private:
+  void reload();
 };

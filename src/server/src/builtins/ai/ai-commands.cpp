@@ -1,7 +1,6 @@
 #include "ai-commands.hpp"
 #include <array>
 #include <QCoreApplication>
-#include "builtins/ai/ai-command-form-view-host.hpp"
 #include "builtins/ai/ai-command-run.hpp"
 #include "common/context.hpp"
 #include "navigation-controller.hpp"
@@ -11,7 +10,8 @@
 #include "ui/action-panel/action.hpp"
 #include "ui/alert/alert.hpp"
 #include "ui/settings/settings-controller.hpp"
-#include "ui/views/intro-view-host.hpp"
+#include "ui/views/qml-view-host.hpp"
+#include "ui/views/standard-views.hpp"
 
 QString AiCommands::outputLabel(AiCommandStore::Output output) {
   switch (output) {
@@ -64,10 +64,10 @@ std::vector<QString> AiCommands::completionValues(const ApplicationContext *ctx)
 
 void AiCommands::openCreateForm(const ApplicationContext *ctx) {
   if (!ctx->services->ai()->listModels(AI::Capability::Completion).empty()) {
-    ctx->navigation->pushView(new AiCommandFormViewHost);
+    ctx->navigation->pushView(new QmlViewHost(u"AiCommandFormView"));
     return;
   }
-  ctx->navigation->pushView(new IntroViewHost(
+  ctx->navigation->pushView(views::intro(
       QCoreApplication::translate("AiCommands", "Set up an AI provider"),
       QCoreApplication::translate(
           "AiCommands", "AI commands need a language model to rewrite your text. Add an AI provider in "
@@ -88,7 +88,8 @@ AbstractAction *AiCommands::editAction(const AiCommandStore::Command &command) {
   auto *action = new StaticAction(
       QCoreApplication::translate("AiCommands", "Edit Command"), ImageURL::builtin(BuiltinIcon::Pencil),
       [command](ApplicationContext *ctx) {
-        ctx->navigation->pushView(new AiCommandFormViewHost(command, AiCommandFormViewHost::Mode::Edit));
+        ctx->navigation->pushView(new QmlViewHost(
+            u"AiCommandFormView", {{QStringLiteral("commandId"), QString::fromStdString(command.id)}}));
       });
   action->setShortcut(Keybind::EditAction);
   return action;
@@ -98,7 +99,9 @@ AbstractAction *AiCommands::duplicateAction(const AiCommandStore::Command &comma
   auto *action = new StaticAction(
       QCoreApplication::translate("AiCommands", "Duplicate Command"),
       ImageURL::builtin(BuiltinIcon::Duplicate), [command](ApplicationContext *ctx) {
-        ctx->navigation->pushView(new AiCommandFormViewHost(command, AiCommandFormViewHost::Mode::Duplicate));
+        ctx->navigation->pushView(new QmlViewHost(
+            u"AiCommandFormView", {{QStringLiteral("commandId"), QString::fromStdString(command.id)},
+                                   {QStringLiteral("duplicate"), true}}));
       });
   action->setShortcut(Keybind::DuplicateAction);
   return action;

@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/views/fuzzy-section.hpp"
+#include "ui/views/list-section.hpp"
 #include "services/snippet/snippet-db.hpp"
 #include <QCoreApplication>
 
@@ -12,25 +13,24 @@ template <> struct fuzzy::FuzzySearchable<snippet::SerializedSnippet> {
   }
 };
 
-class ManageSnippetsSection : public FuzzySection<snippet::SerializedSnippet> {
-  Q_DECLARE_TR_FUNCTIONS(ManageSnippetsSection)
+class ManageSnippetsSection : public ListSection, public FuzzySection<snippet::SerializedSnippet> {
+  Q_OBJECT
+  QML_ELEMENT
+
 public:
+  void initialize() override;
   QString sectionName() const override { return tr("Snippets ({count})"); }
-
-  void setOnSnippetSelected(std::function<void(const snippet::SerializedSnippet &)> cb) {
-    m_onSnippetSelected = std::move(cb);
-  }
-
-  void onSelected(int i) override {
-    if (m_onSnippetSelected) m_onSnippetSelected(at(i));
-  }
+  void onSelected(int i) override;
+  void onSelectionCleared() override;
+  std::unique_ptr<ActionPanelState> emptyActionPanel() const override;
 
 protected:
   QString displayTitle(const snippet::SerializedSnippet &item) const override;
   std::optional<ImageURL> displayIcon(const snippet::SerializedSnippet &item) const override;
   AccessoryList displayAccessories(const snippet::SerializedSnippet &item) const override;
   std::unique_ptr<ActionPanelState> buildActionPanel(const snippet::SerializedSnippet &item) const override;
+  std::optional<ListItemDetail> displayDetail(const snippet::SerializedSnippet &item) const override;
 
 private:
-  std::function<void(const snippet::SerializedSnippet &)> m_onSnippetSelected;
+  void reload();
 };

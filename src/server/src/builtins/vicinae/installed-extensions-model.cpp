@@ -6,6 +6,8 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 #include "ui/views/view-utils.hpp"
+#include "service-registry.hpp"
+#include "services/extension-registry/extension-registry.hpp"
 
 QString InstalledExtensionsSection::displayTitle(const ExtensionManifest &m) const { return m.title; }
 
@@ -70,3 +72,11 @@ InstalledExtensionsSection::buildActionPanel(const ExtensionManifest &m) const {
 
   return panel;
 }
+
+void InstalledExtensionsSection::initialize() {
+  connect(scope().services()->extensionRegistry(), &ExtensionRegistry::extensionsChanged, this,
+          &InstalledExtensionsSection::reload);
+  reload();
+}
+
+void InstalledExtensionsSection::reload() { setItems(scope().services()->extensionRegistry()->scanAll()); }

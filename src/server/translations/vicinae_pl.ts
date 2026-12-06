@@ -197,26 +197,19 @@
         <source>Additional words to index this item against</source>
         <translation>Dodatkowe słowa, pod którymi będzie indeksowany ten element</translation>
     </message>
-</context>
-<context>
-    <name>AliasFormViewHost</name>
     <message>
-        <location filename="../src/builtins/root/alias-form-view-host.cpp" line="+27"/>
         <source>Set alias - %1</source>
         <translation>Ustaw alias - %1</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Submit</source>
         <translation>Wyślij</translation>
     </message>
     <message>
-        <location line="+13"/>
         <source>Alias modified</source>
         <translation>Alias zmodyfikowany</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to modify alias</source>
         <translation>Nie udało się zmodyfikować aliasu</translation>
     </message>
@@ -537,14 +530,6 @@
     </message>
 </context>
 <context>
-    <name>BrowseAppsViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/browse-apps-view-host.cpp" line="+13"/>
-        <source>Search apps...</source>
-        <translation>Szukaj aplikacji...</translation>
-    </message>
-</context>
-<context>
     <name>BrowseFontsCommand</name>
     <message>
         <location filename="../src/builtins/font/browse-fonts-command.hpp" line="+8"/>
@@ -648,14 +633,6 @@
     </message>
 </context>
 <context>
-    <name>BrowserTabsViewHost</name>
-    <message>
-        <location filename="../src/builtins/browser/browser-tabs-view-host.cpp" line="+12"/>
-        <source>Search, focus and close tabs</source>
-        <translation>Wyszukuj, przełączaj i zamykaj karty</translation>
-    </message>
-</context>
-<context>
     <name>BuiltinIconsSection</name>
     <message>
         <location filename="../src/builtins/vicinae/builtin-icons-model.hpp" line="+20"/>
@@ -666,14 +643,6 @@
         <location filename="../src/builtins/vicinae/builtin-icons-model.cpp" line="+15"/>
         <source>Copy Icon Name</source>
         <translation>Kopiuj nazwę ikony</translation>
-    </message>
-</context>
-<context>
-    <name>BuiltinIconsViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/builtin-icons-view-host.cpp" line="+10"/>
-        <source>Search icons...</source>
-        <translation>Szukaj ikon...</translation>
     </message>
 </context>
 <context>
@@ -700,14 +669,6 @@
         <location line="+2"/>
         <source>Copy question and answer</source>
         <translation>Kopiuj pytanie i odpowiedź</translation>
-    </message>
-</context>
-<context>
-    <name>CalcHistoryViewHost</name>
-    <message>
-        <location filename="../src/builtins/calculator/calc-history-view-host.cpp" line="+92"/>
-        <source>Search past calculations...</source>
-        <translation>Szukaj wcześniejszych obliczeń...</translation>
     </message>
 </context>
 <context>
@@ -943,97 +904,33 @@
         <source>Preview not available for this content type</source>
         <translation>Podgląd niedostępny dla tego typu treści</translation>
     </message>
-</context>
-<context>
-    <name>ClipboardHistoryViewHost</name>
     <message>
-        <location filename="../src/builtins/clipboard/history/clipboard-history-view-host.hpp" line="+95"/>
-        <source>Loading...</source>
-        <translation>Wczytywanie...</translation>
-    </message>
-    <message>
-        <location filename="../src/builtins/clipboard/history/clipboard-history-view-host.cpp" line="+74"/>
-        <source>All</source>
-        <translation>Wszystkie</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Text</source>
-        <translation>Tekst</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>Obrazy</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Links</source>
-        <translation>Linki</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Files</source>
-        <translation>Pliki</translation>
-    </message>
-    <message>
-        <location line="+34"/>
         <source>Browse clipboard history...</source>
         <translation>Przeglądaj historię schowka...</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <source>Loading...</source>
+        <translation>Wczytywanie...</translation>
+    </message>
+    <message>
         <source>Clipboard monitoring unavailable</source>
         <translation>Monitorowanie schowka niedostępne</translation>
     </message>
     <message>
-        <location line="+70"/>
         <source>Pause clipboard</source>
         <translation>Wstrzymaj schowek</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Resume clipboard</source>
         <translation>Wznów schowek</translation>
     </message>
     <message numerus="yes">
-        <location line="+8"/>
         <source>%n Items</source>
         <translation>
             <numerusform>%n element</numerusform>
             <numerusform>%n elementy</numerusform>
             <numerusform>%n elementów</numerusform>
         </translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <source>Decryption failed</source>
-        <translation>Deszyfrowanie nie powiodło się</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
-        <translation>Vicinae nie mogło odszyfrować danych tego zaznaczenia. Najprawdopodobniej zostały zaszyfrowane innym kluczem i nie można ich odzyskać. Możesz usunąć ten wpis z historii.</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Data unavailable</source>
-        <translation>Dane niedostępne</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The data for this selection could not be found on disk.</source>
-        <translation>Nie znaleziono danych tego zaznaczenia na dysku.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Data is encrypted</source>
-        <translation>Dane są zaszyfrowane</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
-        <translation>Dane tego zaznaczenia były wcześniej zaszyfrowane, ale schowek nie jest obecnie skonfigurowany do szyfrowania. Możesz to naprawić, włączając szyfrowanie w ustawieniach.</translation>
     </message>
 </context>
 <context>
@@ -1293,87 +1190,17 @@
         <source>Template</source>
         <translation>Szablon</translation>
     </message>
-</context>
-<context>
-    <name>CreateExtensionSuccessViewHost</name>
     <message>
-        <location filename="../src/builtins/developer/create-extension-success-view-host.cpp" line="+8"/>
-        <source>
-# Extension successfully created
-
-Your new extension %1 has been succesfully created at `%2`.
-
-For commands from this extension to be picked up by Vicinae, you need to run your extension in development mode at least once:
-
-```bash
-cd &apos;%2&apos;
-npm install
-npm run dev
-```
-
-You can learn more about extension development in the [Vicinae documentation](https://docs.vicinae.com/).
-</source>
-        <translation>
-# Rozszerzenie utworzone pomyślnie
-
-Twoje nowe rozszerzenie %1 zostało pomyślnie utworzone w `%2`.
-
-Aby polecenia tego rozszerzenia były widoczne w Vicinae, musisz uruchomić rozszerzenie w trybie deweloperskim co najmniej raz:
-
-```bash
-cd &apos;%2&apos;
-npm install
-npm run dev
-```
-
-Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://docs.vicinae.com/).
-</translation>
-    </message>
-    <message>
-        <location line="+37"/>
-        <source>Open in %1</source>
-        <translation>Otwórz w %1</translation>
-    </message>
-</context>
-<context>
-    <name>CreateExtensionViewHost</name>
-    <message>
-        <location filename="../src/builtins/developer/create-extension-view-host.cpp" line="+37"/>
         <source>Create extension</source>
         <translation>Utwórz rozszerzenie</translation>
     </message>
     <message>
-        <location line="+19"/>
-        <location line="+4"/>
-        <location line="+19"/>
-        <location line="+5"/>
-        <source>Min. 3 chars</source>
-        <translation>Min. 3 znaki</translation>
-    </message>
-    <message>
-        <location line="-20"/>
-        <source>Min. 16 chars</source>
-        <translation>Min. 16 znaków</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Must exist</source>
-        <translation>Musi istnieć</translation>
-    </message>
-    <message>
-        <location line="+18"/>
         <source>Form has errors</source>
         <translation>Formularz zawiera błędy</translation>
     </message>
     <message>
-        <location line="+21"/>
         <source>Failed to create extension</source>
         <translation>Nie udało się utworzyć rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Extension created!</source>
-        <translation>Rozszerzenie utworzone!</translation>
     </message>
 </context>
 <context>
@@ -1458,23 +1285,9 @@ Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://do
         <source>Type</source>
         <translation>Typ</translation>
     </message>
-</context>
-<context>
-    <name>DMenuViewHost</name>
     <message>
-        <location filename="../src/ui/views/dmenu-view-host.cpp" line="+36"/>
         <source>Search entries...</source>
         <translation>Szukaj pozycji...</translation>
-    </message>
-    <message>
-        <location line="+73"/>
-        <source>Pass search text</source>
-        <translation>Przekaż tekst wyszukiwania</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Pass and copy search text</source>
-        <translation>Przekaż i skopiuj tekst wyszukiwania</translation>
     </message>
 </context>
 <context>
@@ -1596,21 +1409,15 @@ Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://do
         <source>Keywords</source>
         <translation>Słowa kluczowe</translation>
     </message>
-</context>
-<context>
-    <name>EditKeywordsViewHost</name>
     <message>
-        <location filename="../src/ui/views/edit-keywords-view-host.cpp" line="+26"/>
         <source>Submit</source>
         <translation>Wyślij</translation>
     </message>
     <message>
-        <location line="+11"/>
         <source>Keywords edited</source>
         <translation>Słowa kluczowe zmienione</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Failed to edit keywords</source>
         <translation>Nie udało się zmienić słów kluczowych</translation>
     </message>
@@ -1626,11 +1433,6 @@ Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://do
 <context>
     <name>EmojiGridModel</name>
     <message>
-        <location filename="../src/builtins/vicinae/emoji-grid-model.hpp" line="+68"/>
-        <source>Search for emojis and symbols...</source>
-        <translation>Szukaj emoji i symboli...</translation>
-    </message>
-    <message>
         <location filename="../src/builtins/vicinae/emoji-grid-model.cpp" line="+262"/>
         <source>Pinned</source>
         <translation>Przypięte</translation>
@@ -1640,11 +1442,7 @@ Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://do
         <source>Recently used</source>
         <translation>Ostatnio używane</translation>
     </message>
-</context>
-<context>
-    <name>EmojiGridViewHost</name>
     <message>
-        <location filename="../src/builtins/vicinae/emoji-grid-view-host.hpp" line="+60"/>
         <source>All</source>
         <translation>Wszystkie</translation>
     </message>
@@ -1714,30 +1512,6 @@ Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://do
         <location line="+3"/>
         <source>No View</source>
         <translation>Bez widoku</translation>
-    </message>
-</context>
-<context>
-    <name>ExtensionErrorViewHost</name>
-    <message>
-        <location filename="../src/extension/views/extension-error-view-host.cpp" line="+7"/>
-        <source># Extension crashed 💥!
-
-This extension threw an uncaught exception and crashed as a result.
-
-Find the full stacktrace below. You can also directly copy it from the action menu.
-
-```
-%1
-```</source>
-        <translation># Rozszerzenie uległo awarii 💥!
-
-To rozszerzenie wyrzuciło nieprzechwycony wyjątek i w wyniku tego uległo awarii.
-
-Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośrednio z menu akcji.
-
-```
-%1
-```</translation>
     </message>
 </context>
 <context>
@@ -1858,14 +1632,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
     </message>
 </context>
 <context>
-    <name>FontBrowserViewHost</name>
-    <message>
-        <location filename="../src/builtins/font/font-browser-view-host.hpp" line="+55"/>
-        <source>All</source>
-        <translation>Wszystkie</translation>
-    </message>
-</context>
-<context>
     <name>FontExtension</name>
     <message>
         <location filename="../src/builtins/font/font-extension.hpp" line="+9"/>
@@ -1876,11 +1642,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
 <context>
     <name>FontGridModel</name>
     <message>
-        <location filename="../src/builtins/font/font-grid-model.hpp" line="+53"/>
-        <source>Search fonts...</source>
-        <translation>Szukaj czcionek...</translation>
-    </message>
-    <message>
         <location filename="../src/builtins/font/font-grid-model.cpp" line="+152"/>
         <source>All Fonts (%1)</source>
         <translation>Wszystkie czcionki (%1)</translation>
@@ -1889,6 +1650,10 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <location line="+15"/>
         <source>Results (%1)</source>
         <translation>Wyniki (%1)</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Wszystkie</translation>
     </message>
 </context>
 <context>
@@ -2326,14 +2091,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
     </message>
 </context>
 <context>
-    <name>InstalledExtensionsViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/installed-extensions-view-host.cpp" line="+12"/>
-        <source>Search extensions...</source>
-        <translation>Szukaj rozszerzeń...</translation>
-    </message>
-</context>
-<context>
     <name>InternalExtension</name>
     <message>
         <location filename="../src/builtins/internal/internal-extension.hpp" line="+12"/>
@@ -2450,14 +2207,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
     </message>
 </context>
 <context>
-    <name>LocalStorageItemViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/local-storage-view-host.cpp" line="+23"/>
-        <source>Search items...</source>
-        <translation>Szukaj elementów...</translation>
-    </message>
-</context>
-<context>
     <name>LocalStorageNamespaceSection</name>
     <message>
         <location filename="../src/builtins/vicinae/local-storage-model.hpp" line="-11"/>
@@ -2468,14 +2217,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <location filename="../src/builtins/vicinae/local-storage-model.cpp" line="-16"/>
         <source>Browse namespace</source>
         <translation>Przeglądaj przestrzeń nazw</translation>
-    </message>
-</context>
-<context>
-    <name>LocalStorageViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/local-storage-view-host.cpp" line="-15"/>
-        <source>Search namespaces...</source>
-        <translation>Szukaj przestrzeni nazw...</translation>
     </message>
 </context>
 <context>
@@ -2668,14 +2409,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
     </message>
 </context>
 <context>
-    <name>ManageFallbackViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/manage-fallback-view-host.cpp" line="+12"/>
-        <source>Search commands...</source>
-        <translation>Szukaj poleceń...</translation>
-    </message>
-</context>
-<context>
     <name>ManageShortcutsCommand</name>
     <message>
         <location filename="../src/builtins/shortcut/shortcut-extension.hpp" line="+13"/>
@@ -2690,46 +2423,31 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <source>Shortcuts ({count})</source>
         <translation>Skróty ({count})</translation>
     </message>
-</context>
-<context>
-    <name>ManageShortcutsViewHost</name>
     <message>
-        <location filename="../src/builtins/shortcut/manage-shortcuts-view-host.cpp" line="+26"/>
-        <source>Search shortcuts...</source>
-        <translation>Szukaj skrótów...</translation>
-    </message>
-    <message>
-        <location line="+28"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Application</source>
         <translation>Aplikacja</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>%1 (Default)</source>
         <translation>%1 (domyślnie)</translation>
     </message>
     <message>
-        <location line="+6"/>
         <source>Opened</source>
         <translation>Otwierany</translation>
     </message>
     <message>
-        <location line="+5"/>
         <source>Last Opened</source>
         <translation>Ostatnio otwarty</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Never</source>
         <translation>Nigdy</translation>
     </message>
     <message>
-        <location line="+4"/>
         <source>Created at</source>
         <translation>Utworzono</translation>
     </message>
@@ -2784,61 +2502,35 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <source>Failed to remove snippet</source>
         <translation>Nie udało się usunąć snippetu</translation>
     </message>
-</context>
-<context>
-    <name>ManageSnippetsViewHost</name>
     <message>
-        <location filename="../src/builtins/snippet/manage-snippets-view-host.cpp" line="+12"/>
-        <source>No snippets</source>
-        <translation>Brak snippetów</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Create a snippet to get started</source>
-        <translation>Utwórz snippet, aby rozpocząć</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Search for snippets...</source>
-        <translation>Szukaj snippetów...</translation>
-    </message>
-    <message>
-        <location line="+25"/>
         <source>Text</source>
         <translation>Tekst</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>File</source>
-        <translation>Plik</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Type</source>
-        <translation>Typ</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Created at</source>
         <translation>Utworzono</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <source>File</source>
+        <translation>Plik</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Typ</translation>
+    </message>
+    <message>
         <source>Updated at</source>
         <translation>Zaktualizowano</translation>
     </message>
     <message>
-        <location line="+7"/>
         <source>Keyword</source>
         <translation>Słowo kluczowe</translation>
     </message>
     <message>
-        <location line="+16"/>
         <source>Apps</source>
         <translation>Aplikacje</translation>
     </message>
     <message>
-        <location line="+69"/>
         <source>Create snippet</source>
         <translation>Utwórz snippet</translation>
     </message>
@@ -2863,11 +2555,7 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <source>Preview all supported markdown features</source>
         <translation>Podgląd wszystkich obsługiwanych funkcji Markdown</translation>
     </message>
-</context>
-<context>
-    <name>MarkdownShowcaseView</name>
     <message>
-        <location line="-160"/>
         <source>Close</source>
         <translation>Zamknij</translation>
     </message>
@@ -2958,14 +2646,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
     </message>
 </context>
 <context>
-    <name>MenuBarSearchViewHost</name>
-    <message>
-        <location line="+22"/>
-        <source>Filter by menu item title...</source>
-        <translation>Filtruj po tytule pozycji menu...</translation>
-    </message>
-</context>
-<context>
     <name>MissingPreferenceView</name>
     <message>
         <location filename="../src/ui/qml/views/MissingPreferenceView.qml" line="+30"/>
@@ -2987,16 +2667,11 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <source>Add app…</source>
         <translation>Dodaj aplikację…</translation>
     </message>
-</context>
-<context>
-    <name>MissingPreferenceViewHost</name>
     <message>
-        <location filename="../src/extension/views/missing-preference-view-host.cpp" line="+215"/>
         <source>Save preferences</source>
         <translation>Zapisz preferencje</translation>
     </message>
     <message>
-        <location line="+10"/>
         <source>Please fill in all required fields</source>
         <translation>Wypełnij wszystkie wymagane pola</translation>
     </message>
@@ -3083,49 +2758,6 @@ Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośred
         <location line="+1"/>
         <source>Browse and control running media players</source>
         <translation>Przeglądaj i steruj uruchomionymi odtwarzaczami multimediów</translation>
-    </message>
-</context>
-<context>
-    <name>NowPlayingViewHost</name>
-    <message>
-        <location filename="../src/builtins/media/now-playing-view-host.hpp" line="+27"/>
-        <source>Search players...</source>
-        <translation>Szukaj odtwarzaczy...</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Players</source>
-        <translation>Odtwarzacze</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Playing</source>
-        <translation>Odtwarzanie</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Paused</source>
-        <translation>Wstrzymane</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Pause</source>
-        <translation>Wstrzymaj</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Play</source>
-        <translation>Odtwórz</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Next Track</source>
-        <translation>Następny utwór</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Previous Track</source>
-        <translation>Poprzedni utwór</translation>
     </message>
 </context>
 <context>
@@ -3240,14 +2872,6 @@ Powrót do polecenia za chwilę...</translation>
         <location line="+6"/>
         <source>Copy Expiration Date</source>
         <translation>Kopiuj datę wygaśnięcia</translation>
-    </message>
-</context>
-<context>
-    <name>OAuthTokenStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/oauth-token-store-view-host.cpp" line="+12"/>
-        <source>Search token sets...</source>
-        <translation>Szukaj zestawów tokenów...</translation>
     </message>
 </context>
 <context>
@@ -4215,6 +3839,10 @@ Powrót do polecenia za chwilę...</translation>
         <source>Additional list of directories to source scripts from. These directories always take precedence over the default system ones</source>
         <translation>Dodatkowa lista katalogów ze skryptami. Te katalogi zawsze mają pierwszeństwo przed domyślnymi systemowymi</translation>
     </message>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
 </context>
 <context>
     <name>PreviewFontAction</name>
@@ -4282,14 +3910,6 @@ Powrót do polecenia za chwilę...</translation>
         <location filename="../src/builtins/root/provider-search-model.hpp" line="+11"/>
         <source>Results ({count})</source>
         <translation>Wyniki ({count})</translation>
-    </message>
-</context>
-<context>
-    <name>ProviderSearchViewHost</name>
-    <message>
-        <location filename="../src/builtins/root/provider-search-view-host.cpp" line="+15"/>
-        <source>Search %1</source>
-        <translation>Szukaj %1</translation>
     </message>
 </context>
 <context>
@@ -4433,92 +4053,11 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>RaycastStoreDetailHost</name>
-    <message>
-        <location filename="../src/builtins/raycast/raycast-store-detail-host.cpp" line="+41"/>
-        <source>Failed to load extension</source>
-        <translation>Nie udało się wczytać rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
-        <translation>Nie udało się wczytać rozszerzenia „%1”. Może ono nie istnieć albo sklep może być niedostępny.</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Extension Store - %1</source>
-        <translation>Sklep z rozszerzeniami - %1</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <source>This extension should be fully compatible.</source>
-        <translation>To rozszerzenie powinno być w pełni zgodne.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension works but has a few quirks.</source>
-        <translation>To rozszerzenie działa, ale ma kilka niuansów.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>This extension is not compatible.</source>
-        <translation>To rozszerzenie nie jest zgodne.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>No compatibility data is available for this extension.</source>
-        <translation>Brak danych o zgodności dla tego rozszerzenia.</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>No compatibility data is available — this extension may or may not work.</source>
-        <translation>Brak danych o zgodności — to rozszerzenie może działać lub nie.</translation>
-    </message>
-    <message>
-        <location line="+75"/>
-        <source>Extension Store</source>
-        <translation>Sklep z rozszerzeniami</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Report issue</source>
-        <translation>Zgłoś problem</translation>
-    </message>
-</context>
-<context>
     <name>RaycastStoreSection</name>
     <message>
         <location filename="../src/builtins/raycast/raycast-store-model.cpp" line="+46"/>
         <source>Show details</source>
         <translation>Pokaż szczegóły</translation>
-    </message>
-</context>
-<context>
-    <name>RaycastStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/raycast/raycast-store-view-host.cpp" line="+36"/>
-        <source>Browse Raycast extensions</source>
-        <translation>Przeglądaj rozszerzenia Raycast</translation>
-    </message>
-    <message>
-        <location line="+32"/>
-        <source>Failed to fetch extensions</source>
-        <translation>Nie udało się pobrać rozszerzeń</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Extensions</source>
-        <translation>Rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Failed to search extensions</source>
-        <translation>Nie udało się przeszukać rozszerzeń</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Results</source>
-        <translation>Wyniki</translation>
     </message>
 </context>
 <context>
@@ -4906,14 +4445,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>RootViewHost</name>
-    <message>
-        <location filename="../src/builtins/root/root-view-host.hpp" line="+15"/>
-        <source>Search for anything...</source>
-        <translation>Szukaj czegokolwiek...</translation>
-    </message>
-</context>
-<context>
     <name>RunAppleShortcutAction</name>
     <message>
         <location filename="../src/root-search/apple-shortcuts/apple-shortcut-root-provider.cpp" line="-29"/>
@@ -5163,52 +4694,9 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <source>Save a screenshot or screen recording to a file, or try another search.</source>
         <translation>Zapisz zrzut ekranu lub nagranie ekranu do pliku albo spróbuj innego wyszukiwania.</translation>
     </message>
-</context>
-<context>
-    <name>ScreenshotsViewHost</name>
     <message>
-        <location filename="../src/builtins/screenshots/screenshots-view-host.cpp" line="+13"/>
         <source>Search screenshots and recordings...</source>
         <translation>Szukaj zrzutów ekranu i nagrań...</translation>
-    </message>
-</context>
-<context>
-    <name>ScriptExecutorViewHost</name>
-    <message>
-        <location filename="../src/script/script-executor-view-host.cpp" line="+79"/>
-        <source>Script execution failed: %1</source>
-        <translation>Wykonanie skryptu nie powiodło się: %1</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Running... (%1s ago)</source>
-        <translation>Działa... (%1s temu)</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Done in %1s (exit=%2)</source>
-        <translation>Ukończono w %1s (kod wyjścia=%2)</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <location line="+9"/>
-        <source>Script process killed</source>
-        <translation>Proces skryptu zakończony</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Running...</source>
-        <translation>Działa...</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Kill process</source>
-        <translation>Zakończ proces</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Run script again</source>
-        <translation>Uruchom skrypt ponownie</translation>
     </message>
 </context>
 <context>
@@ -5322,79 +4810,9 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <source>Last modified</source>
         <translation>Ostatnia modyfikacja</translation>
     </message>
-</context>
-<context>
-    <name>SearchFilesViewHost</name>
     <message>
-        <location filename="../src/builtins/file/search-files-view-host.cpp" line="+55"/>
         <source>Search for files...</source>
         <translation>Szukaj plików...</translation>
-    </message>
-    <message>
-        <location line="+31"/>
-        <location line="+4"/>
-        <source>Direct file path</source>
-        <translation>Bezpośrednia ścieżka pliku</translation>
-    </message>
-    <message>
-        <location line="+38"/>
-        <source>Recently Accessed</source>
-        <translation>Ostatnio otwierane</translation>
-    </message>
-    <message>
-        <location line="+43"/>
-        <source>Recently Modified</source>
-        <translation>Ostatnio modyfikowane</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Results</source>
-        <translation>Wyniki</translation>
-    </message>
-    <message>
-        <location line="+40"/>
-        <source>All</source>
-        <translation>Wszystkie</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Other</source>
-        <translation>Inne</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Directories</source>
-        <translation>Katalogi</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Images</source>
-        <translation>Obrazy</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Videos</source>
-        <translation>Wideo</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Audio</source>
-        <translation>Audio</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Documents</source>
-        <translation>Dokumenty</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Archives</source>
-        <translation>Archiwa</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Applications</source>
-        <translation>Aplikacje</translation>
     </message>
 </context>
 <context>
@@ -5437,34 +4855,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>SearchTrayViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/search-tray-view-host.hpp" line="+122"/>
-        <source>Search tray items...</source>
-        <translation>Szukaj pozycji zasobnika...</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Attention</source>
-        <translation>Wymaga uwagi</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Browse Menu</source>
-        <translation>Przeglądaj menu</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Activate</source>
-        <translation>Aktywuj</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Secondary Activate</source>
-        <translation>Aktywuj dodatkowo</translation>
-    </message>
-</context>
-<context>
     <name>SetAppFont</name>
     <message>
         <location filename="../src/builtins/font/font-grid-model.cpp" line="-15"/>
@@ -5483,34 +4873,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <location line="+1"/>
         <source>Change the default system web browser</source>
         <translation>Zmień domyślną przeglądarkę systemową</translation>
-    </message>
-</context>
-<context>
-    <name>SetDefaultBrowserViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/set-default-browser-view-host.hpp" line="+22"/>
-        <source>Select a web browser...</source>
-        <translation>Wybierz przeglądarkę internetową...</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Available web browsers</source>
-        <translation>Dostępne przeglądarki internetowe</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Set as default browser</source>
-        <translation>Ustaw jako domyślną przeglądarkę</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Default browser changed</source>
-        <translation>Domyślna przeglądarka zmieniona</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Failed to set default browser</source>
-        <translation>Nie udało się ustawić domyślnej przeglądarki</translation>
     </message>
 </context>
 <context>
@@ -5739,82 +5101,9 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <source>Icon</source>
         <translation>Ikona</translation>
     </message>
-</context>
-<context>
-    <name>ShortcutFormViewHost</name>
     <message>
-        <location filename="../src/builtins/shortcut/shortcut-form-view-host.cpp" line="+46"/>
         <source>Submit</source>
         <translation>Wyślij</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Copy of %1</source>
-        <translation>Kopia %1</translation>
-    </message>
-    <message>
-        <location line="+45"/>
-        <source>Edit &quot;%1&quot;</source>
-        <translation>Edytuj „%1”</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Duplicate &quot;%1&quot;</source>
-        <translation>Duplikuj „%1”</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <location line="+109"/>
-        <location line="+43"/>
-        <source>Default</source>
-        <translation>Domyślne</translation>
-    </message>
-    <message>
-        <location line="-136"/>
-        <source>Selected Text</source>
-        <translation>Zaznaczony tekst</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Clipboard Text</source>
-        <translation>Tekst ze schowka</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Argument</source>
-        <translation>Argument</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <location line="+5"/>
-        <location line="+5"/>
-        <source>Required</source>
-        <translation>Wymagane</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Validation failed</source>
-        <translation>Walidacja nie powiodła się</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Failed to update shortcut</source>
-        <translation>Nie udało się zaktualizować skrótu</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut updated</source>
-        <translation>Skrót zaktualizowany</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Failed to create shortcut</source>
-        <translation>Nie udało się utworzyć skrótu</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Shortcut created</source>
-        <translation>Skrót utworzony</translation>
     </message>
 </context>
 <context>
@@ -5996,86 +5285,55 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <source>If a keyword is typed, it will only be expanded after space or punctuation.</source>
         <translation>Po wpisaniu słowa kluczowego zostanie ono rozwinięte tylko po spacji lub znaku interpunkcyjnym.</translation>
     </message>
-</context>
-<context>
-    <name>SnippetFormViewHost</name>
     <message>
-        <location filename="../src/builtins/snippet/snippet-form-view-host.cpp" line="+33"/>
         <source>Submit</source>
         <translation>Wyślij</translation>
     </message>
     <message>
-        <location line="+8"/>
         <source>Copy of %1</source>
         <translation>Kopia %1</translation>
     </message>
     <message>
-        <location line="+24"/>
         <source>Edit &quot;%1&quot;</source>
         <translation>Edytuj „%1”</translation>
     </message>
     <message>
-        <location line="+2"/>
         <source>Duplicate &quot;%1&quot;</source>
         <translation>Duplikuj „%1”</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <source>2 chars min.</source>
-        <translation>Min. 2 znaki.</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Content should not be empty</source>
-        <translation>Treść nie może być pusta</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Only one {cursor} placeholder is allowed</source>
-        <translation>Dozwolony jest tylko jeden symbol zastępczy {cursor}</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <source>Validation failed</source>
-        <translation>Walidacja nie powiodła się</translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>Snippet updated</source>
-        <translation>Snippet zaktualizowany</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Snippet successfully created</source>
-        <translation>Snippet utworzony pomyślnie</translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>Cursor Position</source>
-        <translation>Pozycja kursora</translation>
-    </message>
-    <message>
-        <location line="+5"/>
         <source>Clipboard Text</source>
         <translation>Tekst ze schowka</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Date</source>
-        <translation>Data</translation>
-    </message>
-    <message>
-        <location line="+7"/>
         <source>Argument</source>
         <translation>Argument</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <source>Validation failed</source>
+        <translation>Walidacja nie powiodła się</translation>
+    </message>
+    <message>
+        <source>Snippet updated</source>
+        <translation>Snippet zaktualizowany</translation>
+    </message>
+    <message>
+        <source>Snippet successfully created</source>
+        <translation>Snippet utworzony pomyślnie</translation>
+    </message>
+    <message>
+        <source>Cursor Position</source>
+        <translation>Pozycja kursora</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
         <source>PowerShell Command</source>
         <translation>Polecenie PowerShell</translation>
     </message>
     <message>
-        <location line="+3"/>
         <source>Shell Command</source>
         <translation>Polecenie powłoki</translation>
     </message>
@@ -6214,14 +5472,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>SwitchWindowsViewHost</name>
-    <message>
-        <location filename="../src/builtins/wm/switch-windows-view-host.cpp" line="+12"/>
-        <source>Search open window...</source>
-        <translation>Szukaj otwartego okna...</translation>
-    </message>
-</context>
-<context>
     <name>SwitchWorkspacesCommand</name>
     <message>
         <location filename="../src/builtins/wm/wm-extension.cpp" line="+11"/>
@@ -6265,23 +5515,9 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <source>Switch to workspace</source>
         <translation>Przełącz na obszar roboczy</translation>
     </message>
-</context>
-<context>
-    <name>SwitchWorkspacesViewHost</name>
     <message>
-        <location filename="../src/builtins/wm/switch-workspaces-view-host.hpp" line="+16"/>
         <source>Open Workspaces</source>
         <translation>Otwórz obszary robocze</translation>
-    </message>
-    <message>
-        <location filename="../src/builtins/wm/switch-workspaces-view-host.cpp" line="+13"/>
-        <source>Search desktops...</source>
-        <translation>Szukaj pulpitów...</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Search workspaces...</source>
-        <translation>Szukaj obszarów roboczych...</translation>
     </message>
 </context>
 <context>
@@ -6334,14 +5570,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
     </message>
 </context>
 <context>
-    <name>SystemRunViewHost</name>
-    <message>
-        <location filename="../src/builtins/system/system-run-view-host.cpp" line="+19"/>
-        <source>Search for a program to execute...</source>
-        <translation>Szukaj programu do uruchomienia...</translation>
-    </message>
-</context>
-<context>
     <name>ThemeExtension</name>
     <message>
         <location filename="../src/builtins/theme/theme-extension.hpp" line="+9"/>
@@ -6370,24 +5598,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <location line="+6"/>
         <source>Copy path</source>
         <translation>Kopiuj ścieżkę</translation>
-    </message>
-</context>
-<context>
-    <name>ThemeViewHost</name>
-    <message>
-        <location filename="../src/builtins/theme/theme-view-host.cpp" line="+22"/>
-        <source>Search for a theme...</source>
-        <translation>Szukaj motywu...</translation>
-    </message>
-    <message>
-        <location line="+53"/>
-        <source>Current Theme</source>
-        <translation>Bieżący motyw</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Available Themes</source>
-        <translation>Dostępne motywy</translation>
     </message>
 </context>
 <context>
@@ -6488,19 +5698,6 @@ Vicinae ma też własny [sklep z rozszerzeniami](vicinae://launch/core/store).
         <location filename="../src/builtins/wm/wm-extension.cpp" line="+34"/>
         <source>Toggle Overview</source>
         <translation>Przełącz przegląd</translation>
-    </message>
-</context>
-<context>
-    <name>TrayMenuViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/search-tray-view-host.hpp" line="-122"/>
-        <source>Search menu...</source>
-        <translation>Szukaj w menu...</translation>
-    </message>
-    <message>
-        <location line="+36"/>
-        <source>Trigger</source>
-        <translation>Wyzwalacz</translation>
     </message>
 </context>
 <context>
@@ -6760,72 +5957,11 @@ Jeśli chcesz zbudować własne rozszerzenie, zajrzyj do [dokumentacji](https://
     </message>
 </context>
 <context>
-    <name>VicinaeStoreDetailHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/vicinae-store-detail-host.cpp" line="+36"/>
-        <source>Failed to load extension</source>
-        <translation>Nie udało się wczytać rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Could not fetch extension data from the store.</source>
-        <translation>Nie udało się pobrać danych rozszerzenia ze sklepu.</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Extension not found</source>
-        <translation>Nie znaleziono rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>The extension &quot;%1&quot; could not be found in the store.</source>
-        <translation>Nie znaleziono rozszerzenia „%1” w sklepie.</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>Extension Store - %1</source>
-        <translation>Sklep z rozszerzeniami - %1</translation>
-    </message>
-    <message>
-        <location line="+73"/>
-        <source>Extension Store</source>
-        <translation>Sklep z rozszerzeniami</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>Report issue</source>
-        <translation>Zgłoś problem</translation>
-    </message>
-</context>
-<context>
     <name>VicinaeStoreSection</name>
     <message>
         <location filename="../src/builtins/vicinae/vicinae-store-model.cpp" line="+42"/>
         <source>Show details</source>
         <translation>Pokaż szczegóły</translation>
-    </message>
-</context>
-<context>
-    <name>VicinaeStoreViewHost</name>
-    <message>
-        <location filename="../src/builtins/vicinae/vicinae-store-view-host.cpp" line="+26"/>
-        <source>Browse Vicinae extensions</source>
-        <translation>Przeglądaj rozszerzenia Vicinae</translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Failed to fetch extensions</source>
-        <translation>Nie udało się pobrać rozszerzeń</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Extensions</source>
-        <translation>Rozszerzenia</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Extension Store</source>
-        <translation>Sklep z rozszerzeniami</translation>
     </message>
 </context>
 <context>
@@ -8381,6 +7517,767 @@ Jeśli chcesz zbudować własne rozszerzenie, zajrzyj do [dokumentacji](https://
         <location filename="../src/services/window-manager/windows/virtual-desktops.cpp" line="+67"/>
         <source>Desktop %1</source>
         <translation>Pulpit %1</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseAppsView</name>
+    <message>
+        <source>Search apps...</source>
+        <translation>Szukaj aplikacji...</translation>
+    </message>
+</context>
+<context>
+    <name>BrowserTabsView</name>
+    <message>
+        <source>Search, focus and close tabs</source>
+        <translation>Wyszukuj, przełączaj i zamykaj karty</translation>
+    </message>
+</context>
+<context>
+    <name>BuiltinIconsView</name>
+    <message>
+        <source>Search icons...</source>
+        <translation>Szukaj ikon...</translation>
+    </message>
+</context>
+<context>
+    <name>CalcHistoryView</name>
+    <message>
+        <source>Search past calculations...</source>
+        <translation>Szukaj wcześniejszych obliczeń...</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardHistoryModel</name>
+    <message>
+        <source>All</source>
+        <translation>Wszystkie</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Tekst</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Obrazy</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Linki</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <translation>Pliki</translation>
+    </message>
+    <message>
+        <source>Decryption failed</source>
+        <translation>Deszyfrowanie nie powiodło się</translation>
+    </message>
+    <message>
+        <source>Vicinae could not decrypt the data for this selection. It was most likely encrypted with a different key and cannot be recovered. You can remove this entry from the history.</source>
+        <translation>Vicinae nie mogło odszyfrować danych tego zaznaczenia. Najprawdopodobniej zostały zaszyfrowane innym kluczem i nie można ich odzyskać. Możesz usunąć ten wpis z historii.</translation>
+    </message>
+    <message>
+        <source>Data unavailable</source>
+        <translation>Dane niedostępne</translation>
+    </message>
+    <message>
+        <source>The data for this selection could not be found on disk.</source>
+        <translation>Nie znaleziono danych tego zaznaczenia na dysku.</translation>
+    </message>
+    <message>
+        <source>Data is encrypted</source>
+        <translation>Dane są zaszyfrowane</translation>
+    </message>
+    <message>
+        <source>Data for this selection was previously encrypted but the clipboard is not currently configured to use encryption. You should be able to fix this by enabling it in the settings.</source>
+        <translation>Dane tego zaznaczenia były wcześniej zaszyfrowane, ale schowek nie jest obecnie skonfigurowany do szyfrowania. Możesz to naprawić, włączając szyfrowanie w ustawieniach.</translation>
+    </message>
+</context>
+<context>
+    <name>SearchFilesModel</name>
+    <message>
+        <source>All</source>
+        <translation>Wszystkie</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Obrazy</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Wyniki</translation>
+    </message>
+    <message>
+        <source>Direct file path</source>
+        <translation>Bezpośrednia ścieżka pliku</translation>
+    </message>
+    <message>
+        <source>Recently Accessed</source>
+        <translation>Ostatnio otwierane</translation>
+    </message>
+    <message>
+        <source>Recently Modified</source>
+        <translation>Ostatnio modyfikowane</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Inne</translation>
+    </message>
+    <message>
+        <source>Directories</source>
+        <translation>Katalogi</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Wideo</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Dokumenty</translation>
+    </message>
+    <message>
+        <source>Archives</source>
+        <translation>Archiwa</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Aplikacje</translation>
+    </message>
+</context>
+<context>
+    <name>CreateExtensionSuccessView</name>
+    <message>
+        <source>Open in %1</source>
+        <translation>Otwórz w %1</translation>
+    </message>
+    <message>
+        <source>Extension created!</source>
+        <translation>Rozszerzenie utworzone!</translation>
+    </message>
+</context>
+<context>
+    <name>DeveloperBridge</name>
+    <message>
+        <source>
+# Extension successfully created
+
+Your new extension %1 has been succesfully created at `%2`.
+
+For commands from this extension to be picked up by Vicinae, you need to run your extension in development mode at least once:
+
+```bash
+cd &apos;%2&apos;
+npm install
+npm run dev
+```
+
+You can learn more about extension development in the [Vicinae documentation](https://docs.vicinae.com/).
+</source>
+        <translation>
+# Rozszerzenie utworzone pomyślnie
+
+Twoje nowe rozszerzenie %1 zostało pomyślnie utworzone w `%2`.
+
+Aby polecenia tego rozszerzenia były widoczne w Vicinae, musisz uruchomić rozszerzenie w trybie deweloperskim co najmniej raz:
+
+```bash
+cd &apos;%2&apos;
+npm install
+npm run dev
+```
+
+Więcej o tworzeniu rozszerzeń dowiesz się z [dokumentacji Vicinae](https://docs.vicinae.com/).
+</translation>
+    </message>
+    <message>
+        <source>Min. 3 chars</source>
+        <translation>Min. 3 znaki</translation>
+    </message>
+    <message>
+        <source>Min. 16 chars</source>
+        <translation>Min. 16 znaków</translation>
+    </message>
+    <message>
+        <source>Must exist</source>
+        <translation>Musi istnieć</translation>
+    </message>
+</context>
+<context>
+    <name>DMenuModel</name>
+    <message>
+        <source>Pass search text</source>
+        <translation>Przekaż tekst wyszukiwania</translation>
+    </message>
+    <message>
+        <source>Pass and copy search text</source>
+        <translation>Przekaż i skopiuj tekst wyszukiwania</translation>
+    </message>
+</context>
+<context>
+    <name>EmojiGridView</name>
+    <message>
+        <source>Search for emojis and symbols...</source>
+        <translation>Szukaj emoji i symboli...</translation>
+    </message>
+</context>
+<context>
+    <name>ExtensionErrorView</name>
+    <message>
+        <source># Extension crashed 💥!
+
+This extension threw an uncaught exception and crashed as a result.
+
+Find the full stacktrace below. You can also directly copy it from the action menu.
+
+```
+%1
+```</source>
+        <translation># Rozszerzenie uległo awarii 💥!
+
+To rozszerzenie wyrzuciło nieprzechwycony wyjątek i w wyniku tego uległo awarii.
+
+Pełny ślad stosu znajduje się poniżej. Możesz go też skopiować bezpośrednio z menu akcji.
+
+```
+%1
+```</translation>
+    </message>
+</context>
+<context>
+    <name>BrowseFontsView</name>
+    <message>
+        <source>Search fonts...</source>
+        <translation>Szukaj czcionek...</translation>
+    </message>
+</context>
+<context>
+    <name>InstalledExtensionsView</name>
+    <message>
+        <source>Search extensions...</source>
+        <translation>Szukaj rozszerzeń...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageItemView</name>
+    <message>
+        <source>Search items...</source>
+        <translation>Szukaj elementów...</translation>
+    </message>
+</context>
+<context>
+    <name>LocalStorageView</name>
+    <message>
+        <source>Search namespaces...</source>
+        <translation>Szukaj przestrzeni nazw...</translation>
+    </message>
+</context>
+<context>
+    <name>ManageFallbackView</name>
+    <message>
+        <source>Search commands...</source>
+        <translation>Szukaj poleceń...</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardPreferences</name>
+    <message>
+        <source>Never</source>
+        <translation>Nigdy</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleFormView</name>
+    <message>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <source>Applications</source>
+        <translation>Aplikacje</translation>
+    </message>
+</context>
+<context>
+    <name>ManageShortcutsView</name>
+    <message>
+        <source>Search shortcuts...</source>
+        <translation>Szukaj skrótów...</translation>
+    </message>
+</context>
+<context>
+    <name>ChatSession</name>
+    <message>
+        <source>File</source>
+        <translation>Plik</translation>
+    </message>
+</context>
+<context>
+    <name>ManageSnippetsView</name>
+    <message>
+        <source>No snippets</source>
+        <translation>Brak snippetów</translation>
+    </message>
+    <message>
+        <source>Create a snippet to get started</source>
+        <translation>Utwórz snippet, aby rozpocząć</translation>
+    </message>
+    <message>
+        <source>Search for snippets...</source>
+        <translation>Szukaj snippetów...</translation>
+    </message>
+</context>
+<context>
+    <name>NowPlayingView</name>
+    <message>
+        <source>Search players...</source>
+        <translation>Szukaj odtwarzaczy...</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Odtwarzacze</translation>
+    </message>
+    <message>
+        <source>Playing</source>
+        <translation>Odtwarzanie</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>Wstrzymane</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Wstrzymaj</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Odtwórz</translation>
+    </message>
+    <message>
+        <source>Next Track</source>
+        <translation>Następny utwór</translation>
+    </message>
+    <message>
+        <source>Previous Track</source>
+        <translation>Poprzedni utwór</translation>
+    </message>
+</context>
+<context>
+    <name>OAuthTokenStoreView</name>
+    <message>
+        <source>Search token sets...</source>
+        <translation>Szukaj zestawów tokenów...</translation>
+    </message>
+</context>
+<context>
+    <name>ProviderSearchView</name>
+    <message>
+        <source>Search %1</source>
+        <translation>Szukaj %1</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>Nie udało się wczytać rozszerzenia</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be loaded. It may not exist or the store may be unreachable.</source>
+        <translation>Nie udało się wczytać rozszerzenia „%1”. Może ono nie istnieć albo sklep może być niedostępny.</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Sklep z rozszerzeniami - %1</translation>
+    </message>
+    <message>
+        <source>This extension should be fully compatible.</source>
+        <translation>To rozszerzenie powinno być w pełni zgodne.</translation>
+    </message>
+    <message>
+        <source>This extension works but has a few quirks.</source>
+        <translation>To rozszerzenie działa, ale ma kilka niuansów.</translation>
+    </message>
+    <message>
+        <source>This extension is not compatible.</source>
+        <translation>To rozszerzenie nie jest zgodne.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available for this extension.</source>
+        <translation>Brak danych o zgodności dla tego rozszerzenia.</translation>
+    </message>
+    <message>
+        <source>No compatibility data is available — this extension may or may not work.</source>
+        <translation>Brak danych o zgodności — to rozszerzenie może działać lub nie.</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Sklep z rozszerzeniami</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>Zgłoś problem</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreDetail</name>
+    <message>
+        <source>Failed to load extension</source>
+        <translation>Nie udało się wczytać rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Extension Store - %1</source>
+        <translation>Sklep z rozszerzeniami - %1</translation>
+    </message>
+    <message>
+        <source>Extension Store</source>
+        <translation>Sklep z rozszerzeniami</translation>
+    </message>
+    <message>
+        <source>Report issue</source>
+        <translation>Zgłoś problem</translation>
+    </message>
+    <message>
+        <source>Could not fetch extension data from the store.</source>
+        <translation>Nie udało się pobrać danych rozszerzenia ze sklepu.</translation>
+    </message>
+    <message>
+        <source>Extension not found</source>
+        <translation>Nie znaleziono rozszerzenia</translation>
+    </message>
+    <message>
+        <source>The extension &quot;%1&quot; could not be found in the store.</source>
+        <translation>Nie znaleziono rozszerzenia „%1” w sklepie.</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreView</name>
+    <message>
+        <source>Extension Store</source>
+        <translation>Sklep z rozszerzeniami</translation>
+    </message>
+    <message>
+        <source>Browse Vicinae extensions</source>
+        <translation>Przeglądaj rozszerzenia Vicinae</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>Nie udało się pobrać rozszerzeń</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Rozszerzenia</translation>
+    </message>
+    <message>
+        <source>Failed to search extensions</source>
+        <translation>Nie udało się przeszukać rozszerzeń</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Wyniki</translation>
+    </message>
+</context>
+<context>
+    <name>RaycastStoreView</name>
+    <message>
+        <source>Browse Raycast extensions</source>
+        <translation>Przeglądaj rozszerzenia Raycast</translation>
+    </message>
+</context>
+<context>
+    <name>VicinaeStoreModel</name>
+    <message>
+        <source>Failed to fetch extensions</source>
+        <translation>Nie udało się pobrać rozszerzeń</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Rozszerzenia</translation>
+    </message>
+</context>
+<context>
+    <name>RootSearchView</name>
+    <message>
+        <source>Search for anything...</source>
+        <translation>Szukaj czegokolwiek...</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptExecutorView</name>
+    <message>
+        <source>Kill process</source>
+        <translation>Zakończ proces</translation>
+    </message>
+    <message>
+        <source>Run script again</source>
+        <translation>Uruchom skrypt ponownie</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptRun</name>
+    <message>
+        <source>Script execution failed: %1</source>
+        <translation>Wykonanie skryptu nie powiodło się: %1</translation>
+    </message>
+    <message>
+        <source>Running... (%1s ago)</source>
+        <translation>Działa... (%1s temu)</translation>
+    </message>
+    <message>
+        <source>Done in %1s (exit=%2)</source>
+        <translation>Ukończono w %1s (kod wyjścia=%2)</translation>
+    </message>
+    <message>
+        <source>Script process killed</source>
+        <translation>Proces skryptu zakończony</translation>
+    </message>
+    <message>
+        <source>Running...</source>
+        <translation>Działa...</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStylesSection</name>
+    <message>
+        <source>Applications</source>
+        <translation>Aplikacje</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Domyślne</translation>
+    </message>
+</context>
+<context>
+    <name>SearchTraySection</name>
+    <message>
+        <source>Attention</source>
+        <translation>Wymaga uwagi</translation>
+    </message>
+    <message>
+        <source>Browse Menu</source>
+        <translation>Przeglądaj menu</translation>
+    </message>
+    <message>
+        <source>Activate</source>
+        <translation>Aktywuj</translation>
+    </message>
+    <message>
+        <source>Secondary Activate</source>
+        <translation>Aktywuj dodatkowo</translation>
+    </message>
+</context>
+<context>
+    <name>SearchTrayView</name>
+    <message>
+        <source>Search tray items...</source>
+        <translation>Szukaj pozycji zasobnika...</translation>
+    </message>
+</context>
+<context>
+    <name>DefaultBrowserSection</name>
+    <message>
+        <source>Available web browsers</source>
+        <translation>Dostępne przeglądarki internetowe</translation>
+    </message>
+    <message>
+        <source>Set as default browser</source>
+        <translation>Ustaw jako domyślną przeglądarkę</translation>
+    </message>
+    <message>
+        <source>Default browser changed</source>
+        <translation>Domyślna przeglądarka zmieniona</translation>
+    </message>
+    <message>
+        <source>Failed to set default browser</source>
+        <translation>Nie udało się ustawić domyślnej przeglądarki</translation>
+    </message>
+</context>
+<context>
+    <name>SetDefaultBrowserView</name>
+    <message>
+        <source>Select a web browser...</source>
+        <translation>Wybierz przeglądarkę internetową...</translation>
+    </message>
+</context>
+<context>
+    <name>AiCommandForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Kopia %1</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>Edytuj „%1”</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>Duplikuj „%1”</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Domyślne</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Zaznaczony tekst</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>Argument</translation>
+    </message>
+</context>
+<context>
+    <name>DictationStyleForm</name>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>Edytuj „%1”</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutForm</name>
+    <message>
+        <source>Copy of %1</source>
+        <translation>Kopia %1</translation>
+    </message>
+    <message>
+        <source>Edit &quot;%1&quot;</source>
+        <translation>Edytuj „%1”</translation>
+    </message>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>Duplikuj „%1”</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Domyślne</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Zaznaczony tekst</translation>
+    </message>
+    <message>
+        <source>Clipboard Text</source>
+        <translation>Tekst ze schowka</translation>
+    </message>
+    <message>
+        <source>Argument</source>
+        <translation>Argument</translation>
+    </message>
+    <message>
+        <source>Required</source>
+        <translation>Wymagane</translation>
+    </message>
+    <message>
+        <source>Validation failed</source>
+        <translation>Walidacja nie powiodła się</translation>
+    </message>
+    <message>
+        <source>Failed to update shortcut</source>
+        <translation>Nie udało się zaktualizować skrótu</translation>
+    </message>
+    <message>
+        <source>Shortcut updated</source>
+        <translation>Skrót zaktualizowany</translation>
+    </message>
+    <message>
+        <source>Failed to create shortcut</source>
+        <translation>Nie udało się utworzyć skrótu</translation>
+    </message>
+    <message>
+        <source>Shortcut created</source>
+        <translation>Skrót utworzony</translation>
+    </message>
+</context>
+<context>
+    <name>SnippetService</name>
+    <message>
+        <source>2 chars min.</source>
+        <translation>Min. 2 znaki.</translation>
+    </message>
+    <message>
+        <source>Content should not be empty</source>
+        <translation>Treść nie może być pusta</translation>
+    </message>
+    <message>
+        <source>Only one {cursor} placeholder is allowed</source>
+        <translation>Dozwolony jest tylko jeden symbol zastępczy {cursor}</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWindowsView</name>
+    <message>
+        <source>Search open window...</source>
+        <translation>Szukaj otwartego okna...</translation>
+    </message>
+</context>
+<context>
+    <name>SwitchWorkspacesView</name>
+    <message>
+        <source>Search desktops...</source>
+        <translation>Szukaj pulpitów...</translation>
+    </message>
+    <message>
+        <source>Search workspaces...</source>
+        <translation>Szukaj obszarów roboczych...</translation>
+    </message>
+</context>
+<context>
+    <name>SystemRunView</name>
+    <message>
+        <source>Search for a program to execute...</source>
+        <translation>Szukaj programu do uruchomienia...</translation>
+    </message>
+</context>
+<context>
+    <name>SetThemeView</name>
+    <message>
+        <source>Search for a theme...</source>
+        <translation>Szukaj motywu...</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeListModel</name>
+    <message>
+        <source>Current Theme</source>
+        <translation>Bieżący motyw</translation>
+    </message>
+    <message>
+        <source>Available Themes</source>
+        <translation>Dostępne motywy</translation>
+    </message>
+</context>
+<context>
+    <name>TrayMenuSection</name>
+    <message>
+        <source>Trigger</source>
+        <translation>Wyzwalacz</translation>
+    </message>
+</context>
+<context>
+    <name>TrayMenuView</name>
+    <message>
+        <source>Search menu...</source>
+        <translation>Szukaj w menu...</translation>
+    </message>
+</context>
+<context>
+    <name>SearchMenuBarView</name>
+    <message>
+        <source>Filter by menu item title...</source>
+        <translation>Filtruj po tytule pozycji menu...</translation>
     </message>
 </context>
 </TS>

@@ -18,6 +18,7 @@ public:
   Q_INVOKABLE ImageUrl withBackgroundTint(const QString &tint) const;
   Q_INVOKABLE ImageUrl withFillColor(const QColor &color) const;
   Q_INVOKABLE ImageUrl withBadge(BuiltinIcon icon) const;
+  Q_INVOKABLE QString toString() const { return m_url.toString(); }
 
   const ImageURL &imageUrl() const;
   bool isValid() const;
