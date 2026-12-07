@@ -404,7 +404,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     registry->setOAuthService(std::move(oauthService));
     registry->setPowerManager(std::make_unique<PowerManager>());
     registry->setTrayHost(createTrayHost());
-    registry->setTrash(createTrash());
+    registry->setTrash(createTrash(*registry->appDb()));
     registry->setGlobalShortcuts(std::move(globalShortcutService));
     registry->setAudioControl(std::make_unique<AudioControlService>());
     registry->setMediaControl(std::make_unique<MediaControlService>(*registry->audioControl()));

@@ -2,4 +2,6 @@
 #include <memory>
 #include "services/trash/abstract-trash.hpp"
 
-std::unique_ptr<AbstractTrash> createTrash();
+class AppService;
+
+std::unique_ptr<AbstractTrash> createTrash(const AppService &appDb);

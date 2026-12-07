@@ -967,6 +967,8 @@ if (APPLE)
 		src/root-search/apple-shortcuts/apple-shortcut-root-provider.cpp
 		src/services/apple-shortcuts/apple-shortcuts.hpp
 		src/services/apple-shortcuts/apple-shortcuts.mm
+		src/services/trash/macos/macos-trash.hpp
+		src/services/trash/macos/macos-trash.mm
 		src/services/global-shortcuts/macos-global-shortcut-backend.hpp
 		src/services/global-shortcuts/macos-global-shortcut-backend.cpp
 		src/internal/keyboard/keyboard-macos.hpp
@@ -1022,6 +1024,7 @@ if (APPLE)
 		src/services/clipboard/macos/macos-clipboard-server.mm
 		src/root-search/macos-settings/macos-settings-root-provider.mm
 		src/services/apple-shortcuts/apple-shortcuts.mm
+		src/services/trash/macos/macos-trash.mm
 		src/services/files-service/macos/spotlight-file-indexer.mm
 		src/services/files-service/macos/spotlight-recent-files-provider.mm
 		src/services/tray/macos/tray-service-macos.mm
@@ -1106,6 +1109,8 @@ elseif (WIN32)
 		src/services/audio-control/windows/wasapi-audio-control.cpp
 		src/services/media-control/windows/windows-media-control.hpp
 		src/services/media-control/windows/windows-media-control.cpp
+		src/services/trash/windows/windows-trash.hpp
+		src/services/trash/windows/windows-trash.cpp
 		src/services/power-manager/windows/windows-power-manager.hpp
 		src/services/power-manager/windows/windows-power-manager.cpp
 		src/utils/win-chassis.hpp
