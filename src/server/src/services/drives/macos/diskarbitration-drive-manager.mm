@@ -114,6 +114,23 @@ DriveConnection driveConnection(NSDictionary *drive) {
   return DriveConnection::Unknown;
 }
 
+QString text(NSDictionary *description, CFStringRef key) {
+  return QString::fromNSString(description[(__bridge NSString *)key]).trimmed();
+}
+
+QString driveModel(NSDictionary *drive) {
+  return QStringList{text(drive, kDADiskDescriptionDeviceVendorKey), text(drive, kDADiskDescriptionDeviceModelKey)}
+      .join(' ')
+      .trimmed();
+}
+
+bool isEjectable(NSDictionary *drive) {
+  const auto flag = [drive](CFStringRef key) { return [drive[(__bridge NSString *)key] boolValue]; };
+
+  return !flag(kDADiskDescriptionDeviceInternalKey) || flag(kDADiskDescriptionMediaEjectableKey) ||
+         flag(kDADiskDescriptionMediaRemovableKey);
+}
+
 std::string dissenterMessage(DADissenterRef dissenter) {
   if (NSString *const reason = (__bridge NSString *)DADissenterGetStatusString(dissenter)) {
     return reason.UTF8String;
@@ -198,12 +215,6 @@ std::vector<Volume> mountedVolumes(DASessionRef session) {
     NSDictionary *const description = CFBridgingRelease(DADiskCopyDescription((__bridge DADiskRef)disk));
     NSDictionary *const driveDescription =
         CFBridgingRelease(DADiskCopyDescription((__bridge DADiskRef)drive));
-    const auto flag = [driveDescription](CFStringRef key) {
-      return [driveDescription[(__bridge NSString *)key] boolValue];
-    };
-    const auto string = [](NSDictionary *dict, CFStringRef key) {
-      return QString::fromNSString(dict[(__bridge NSString *)key]).trimmed();
-    };
     const QString bsdName = QString::fromUtf8(DADiskGetBSDName((__bridge DADiskRef)disk));
 
     volumes.emplace_back(Volume{
@@ -211,21 +222,78 @@ std::vector<Volume> mountedVolumes(DASessionRef session) {
         .driveId = QString::fromUtf8(DADiskGetBSDName((__bridge DADiskRef)drive)),
         .label = QString::fromNSString(values[NSURLVolumeLocalizedNameKey]),
         .mountPoint = url.fileSystemRepresentation,
-        .filesystem = string(description, kDADiskDescriptionVolumeKindKey),
+        .filesystem = text(description, kDADiskDescriptionVolumeKindKey),
         .device = QStringLiteral("/dev/") + bsdName,
-        .driveModel = QStringList{string(driveDescription, kDADiskDescriptionDeviceVendorKey),
-                                  string(driveDescription, kDADiskDescriptionDeviceModelKey)}
-                          .join(' ')
-                          .trimmed(),
+        .driveModel = driveModel(driveDescription),
         .connection = driveConnection(driveDescription),
-        .ejectable = ![values[NSURLVolumeIsRootFileSystemKey] boolValue] &&
-                     (!flag(kDADiskDescriptionDeviceInternalKey) ||
-                      flag(kDADiskDescriptionMediaEjectableKey) || flag(kDADiskDescriptionMediaRemovableKey)),
+        .ejectable = ![values[NSURLVolumeIsRootFileSystemKey] boolValue] && isEjectable(driveDescription),
         .readOnly = [values[NSURLVolumeIsReadOnlyKey] boolValue],
     });
   }
 
   return volumes;
+}
+
+// drives with a mounted volume, hidden ones included (such as the system's cryptex disk images)
+NSSet<NSString *> *drivesWithMountedVolumes(DASessionRef session) {
+  NSMutableSet<NSString *> *const drives = [NSMutableSet set];
+
+  for (NSURL *url in [NSFileManager.defaultManager mountedVolumeURLsIncludingResourceValuesForKeys:nil
+                                                                                           options:0]) {
+    const id disk =
+        CFBridgingRelease(DADiskCreateFromVolumePath(kCFAllocatorDefault, session, (__bridge CFURLRef)url));
+    const id drive = disk ? physicalDrive(session, (__bridge DADiskRef)disk) : nil;
+
+    if (drive) [drives addObject:@(DADiskGetBSDName((__bridge DADiskRef)drive))];
+  }
+
+  return drives;
+}
+
+// one entry per ejectable drive with media and no volume mounted, not even a hidden one
+void appendDrives(DASessionRef session, std::vector<Volume> &volumes) {
+  NSSet<NSString *> *const mounted = drivesWithMountedVolumes(session);
+  NSDictionary *const matching =
+      @{@kIOProviderClassKey : @kIOMediaClass, @kIOPropertyMatchKey : @{@kIOMediaWholeKey : @YES}};
+  io_iterator_t media = IO_OBJECT_NULL;
+
+  if (IOServiceGetMatchingServices(kIOMainPortDefault, (CFDictionaryRef)CFBridgingRetain(matching), &media) !=
+      KERN_SUCCESS) {
+    return;
+  }
+
+  while (const io_registry_entry_t entry = IOIteratorNext(media)) {
+    const id disk = createDisk(session, entry);
+    const io_registry_entry_t drive = disk ? driveMedia((__bridge DADiskRef)disk) : IO_OBJECT_NULL;
+    // synthesized disks such as APFS containers sit on top of their drive's media
+    const bool isDrive = drive != IO_OBJECT_NULL && IOObjectIsEqualTo(drive, entry);
+    const char *const bsdName = disk ? DADiskGetBSDName((__bridge DADiskRef)disk) : nullptr;
+
+    if (drive != IO_OBJECT_NULL) IOObjectRelease(drive);
+    IOObjectRelease(entry);
+
+    if (!isDrive || !bsdName || [mounted containsObject:@(bsdName)]) continue;
+
+    NSDictionary *const description = CFBridgingRelease(DADiskCopyDescription((__bridge DADiskRef)disk));
+
+    if (!isEjectable(description)) continue;
+
+    const QString name = QString::fromUtf8(bsdName);
+
+    volumes.emplace_back(Volume{
+        .id = name,
+        .driveId = name,
+        .label = text(description, kDADiskDescriptionVolumeNameKey),
+        .filesystem = text(description, kDADiskDescriptionVolumeKindKey),
+        .device = QStringLiteral("/dev/") + name,
+        .driveModel = driveModel(description),
+        .connection = driveConnection(description),
+        .ejectable = true,
+        .readOnly = ![description[(__bridge NSString *)kDADiskDescriptionMediaWritableKey] boolValue],
+        .bytesTotal = [description[(__bridge NSString *)kDADiskDescriptionMediaSizeKey] unsignedLongLongValue],
+    });
+  }
+  IOObjectRelease(media);
 }
 
 } // namespace
@@ -247,7 +315,13 @@ DiskArbitrationDriveManager::~DiskArbitrationDriveManager() {
   CFRelease(m_session);
 }
 
-std::vector<Volume> DiskArbitrationDriveManager::listVolumes() const { return mountedVolumes(m_session); }
+std::vector<Volume> DiskArbitrationDriveManager::listVolumes() const {
+  auto volumes = mountedVolumes(m_session);
+
+  appendDrives(m_session, volumes);
+
+  return volumes;
+}
 
 QFuture<EjectResult> DiskArbitrationDriveManager::eject(const QString &volumeId) {
   auto job = std::make_unique<EjectJob>();
