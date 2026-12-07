@@ -51,7 +51,7 @@ void ExtensionCommandRuntime::initialize() {
   auto &ctx = *context();
 
   auto *eventCore = new ExtEventCoreService(*m_transport);
-  auto *app = new ExtApplicationService(*m_transport, *services->appDb());
+  auto *app = new ExtApplicationService(*m_transport, *services->appDb(), *services->trash());
   m_ui = new ExtUIService(*m_transport, context()->navigation.get(), m_command, eventCore,
                           *services->toastService(), *services->selectionService());
   if (m_headless) {

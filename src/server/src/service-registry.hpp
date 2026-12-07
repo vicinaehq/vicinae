@@ -26,6 +26,7 @@ class WindowManager;
 class WallpaperManager;
 class PowerManager;
 class AbstractTrayHost;
+class AbstractTrash;
 class ScriptCommandService;
 class AbstractSnippetServer;
 #ifdef Q_OS_LINUX
@@ -93,6 +94,7 @@ public:
   OAuthService *oauthService() const;
   PowerManager *powerManager() const;
   AbstractTrayHost *trayHost() const;
+  AbstractTrash *trash() const;
   ScriptCommandService *scriptDb() const;
   BrowserExtensionService *browserExtension() const;
 #ifdef Q_OS_LINUX
@@ -123,6 +125,7 @@ public:
 
   void setPowerManager(std::unique_ptr<PowerManager> manager);
   void setTrayHost(std::unique_ptr<AbstractTrayHost> service);
+  void setTrash(std::unique_ptr<AbstractTrash> service);
   void setWindowManager(std::unique_ptr<WindowManager> manager);
   void setWallpaperManager(std::unique_ptr<WallpaperManager> manager);
   void setRootItemManager(std::unique_ptr<RootItemManager> manager);
@@ -197,6 +200,7 @@ private:
   std::unique_ptr<OAuthService> m_oauthService;
   std::unique_ptr<PowerManager> m_powerManager;
   std::unique_ptr<AbstractTrayHost> m_trayHost;
+  std::unique_ptr<AbstractTrash> m_trash;
   std::unique_ptr<ScriptCommandService> m_scriptCommandService;
   std::unique_ptr<BrowserExtensionService> m_browserExtensionService;
 #ifdef Q_OS_LINUX

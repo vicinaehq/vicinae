@@ -22,6 +22,7 @@ service Application {
   fn getDefault(target: string) => Application;
   fn showInFileBrowser(target: string, select: bool) => void;
   fn runInTerminal(opts: RunInTerminalPayload) => bool;
+  fn trash(paths: string[]) => void;
 };
 
 struct ThemedImageSource {

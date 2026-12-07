@@ -331,6 +331,10 @@ class ApplicationService {
 		return this.transport.request("Application/runInTerminal", { opts});	
 	}
 
+	trash(paths: string[]): Promise<void> {
+		return this.transport.request("Application/trash", { paths});	
+	}
+
 }
 
 class UIService {
