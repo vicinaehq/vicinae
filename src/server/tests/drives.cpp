@@ -30,6 +30,10 @@ Volume volume(const QString &id, const QString &drive, const std::filesystem::pa
   return {.id = id, .driveId = drive, .mountPoint = mountPoint, .ejectable = ejectable};
 }
 
+Volume unmountedDrive(const QString &id, const QString &label) {
+  return {.id = id, .driveId = id, .label = label, .ejectable = true};
+}
+
 std::vector<QString> ids(const std::vector<Volume> &volumes) {
   std::vector<QString> result;
   result.reserve(volumes.size());
@@ -75,6 +79,38 @@ private slots:
     QVERIFY(home.bytesTotal > 0);
     QVERIFY(home.bytesFree <= home.bytesTotal);
     QCOMPARE(gone.bytesTotal, std::uint64_t(0));
+  }
+
+  void driveEntriesOnlyShowForDrivesWithNothingMounted() {
+    FakeDriveManager drives;
+    drives.volumes_ = {
+        unmountedDrive("usb", "Cruzer"),
+        volume("usb1", "usb", "/media/p1", true),
+        unmountedDrive("stick", "ISOIMAGE"),
+        volume("root", "d0", "/", false),
+    };
+
+    QCOMPARE(ids(drives.volumes()), (std::vector<QString>{"root", "usb1", "stick"}));
+  }
+
+  void driveEntriesComeAfterVolumesSortedByLabel() {
+    FakeDriveManager drives;
+    drives.volumes_ = {
+        unmountedDrive("b", "Zeta"),
+        unmountedDrive("a", "Alpha"),
+        volume("root", "d0", "/", false),
+    };
+
+    QCOMPARE(ids(drives.volumes()), (std::vector<QString>{"root", "a", "b"}));
+  }
+
+  void ejectAllIncludesUnmountedDrives() {
+    FakeDriveManager drives;
+    drives.volumes_ = {volume("root", "d0", "/", false), unmountedDrive("stick", "ISOIMAGE")};
+
+    const auto result = waitFor(drives.ejectAll());
+
+    QCOMPARE(ids(result.ejected), (std::vector<QString>{"stick"}));
   }
 
   void ejectTargetsKeepOneEjectableVolumePerDrive() {

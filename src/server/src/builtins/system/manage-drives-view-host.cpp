@@ -55,8 +55,11 @@ void ejectVolume(const ApplicationContext *ctx, const Volume &volume) {
 
 QString Drives::displayName(const Volume &volume) {
   if (!volume.label.isEmpty()) return volume.label;
-  if (const auto name = volume.mountPoint.filename(); !name.empty()) return nativePath(name);
-  return nativePath(volume.mountPoint);
+  if (volume.mountPoint) {
+    if (const auto name = volume.mountPoint->filename(); !name.empty()) return nativePath(name);
+    return nativePath(*volume.mountPoint);
+  }
+  return volume.driveModel.isEmpty() ? volume.device : volume.driveModel;
 }
 
 void ManageDrivesViewHost::onMount() {
@@ -73,7 +76,9 @@ void ManageDrivesViewHost::onMount() {
 void ManageDrivesViewHost::reload() { setItems(context()->services->drives()->provider()->volumes()); }
 
 QString ManageDrivesViewHost::displaySubtitle(const ItemType &v) const {
-  const auto mountPoint = nativePath(v.mountPoint);
+  if (!v.mountPoint) return tr("Not mounted");
+
+  const auto mountPoint = nativePath(*v.mountPoint);
   return mountPoint == displayTitle(v) ? QString() : mountPoint;
 }
 
@@ -91,15 +96,17 @@ std::unique_ptr<ActionPanelState> ManageDrivesViewHost::buildActionPanel(const I
   auto panel = std::make_unique<ListActionPanelState>();
   auto *main = panel->createSection();
 
-  auto *open = new StaticAction(tr("Open"), ImageURL::builtin(BuiltinIcon::Folder),
-                                [path = v.mountPoint](ApplicationContext *ctx) {
-                                  if (!ctx->services->appDb()->showInFileBrowser(path, false)) {
-                                    ctx->services->toastService()->failure(tr("Failed to open folder"));
-                                    return;
-                                  }
-                                  ctx->navigation->closeWindow();
-                                });
-  main->addAction(open);
+  if (v.mountPoint) {
+    auto *open = new StaticAction(tr("Open"), ImageURL::builtin(BuiltinIcon::Folder),
+                                  [path = *v.mountPoint](ApplicationContext *ctx) {
+                                    if (!ctx->services->appDb()->showInFileBrowser(path, false)) {
+                                      ctx->services->toastService()->failure(tr("Failed to open folder"));
+                                      return;
+                                    }
+                                    ctx->navigation->closeWindow();
+                                  });
+    main->addAction(open);
+  }
 
   if (v.ejectable) {
     auto *eject = new StaticAction(tr("Eject"), ImageURL::builtin(BuiltinIcon::Eject),
@@ -108,9 +115,12 @@ std::unique_ptr<ActionPanelState> ManageDrivesViewHost::buildActionPanel(const I
     main->addAction(eject);
   }
 
-  auto *copy = new CopyToClipboardAction(Clipboard::Text(nativePath(v.mountPoint)), tr("Copy Mount Point"));
-  copy->setShortcut(Keybind::CopyAction);
-  main->addAction(copy);
+  if (v.mountPoint) {
+    auto *copy =
+        new CopyToClipboardAction(Clipboard::Text(nativePath(*v.mountPoint)), tr("Copy Mount Point"));
+    copy->setShortcut(Keybind::CopyAction);
+    main->addAction(copy);
+  }
 
   return panel;
 }
@@ -122,10 +132,10 @@ std::optional<ListItemDetail> ManageDrivesViewHost::displayDetail(const ItemType
     meta.append(QVariantMap{{QStringLiteral("label"), label}, {QStringLiteral("value"), value}});
   };
 
-  add(tr("Mount Point"), nativePath(v.mountPoint));
+  add(tr("Mount Point"), v.mountPoint ? nativePath(*v.mountPoint) : tr("Not mounted"));
   add(tr("Filesystem"), v.filesystem);
-  if (v.bytesTotal > 0) {
-    add(tr("Capacity"), dataSize(v.bytesTotal));
+  if (v.bytesTotal > 0) add(tr("Capacity"), dataSize(v.bytesTotal));
+  if (v.bytesTotal > 0 && v.mountPoint) {
     add(tr("Used"), dataSize(v.bytesTotal - std::min(v.bytesFree, v.bytesTotal)));
     add(tr("Free"), dataSize(v.bytesFree));
   }

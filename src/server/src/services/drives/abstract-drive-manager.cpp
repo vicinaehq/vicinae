@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <ranges>
+#include <tuple>
 #include <unordered_set>
 #include <QStorageInfo>
 #include "services/drives/abstract-drive-manager.hpp"
@@ -19,16 +20,22 @@ std::vector<Volume> ejectTargets(std::vector<Volume> volumes) {
 
 std::vector<Volume> AbstractDriveManager::volumes() const {
   auto volumes = listVolumes();
+  std::unordered_set<QString> mountedDrives;
 
   for (auto &volume : volumes) {
-    const QStorageInfo info(QString::fromStdU16String(volume.mountPoint.u16string()));
+    if (!volume.mountPoint) continue;
 
+    const QStorageInfo info(QString::fromStdU16String(volume.mountPoint->u16string()));
+
+    mountedDrives.insert(volume.driveId);
     if (!info.isValid()) continue;
     volume.bytesTotal = static_cast<std::uint64_t>(info.bytesTotal());
     volume.bytesFree = static_cast<std::uint64_t>(info.bytesAvailable());
   }
 
-  std::ranges::sort(volumes, {}, &Volume::mountPoint);
+  std::erase_if(volumes, [&](const Volume &v) { return !v.mountPoint && mountedDrives.contains(v.driveId); });
+  std::ranges::sort(volumes, {},
+                    [](const Volume &v) { return std::tuple{!v.mountPoint, v.mountPoint, v.label}; });
 
   return volumes;
 }

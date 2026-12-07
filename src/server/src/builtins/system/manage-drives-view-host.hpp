@@ -6,11 +6,13 @@
 
 template <> struct fuzzy::FuzzySearchable<Volume> {
   static fuzzy::Match score(const Volume &v, const fuzzy::Query &query) {
-    return fuzzy::scoreWeighted({{v.label.toStdString(), 1.0},
-                                 {QString::fromStdU16String(v.mountPoint.u16string()).toStdString(), 0.8},
-                                 {v.driveModel.toStdString(), 0.6},
-                                 {v.device.toStdString(), 0.5}},
-                                query);
+    return fuzzy::scoreWeighted(
+        {{v.label.toStdString(), 1.0},
+         {v.mountPoint ? QString::fromStdU16String(v.mountPoint->u16string()).toStdString() : std::string(),
+          0.8},
+         {v.driveModel.toStdString(), 0.6},
+         {v.device.toStdString(), 0.5}},
+        query);
   }
 };
 
