@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstring>
@@ -360,16 +361,20 @@ std::optional<std::wstring> imageFile(const std::wstring &guid) {
   if (!handle) return std::nullopt;
 
   info->Version = STORAGE_DEPENDENCY_INFO_VERSION_2;
-  if (GetStorageDependencyInformation(handle.get(), GET_STORAGE_DEPENDENCY_FLAG_NONE,
-                                      static_cast<ULONG>(buffer.size()), info, &used) != ERROR_SUCCESS ||
-      info->NumberEntries == 0) {
+  if (GetStorageDependencyInformation(handle.get(), GET_STORAGE_DEPENDENCY_FLAG_HOST_VOLUMES,
+                                      static_cast<ULONG>(buffer.size()), info, &used) != ERROR_SUCCESS) {
     return std::nullopt;
   }
 
-  const auto &entry = info->Version2Entries[0];
+  const std::span entries{info->Version2Entries, info->NumberEntries};
+  // the closest host holds the image file itself; farther ones only matter for nested images
+  const auto direct = std::ranges::min_element(entries, {}, &STORAGE_DEPENDENCY_INFO_TYPE_2::AncestorLevel);
 
-  if (!entry.HostVolumeName || !entry.DependentVolumeRelativePath) return std::nullopt;
+  if (direct == entries.end() || !direct->HostVolumeName || !direct->DependentVolumeRelativePath) {
+    return std::nullopt;
+  }
 
+  const auto &entry = *direct;
   std::wstring host = entry.HostVolumeName;
   std::wstring relative = entry.DependentVolumeRelativePath;
 
