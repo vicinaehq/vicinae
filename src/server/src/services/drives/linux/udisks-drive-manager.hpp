@@ -45,6 +45,7 @@ private:
   QString driveKey(const QString &path) const;
   bool isUserLoop(const QString &key) const;
   std::optional<Volume> toVolume(const QString &path, const Interfaces &interfaces) const;
+  std::optional<Volume> toDriveEntry(const QString &path, const QVariantMap &block) const;
   std::vector<Step> ejectSteps(const QString &volumeId) const;
   void runEjectStep(const std::shared_ptr<EjectJob> &job);
 

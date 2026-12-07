@@ -43,6 +43,15 @@ QStringList mountPoints(const QVariantMap &filesystem) {
   return result;
 }
 
+QString blockDevice(const QVariantMap &block) {
+  const auto preferred = bytesToString(qdbus_cast<QByteArray>(block.value("PreferredDevice")));
+  return preferred.isEmpty() ? bytesToString(qdbus_cast<QByteArray>(block.value("Device"))) : preferred;
+}
+
+QString driveModel(const QVariantMap &drive) {
+  return QStringList{drive.value("Vendor").toString(), drive.value("Model").toString()}.join(' ').trimmed();
+}
+
 DriveConnection driveConnection(const QVariantMap &drive, bool system) {
   if (drive.value("Optical").toBool()) return DriveConnection::Optical;
 
@@ -110,7 +119,7 @@ const UDisksDriveManager::Interfaces *UDisksDriveManager::object(const QString &
 QString UDisksDriveManager::driveKey(const QString &path) const {
   const auto *obj = object(path);
 
-  if (!obj) return path;
+  if (!obj || obj->contains(DRIVE)) return path;
 
   const auto block = obj->value(BLOCK);
 
@@ -144,9 +153,6 @@ std::optional<Volume> UDisksDriveManager::toVolume(const QString &path, const In
   if (loop && !isUserLoop(key)) return std::nullopt;
 
   const bool system = block.value("HintSystem").toBool();
-  auto device = bytesToString(qdbus_cast<QByteArray>(block.value("PreferredDevice")));
-
-  if (device.isEmpty()) device = bytesToString(qdbus_cast<QByteArray>(block.value("Device")));
 
   Volume volume{
       .id = path,
@@ -154,7 +160,7 @@ std::optional<Volume> UDisksDriveManager::toVolume(const QString &path, const In
       .label = block.value("IdLabel").toString(),
       .mountPoint = points.front().toStdU16String(),
       .filesystem = block.value("IdType").toString(),
-      .device = device,
+      .device = blockDevice(block),
       .connection = system ? DriveConnection::Internal : DriveConnection::Unknown,
       .readOnly = block.value("ReadOnly").toBool(),
   };
@@ -166,12 +172,46 @@ std::optional<Volume> UDisksDriveManager::toVolume(const QString &path, const In
     const auto drive = keyObject->value(DRIVE);
 
     volume.connection = driveConnection(drive, system);
-    volume.driveModel =
-        QStringList{drive.value("Vendor").toString(), drive.value("Model").toString()}.join(' ').trimmed();
+    volume.driveModel = driveModel(drive);
     volume.ejectable = !system && (drive.value("CanPowerOff").toBool() || drive.value("Ejectable").toBool());
   }
 
   return volume;
+}
+
+std::optional<Volume> UDisksDriveManager::toDriveEntry(const QString &path, const QVariantMap &block) const {
+  const auto key = driveKey(path);
+  const auto *keyObject = object(key);
+
+  if (!keyObject || block.value("HintIgnore").toBool() || block.value("HintSystem").toBool())
+    return std::nullopt;
+
+  Volume entry{
+      .id = key,
+      .driveId = key,
+      .label = block.value("IdLabel").toString(),
+      .filesystem = block.value("IdType").toString(),
+      .device = blockDevice(block),
+      .ejectable = true,
+      .readOnly = block.value("ReadOnly").toBool(),
+      .bytesTotal = block.value("Size").toULongLong(),
+  };
+
+  if (keyObject->contains(LOOP)) {
+    if (!isUserLoop(key)) return std::nullopt;
+    entry.connection = DriveConnection::DiskImage;
+    return entry;
+  }
+
+  const auto drive = keyObject->value(DRIVE);
+
+  if (!drive.value("MediaAvailable").toBool()) return std::nullopt;
+  if (!drive.value("CanPowerOff").toBool() && !drive.value("Ejectable").toBool()) return std::nullopt;
+
+  entry.connection = driveConnection(drive, false);
+  entry.driveModel = driveModel(drive);
+
+  return entry;
 }
 
 std::vector<Volume> UDisksDriveManager::listVolumes() const {
@@ -179,8 +219,18 @@ std::vector<Volume> UDisksDriveManager::listVolumes() const {
 
   volumes.reserve(m_objects.size());
   for (const auto &[path, interfaces] : m_objects) {
-    if (!interfaces.contains(FILESYSTEM)) continue;
-    if (auto volume = toVolume(path, interfaces)) volumes.emplace_back(std::move(*volume));
+    if (interfaces.contains(FILESYSTEM)) {
+      if (auto volume = toVolume(path, interfaces)) volumes.emplace_back(std::move(*volume));
+    }
+
+    // the whole device of each drive or loop device, used when none of its volumes is mounted
+    const auto block = interfaces.value(BLOCK);
+    const bool whole = interfaces.contains(BLOCK) && !interfaces.contains(PARTITION) &&
+                       objectPath(block.value("CryptoBackingDevice")) == NO_PATH;
+
+    if (whole && (interfaces.contains(LOOP) || objectPath(block.value("Drive")) != NO_PATH)) {
+      if (auto entry = toDriveEntry(path, block)) volumes.emplace_back(std::move(*entry));
+    }
   }
 
   return volumes;
