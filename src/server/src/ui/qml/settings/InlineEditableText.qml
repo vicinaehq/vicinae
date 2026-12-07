@@ -51,7 +51,7 @@ Rectangle {
     activeFocusOnTab: !readOnly && clickToEdit
     radius: 4
     color: "transparent"
-    border.color: Config.withAlpha(root._editing ? Theme.inputBorderFocus : Theme.inputBorder, Config.surfaceOpacity)
+    border.color: root._editing ? FormInputStyle.focusBorder : FormInputStyle.border
     border.width: root._editing || (!readOnly && clickToEdit && (hover.hovered || activeFocus)) ? 1 : 0
 
     Accessible.role: Accessible.Button

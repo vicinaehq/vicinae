@@ -26,6 +26,7 @@ class WindowManager;
 class WallpaperManager;
 class PowerManager;
 class AbstractTrayHost;
+class AbstractTrash;
 class ScriptCommandService;
 class AbstractSnippetServer;
 #ifdef Q_OS_LINUX
@@ -47,6 +48,7 @@ class AppRuntime;
 class GlobalShortcutService;
 class LocalModelRegistry;
 class DictationService;
+class AiCommandStore;
 
 namespace config {
 class Manager;
@@ -54,9 +56,14 @@ class Manager;
 
 namespace AI {
 class Service;
+class BackgroundQueue;
 class ToolRegistry;
 class ConversationStore;
 }; // namespace AI
+
+namespace Notes {
+class Store;
+}
 
 class ServiceRegistry : public QObject {
 
@@ -87,6 +94,7 @@ public:
   OAuthService *oauthService() const;
   PowerManager *powerManager() const;
   AbstractTrayHost *trayHost() const;
+  AbstractTrash *trash() const;
   ScriptCommandService *scriptDb() const;
   BrowserExtensionService *browserExtension() const;
 #ifdef Q_OS_LINUX
@@ -106,13 +114,18 @@ public:
   AppRuntime *appRuntime() const;
   GlobalShortcutService *globalShortcuts() const;
   AI::Service *ai() const;
+  AI::BackgroundQueue *aiBackgroundQueue() const;
   AI::ToolRegistry *tools() const;
   AI::ConversationStore *conversations() const;
+  Notes::Store *notes() const;
+  void setNotes(std::unique_ptr<Notes::Store> store);
   LocalModelRegistry *localModels() const;
   DictationService *dictation() const;
+  AiCommandStore *aiCommands() const;
 
   void setPowerManager(std::unique_ptr<PowerManager> manager);
   void setTrayHost(std::unique_ptr<AbstractTrayHost> service);
+  void setTrash(std::unique_ptr<AbstractTrash> service);
   void setWindowManager(std::unique_ptr<WindowManager> manager);
   void setWallpaperManager(std::unique_ptr<WallpaperManager> manager);
   void setRootItemManager(std::unique_ptr<RootItemManager> manager);
@@ -155,10 +168,12 @@ public:
   void setAppRuntime(std::unique_ptr<AppRuntime> service);
   void setGlobalShortcuts(std::unique_ptr<GlobalShortcutService> service);
   void setAI(std::unique_ptr<AI::Service>);
+  void setAiBackgroundQueue(std::unique_ptr<AI::BackgroundQueue> queue);
   void setConversations(std::unique_ptr<AI::ConversationStore> store);
   void setTools(std::unique_ptr<AI::ToolRegistry> registry);
   void setLocalModels(std::unique_ptr<LocalModelRegistry> registry);
   void setDictation(std::unique_ptr<DictationService> service);
+  void setAiCommands(std::unique_ptr<AiCommandStore> store);
 
 private:
   static inline ServiceRegistry *s_instance = nullptr;
@@ -185,6 +200,7 @@ private:
   std::unique_ptr<OAuthService> m_oauthService;
   std::unique_ptr<PowerManager> m_powerManager;
   std::unique_ptr<AbstractTrayHost> m_trayHost;
+  std::unique_ptr<AbstractTrash> m_trash;
   std::unique_ptr<ScriptCommandService> m_scriptCommandService;
   std::unique_ptr<BrowserExtensionService> m_browserExtensionService;
 #ifdef Q_OS_LINUX
@@ -206,7 +222,10 @@ private:
   std::unique_ptr<GlobalShortcutService> m_globalShortcuts;
   std::unique_ptr<LocalModelRegistry> m_localModels;
   std::unique_ptr<AI::Service> m_ai;
+  std::unique_ptr<AI::BackgroundQueue> m_aiBackgroundQueue;
   std::unique_ptr<DictationService> m_dictation;
+  std::unique_ptr<AiCommandStore> m_aiCommands;
   std::unique_ptr<AI::ToolRegistry> m_tools;
   std::unique_ptr<AI::ConversationStore> m_conversations;
+  std::unique_ptr<Notes::Store> m_notes;
 };

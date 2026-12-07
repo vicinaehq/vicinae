@@ -1,6 +1,7 @@
 #pragma once
 #include "extension/model/model-deser.hpp"
 #include "extension/extension-command.hpp"
+#include "extension/render-tree.hpp"
 #include "extension/api/tsapi-image.hpp"
 #include "generated/tsapi.hpp"
 #include "glaze-qt.hpp"
@@ -117,6 +118,10 @@ public:
   Void::Future pushView() override {
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
+    connect(host, &ExtensionViewHost::deferredRequested, this,
+            [this](const std::vector<std::string> &mount, const std::vector<std::string> &release) {
+              emitdeferredRequested(mount, release);
+            });
 
     m_navigation->pushView(host);
     m_navigation->setNavigationTitle(m_command->name());
@@ -181,6 +186,7 @@ public:
 
 private slots:
   void modelCreated() {
+    m_renderInFlight = false;
     auto models = m_modelWatcher.result();
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
@@ -204,13 +210,18 @@ private slots:
 
 private:
   void processNextRender() {
-    if (m_modelWatcher.isRunning() || m_renderQueue.empty()) return;
+    if (m_renderInFlight || m_renderQueue.empty()) return;
 
     auto json = std::move(m_renderQueue.front());
     m_renderQueue.pop();
 
-    m_modelWatcher.setFuture(QtConcurrent::run(
-        [json = std::move(json)]() -> ParsedRenderData { return parseRenderPayload(json); }));
+    m_renderInFlight = true;
+
+    m_modelWatcher.setFuture(
+        QtConcurrent::run([tree = m_renderTree, batch = std::move(json)]() -> ParsedRenderData {
+          const auto views = tree->apply(batch);
+          return views ? parseRenderViews(*tree, *views) : ParsedRenderData{};
+        }));
   }
 
   ExtensionActionPanelBuilder::NotifyFn makeNotifyFn() {
@@ -285,7 +296,12 @@ private:
 
   std::vector<ViewEntry> m_views;
   std::queue<std::string> m_renderQueue;
+  // only touched by the task that parses a render, and a single one of those runs at a time
+  std::shared_ptr<RenderTree> m_renderTree = std::make_shared<RenderTree>();
   QFutureWatcher<ParsedRenderData> m_modelWatcher;
+  // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
+  // and giving it a new future in between would discard the result
+  bool m_renderInFlight = false;
   NavigationController *m_navigation;
   std::shared_ptr<ExtensionCommand> m_command;
   tsapi::AbstractEventCore *m_eventCore;

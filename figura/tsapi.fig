@@ -22,6 +22,7 @@ service Application {
   fn getDefault(target: string) => Application;
   fn showInFileBrowser(target: string, select: bool) => void;
   fn runInTerminal(opts: RunInTerminalPayload) => bool;
+  fn trash(paths: string[]) => void;
 };
 
 struct ThemedImageSource {
@@ -129,6 +130,8 @@ service UI {
 
   event viewPoped();
   event viewPushed();
+  // handlers of the `deferred` nodes whose children should be rendered, and of those that can let go of theirs
+  event deferredRequested(mount: string[], release: string[]);
 };
 
 // WindowManagement

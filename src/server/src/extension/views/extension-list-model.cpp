@@ -1,6 +1,7 @@
 #include "extension/views/extension-list-model.hpp"
 
 #include <chrono>
+#include <cstdlib>
 #include <ranges>
 #include <utility>
 #include "fuzzy/fuzzy-searchable.hpp"
@@ -8,8 +9,9 @@
 #include "ui/views/view-utils.hpp"
 #include "ui/image/url.hpp"
 
-template <> struct fuzzy::FuzzySearchable<ListItemViewModel> {
-  static fuzzy::Match score(const ListItemViewModel &item, const fuzzy::Query &query) {
+template <> struct fuzzy::FuzzySearchable<ListItemPtr> {
+  static fuzzy::Match score(const ListItemPtr &ptr, const fuzzy::Query &query) {
+    const auto &item = *ptr;
     std::vector<fuzzy::WeightedField> fields;
     fields.reserve(2 + item.keywords.size());
     fields.push_back({item.title, 1.0});
@@ -23,8 +25,8 @@ template <> struct fuzzy::FuzzySearchable<ListItemViewModel> {
 
 // --- ExtensionListSection ---
 
-ExtensionListSection::ExtensionListSection(std::string name, std::vector<ListItemViewModel> items,
-                                           bool filtering, NotifyFn notify,
+ExtensionListSection::ExtensionListSection(std::string name, std::vector<ListItemPtr> items, bool filtering,
+                                           NotifyFn notify,
                                            const std::optional<ActionPannelModel> *globalActions)
     : m_name(std::move(name)), m_items(std::move(items)), m_filtering(filtering), m_notify(std::move(notify)),
       m_globalActions(globalActions) {}
@@ -35,14 +37,14 @@ int ExtensionListSection::count() const {
 }
 
 const ListItemViewModel &ExtensionListSection::itemAt(int i) const {
-  if (m_filtering && !m_query.empty()) return m_items[m_filtered[i].data];
-  return m_items[i];
+  if (m_filtering && !m_query.empty()) return *m_items[m_filtered[i].data];
+  return *m_items[i];
 }
 
 void ExtensionListSection::setFilter(std::string_view query) {
   m_query = std::string(query);
   if (!m_filtering) return;
-  fuzzy::fuzzyFilter<ListItemViewModel>(std::span<const ListItemViewModel>(m_items), m_query, m_filtered);
+  fuzzy::fuzzyFilter<ListItemPtr>(std::span<const ListItemPtr>(m_items), m_query, m_filtered);
 }
 
 void ExtensionListSection::onSelected(int i) {
@@ -86,6 +88,11 @@ QHash<int, QByteArray> ExtensionListSection::customRoleNames() const { return {{
 
 QHash<int, QVariant> ExtensionListSection::customRoleDefaults() const { return {{IsActiveRole, false}}; }
 
+bool ExtensionListSection::actionPanelPending(int i) const {
+  const auto &deferred = itemAt(i).deferredActions;
+  return deferred && !deferred->mounted;
+}
+
 std::unique_ptr<ActionPanelState> ExtensionListSection::actionPanel(int i) const {
   const auto &item = itemAt(i);
   if (item.actionPannel) {
@@ -102,11 +109,41 @@ std::unique_ptr<ActionPanelState> ExtensionListSection::actionPanel(int i) const
 // --- ExtensionListModel ---
 
 static constexpr std::chrono::milliseconds DETAIL_CLEAR_DEBOUNCE(150);
+// rows on each side of the selection whose actions are loaded ahead of it, and rows that keep theirs
+static constexpr int DEFERRED_LOAD_RADIUS = 5;
+static constexpr int DEFERRED_KEEP_RADIUS = 15;
 
 ExtensionListModel::ExtensionListModel(NotifyFn notify, QObject *parent)
     : SectionListModel(parent), m_notify(std::move(notify)) {
   m_detailClearTimer.setSingleShot(true);
   connect(&m_detailClearTimer, &QTimer::timeout, this, [this]() { refreshCurrentDetail(); });
+  connect(&m_deferredActions, &DeferredActionsLoader::timedOut, this, [this] { scope().clearActions(); });
+  connect(this, &SectionListModel::itemSelected, this, &ExtensionListModel::syncDeferredActions);
+}
+
+const ListItemViewModel *ExtensionListModel::itemAtRow(int row) const {
+  int sourceIdx = 0;
+  int itemIdx = 0;
+  if (!dataItemAt(row, sourceIdx, itemIdx)) return nullptr;
+  return &m_ownedSections.at(sourceIdx)->itemAt(itemIdx);
+}
+
+void ExtensionListModel::syncDeferredActions() {
+  const int selected = selectedIndex();
+  const DeferredActions *current = nullptr;
+  std::vector<const DeferredActions *> near;
+  std::vector<const DeferredActions *> far;
+
+  for (int row = selected - DEFERRED_KEEP_RADIUS; row <= selected + DEFERRED_KEEP_RADIUS; ++row) {
+    const auto *item = itemAtRow(row);
+    if (!item || !item->deferredActions) continue;
+
+    const auto *panel = &*item->deferredActions;
+    if (row == selected) current = panel;
+    (std::abs(row - selected) <= DEFERRED_LOAD_RADIUS ? near : far).emplace_back(panel);
+  }
+
+  m_deferredActions.sync(current, near, far);
 }
 
 void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSelection) {
@@ -118,7 +155,7 @@ void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSele
   m_ownedSections.clear();
 
   std::string freeItems;
-  std::vector<ListItemViewModel> freeBuf;
+  std::vector<ListItemPtr> freeBuf;
 
   auto flushFree = [&]() {
     if (freeBuf.empty()) return;
@@ -132,7 +169,7 @@ void ExtensionListModel::setExtensionData(const ListModel &model, bool resetSele
   };
 
   for (const auto &child : model.items) {
-    if (auto item = std::get_if<ListItemViewModel>(&child)) {
+    if (auto item = std::get_if<ListItemPtr>(&child)) {
       freeBuf.push_back(*item);
     } else if (auto sec = std::get_if<ListSectionModel>(&child)) {
       flushFree();
@@ -230,6 +267,8 @@ bool ExtensionListModel::isShowingDetail() const { return m_model.isShowingDetai
 QString ExtensionListModel::detailMarkdown() const { return m_detailMarkdown; }
 
 void ExtensionListModel::onSelectionCleared() {
+  m_deferredActions.selectionCleared();
+
   std::unique_ptr<ActionPanelState> panel;
 
   if (m_model.emptyView && m_model.emptyView->actions) {

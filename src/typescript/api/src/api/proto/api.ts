@@ -331,6 +331,10 @@ class ApplicationService {
 		return this.transport.request("Application/runInTerminal", { opts});	
 	}
 
+	trash(paths: string[]): Promise<void> {
+		return this.transport.request("Application/trash", { paths});	
+	}
+
 }
 
 class UIService {
@@ -393,6 +397,9 @@ class UIService {
 	}
 	viewPushed(handler: () => void): EventSubscription {
 		return this.transport.subscribe("UI/viewPushed", (msg) => handler())
+	}
+	deferredRequested(handler: (mount: string[], release: string[]) => void): EventSubscription {
+		return this.transport.subscribe("UI/deferredRequested", (msg) => handler(msg.mount, msg.release))
 	}
 }
 

@@ -41,7 +41,7 @@ FocusScope {
         anchors.fill: parent
         radius: 8
         color: "transparent"
-        border.color: Config.withAlpha(root.hasError ? Theme.inputBorderError : input.activeFocus ? Theme.inputBorderFocus : Theme.inputBorder, Config.surfaceOpacity)
+        border.color: root.hasError ? FormInputStyle.errorBorder : input.activeFocus ? FormInputStyle.focusBorder : FormInputStyle.border
         border.width: 1
 
         TextInput {

@@ -7,6 +7,7 @@
 #include "extension/model/dropdown-model.hpp"
 #include "ui/image/url.hpp"
 #include "services/clipboard/clipboard-content.hpp"
+#include <memory>
 
 enum GridFit { GridContain, GridFill };
 
@@ -35,8 +36,12 @@ struct GridItemViewModel {
   std::optional<std::string> tooltip;
   std::vector<std::string> keywords;
   std::optional<ActionPannelModel> actionPannel;
+  std::optional<DeferredActions> deferredActions;
   std::optional<Clipboard::Content> dragContent;
 };
+
+// an item is parsed once and shared for as long as the extension does not change it
+using GridItemPtr = std::shared_ptr<const GridItemViewModel>;
 
 struct GridSectionModel {
   std::string title;
@@ -47,10 +52,10 @@ struct GridSectionModel {
   std::optional<ObjectFit> fit;
 
   std::optional<GridInset> inset;
-  std::vector<GridItemViewModel> children;
+  std::vector<GridItemPtr> children;
 };
 
-using GridChild = std::variant<GridItemViewModel, GridSectionModel>;
+using GridChild = std::variant<GridItemPtr, GridSectionModel>;
 
 using GridSearchBarAccessory = std::variant<DropdownModel>;
 

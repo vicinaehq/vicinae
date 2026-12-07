@@ -1,5 +1,4 @@
-import React, { type ReactNode, useEffect, useRef, useState } from "react";
-import { randomUUID } from "node:crypto";
+import React, { type ReactNode, useEffect, useId, useState } from "react";
 import type { RunInTerminalOptions } from "../utils";
 import type { PathLike } from "node:fs";
 import { useNavigation } from "../hooks/index";
@@ -14,11 +13,12 @@ import {
 	showInFileBrowser,
 	trash,
 } from "../utils";
-import type { Form } from "./form";
+import { DatePickerType, type Form } from "./form";
+import { reviveFormValues } from "./form-values";
 import { Icon } from "../icon";
 import { closeMainWindow } from "../controls";
 import { ActionPanel } from "./action-pannel";
-import { showToast } from "../toast";
+import { showToast, Toast } from "../toast";
 import type { ValueOf } from "../lib/types";
 
 type BaseActionProps = {
@@ -78,9 +78,10 @@ export namespace Action {
 	export namespace Trash {
 		type PathArg = PathLike | PathLike[];
 
-		export type Props = BaseActionProps & {
+		export type Props = Omit<BaseActionProps, "title"> & {
 			paths: PathArg;
 			onTrash?: (paths: PathArg) => void;
+			title?: string;
 		};
 	}
 
@@ -151,13 +152,8 @@ export type Quicklink = {
 
 const ActionRoot: React.FC<ActionProps> = ({ icon, ...props }) => {
 	const serializedIcon = icon ? serializeProtoImage(icon) : icon;
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
-	return (
-		<action {...props} icon={serializedIcon} stableId={stableIdRef.current} />
-	);
+	const stableId = useId();
+	return <action {...props} icon={serializedIcon} stableId={stableId} />;
 };
 
 const CopyToClipboard: React.FC<Action.CopyToClipboard.Props> = ({
@@ -258,15 +254,30 @@ const OpenWith: React.FC<Action.OpenWith.Props> = ({
 	);
 };
 
-const Trash: React.FC<Action.Trash.Props> = ({ title, paths, ...props }) => {
-	const actionTitle = title ?? `Delete item${Array.isArray(paths) ? "s" : ""}`;
-
+const Trash: React.FC<Action.Trash.Props> = ({
+	title = "Move to Trash",
+	icon = Icon.Trash,
+	style = "destructive",
+	paths,
+	...props
+}) => {
 	return (
 		<ActionRoot
-			title={actionTitle}
+			title={title}
+			icon={icon}
+			style={style}
 			{...props}
 			onAction={async () => {
-				await trash(paths);
+				try {
+					await trash(paths);
+				} catch (error) {
+					showToast({
+						style: Toast.Style.Failure,
+						title: "Failed to move to Trash",
+						message: error instanceof Error ? error.message : String(error),
+					});
+					return;
+				}
 				props.onTrash?.(paths);
 			}}
 		/>
@@ -323,15 +334,16 @@ const Push: React.FC<Action.Push.Props> = ({ target, ...props }) => {
 
 const SubmitForm: React.FC<Action.SubmitForm.Props> = ({
 	title = "Submit",
+	onSubmit,
 	...props
 }) => {
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
+	const stableId = useId();
 	const nativeProps: React.JSX.IntrinsicElements["action"] = {
 		...props,
-		stableId: stableIdRef.current,
+		onSubmit:
+			onSubmit &&
+			((values: Record<string, unknown>) => onSubmit(reviveFormValues(values))),
+		stableId,
 		title,
 		icon: props.icon ? serializeProtoImage(props.icon) : props.icon,
 		onAction: () => {},
@@ -350,13 +362,10 @@ const CreateQuicklink: React.FC<Action.CreateQuicklink.Props> = ({
 	quicklink,
 	...props
 }) => {
-	const stableIdRef = useRef<string | undefined>(undefined);
-	if (!stableIdRef.current) {
-		stableIdRef.current = randomUUID();
-	}
+	const stableId = useId();
 	const nativeProps: React.JSX.IntrinsicElements["action"] = {
 		...props,
-		stableId: stableIdRef.current,
+		stableId,
 		title,
 		type: "create-quicklink",
 		quicklink: {
@@ -420,6 +429,7 @@ export const Action = Object.assign(ActionRoot, {
 	ToggleQuickLook,
 	CreateSnippet,
 	PickDate: Object.assign(PickDate, {
+		Type: DatePickerType,
 		// TODO: to implement too
 		isFullDay: () => false,
 	}),

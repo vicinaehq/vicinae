@@ -1,4 +1,5 @@
 #include <QTimer>
+#include <algorithm>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <chrono>
@@ -23,6 +24,9 @@
 
 NavigationController::NavigationController(ApplicationContext &ctx) : m_ctx(ctx) {
   qApp->installEventFilter(this);
+  m_popToRootTimer.setSingleShot(true);
+  m_popToRootTimer.setTimerType(Qt::PreciseTimer);
+  connect(&m_popToRootTimer, &QTimer::timeout, this, &NavigationController::popToRootWhileClosed);
 }
 
 bool NavigationController::eventFilter(QObject *object, QEvent *event) {
@@ -120,11 +124,16 @@ void NavigationController::showDictationHud(DictationSession *session) {
   emit dictationHudRequested(session);
 }
 
+void NavigationController::showActivityHud(HudActivity *activity) { emit activityHudRequested(activity); }
+
 void NavigationController::applyPopToRoot(const PendingPopToRoot &settings) {
   auto resolveApplicablePopToRoot = [&]() {
-    if (settings.type == PopToRootType::Default)
-      return m_popToRootOnClose ? PopToRootType::Immediate : PopToRootType::Suspended;
-    return settings.type;
+    if (settings.type != PopToRootType::Default) return settings.type;
+    if (m_popToRootOnClose) return PopToRootType::Immediate;
+    if (m_popToRootTimeout && std::chrono::system_clock::now() - settings.closedAt >= *m_popToRootTimeout) {
+      return PopToRootType::Immediate;
+    }
+    return PopToRootType::Suspended;
   };
 
   PopToRootType const popToRootType = resolveApplicablePopToRoot();
@@ -345,6 +354,31 @@ QString NavigationController::navigationTitle(const BaseView *caller) const {
 
 void NavigationController::setPopToRootOnClose(bool value) { m_popToRootOnClose = value; }
 
+void NavigationController::setPopToRootTimeout(std::optional<std::chrono::seconds> timeout) {
+  m_popToRootTimeout = timeout;
+}
+
+void NavigationController::schedulePopToRootWhileClosed() {
+  m_popToRootTimer.stop();
+  if (m_windowOpened || !m_pendingPopToRoot || m_pendingPopToRoot->type != PopToRootType::Default) return;
+  if (m_popToRootOnClose || !m_popToRootTimeout) return;
+
+  auto const elapsed = std::chrono::system_clock::now() - m_pendingPopToRoot->closedAt;
+  auto const remaining = std::chrono::ceil<std::chrono::milliseconds>(*m_popToRootTimeout - elapsed);
+  m_popToRootTimer.start(std::max(remaining, std::chrono::milliseconds{0}));
+}
+
+void NavigationController::popToRootWhileClosed() {
+  if (m_windowOpened || !m_pendingPopToRoot || m_pendingPopToRoot->type != PopToRootType::Default) return;
+
+  if (!m_frames.empty() && m_frames.back()->viewCount == 0) {
+    if (isRootSearch()) clearSearchText();
+    return;
+  }
+
+  popToRoot({.clearSearch = true});
+}
+
 void NavigationController::closeWindow(const CloseWindowOptions &settings, std::chrono::milliseconds delay) {
   QTimer::singleShot(delay, [this, settings]() { closeWindow(settings); });
 }
@@ -356,20 +390,40 @@ void NavigationController::closeWindow(const CloseWindowOptions &settings) {
 
   PopToRootType type = settings.popToRootType;
 
+  bool consumedInstantDismiss = false;
+
   if (m_instantDismiss) {
     qDebug() << "Consumed instantDismiss flag";
     type = PopToRootType::Immediate;
     m_instantDismiss = false;
+    consumedInstantDismiss = true;
   }
 
-  m_pendingPopToRoot = PendingPopToRoot{.type = type, .clearSearch = settings.clearRootSearch};
+  m_pendingPopToRoot = PendingPopToRoot{
+      .type = type, .clearSearch = settings.clearRootSearch, .closedAt = std::chrono::system_clock::now()};
   m_windowOpened = false;
   emit windowVisiblityChanged(false);
+  schedulePopToRootWhileClosed();
+
+  // Instant dismiss views (e.g. dmenu) are waiting on the view being popped to report back to their caller
+  // (see DMenuViewHost::beforePop). Normally the pending pop to root is only applied the next time the window
+  // is shown, so closing the window directly (escape with `close_window` behavior, close on focus loss...)
+  // would leave the caller hanging. Pop right away, deferred as we may be called from within the view itself.
+  if (consumedInstantDismiss) {
+    QMetaObject::invokeMethod(
+        this,
+        [this, clearSearch = settings.clearRootSearch]() {
+          if (m_windowOpened) return;
+          popToRoot({.clearSearch = clearSearch});
+        },
+        Qt::QueuedConnection);
+  }
 }
 
 void NavigationController::releaseSuspendedClose() {
   if (m_pendingPopToRoot && m_pendingPopToRoot->type == PopToRootType::Suspended) {
     m_pendingPopToRoot->type = PopToRootType::Default;
+    schedulePopToRootWhileClosed();
   }
 }
 
@@ -550,6 +604,7 @@ size_t NavigationController::viewStackSize() const { return m_views.size(); }
 
 void NavigationController::showWindow() {
   if (m_windowOpened) return;
+  m_popToRootTimer.stop();
   if (auto popToRoot = m_pendingPopToRoot) {
     applyPopToRoot(*popToRoot);
     m_pendingPopToRoot.reset();

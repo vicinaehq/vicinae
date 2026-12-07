@@ -17,9 +17,29 @@ static const std::vector<std::pair<std::string, SemanticColor>> RECOGNIZED_KEYS 
     {"core.secondary_background", SemanticColor::SecondaryBackground},
     {"core.border", SemanticColor::BackgroundBorder},
 
+    {"syntax.keyword", SemanticColor::SyntaxKeyword},
+    {"syntax.control_flow", SemanticColor::SyntaxControlFlow},
+    {"syntax.function", SemanticColor::SyntaxFunction},
+    {"syntax.type", SemanticColor::SyntaxType},
+    {"syntax.string", SemanticColor::SyntaxString},
+    {"syntax.number", SemanticColor::SyntaxNumber},
+    {"syntax.constant", SemanticColor::SyntaxConstant},
+    {"syntax.attribute", SemanticColor::SyntaxAttribute},
+    {"syntax.preprocessor", SemanticColor::SyntaxPreprocessor},
+    {"syntax.special", SemanticColor::SyntaxSpecial},
+    {"syntax.error", SemanticColor::SyntaxError},
+    {"syntax.comment", SemanticColor::SyntaxComment},
+    {"syntax.heading", SemanticColor::SyntaxHeading},
+    {"syntax.emphasis", SemanticColor::SyntaxEmphasis},
+    {"syntax.link", SemanticColor::SyntaxLink},
+    {"syntax.link_target", SemanticColor::SyntaxLinkTarget},
+    {"syntax.inline_code", SemanticColor::SyntaxInlineCode},
+    {"syntax.marker", SemanticColor::SyntaxMarker},
+
     {"shortcut.border", SemanticColor::ShortcutIndicatorBorder},
 
     {"main_window.border", SemanticColor::MainWindowBorder},
+    {"main_window.shadow", SemanticColor::MainWindowShadowColor},
     {"main_window.outer_border", SemanticColor::MainWindowOuterBorder},
     {"main_window.footer.background", SemanticColor::StatusBarBackground},
     {"settings_window.border", SemanticColor::SettingsWindowBorder},
@@ -204,7 +224,9 @@ std::expected<ThemeFile::ParseResult, std::string> ThemeFile::fromString(std::st
     data.path = path;
 
     if (meta.contains("inherits")) {
-      data.inherits = meta.get("inherits")->as_string()->value_or("");
+      auto inherits = meta["inherits"].as_string();
+      if (!inherits) return std::unexpected("meta.inherits must be a string");
+      data.inherits = QString::fromStdString(inherits->get());
     } else {
       data.inherits = data.variant == ThemeVariant::Dark ? "vicinae-dark" : "vicinae-light";
     }
