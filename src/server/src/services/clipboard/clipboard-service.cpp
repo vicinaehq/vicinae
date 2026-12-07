@@ -628,6 +628,26 @@ void ClipboardService::setImageTaggingModel(std::optional<std::string> model) {
   if (!m_imageTaggingModel) m_aiQueue.cancel(this);
 }
 
+void ClipboardService::setLinkPreviews(bool value) {
+  m_linkPreviews = value;
+  if (!m_linkPreviews) m_linkPreviewFetcher.abortAll();
+}
+
+void ClipboardService::fetchLinkPreview(const ClipboardHistoryEntry &entry) {
+  // a selection that was already in the history comes back without an id
+  if (!m_linkPreviews || entry.id.isEmpty() || entry.kind != ClipboardOfferKind::Link) return;
+
+  auto data = getMainOfferData(entry.id);
+  if (!data) return;
+
+  m_linkPreviewFetcher.fetch(entry.id, QUrl::fromEncoded(data->trimmed(), QUrl::StrictMode));
+}
+
+void ClipboardService::applyLinkMetadata(const QString &id, const LinkMetadata::Metadata &metadata) {
+  if (!m_linkPreviews) return;
+  if (openDatabase().setLinkMetadata(id, metadata)) emit selectionMetadataGenerated(id);
+}
+
 void ClipboardService::tagInsertedImage(const ClipboardHistoryEntry &entry) {
   // a selection that was already in the history comes back without an id
   if (!m_imageTaggingModel || entry.id.isEmpty() || !entry.mimeType.startsWith(QLatin1String("image/")))
@@ -852,6 +872,7 @@ void ClipboardService::saveSelection(ClipboardSelection selection) {
               insertedEntry.mimeType = offer.mimeType;
               insertedEntry.md5sum = stored->md5sum;
               insertedEntry.textPreview = stored->textPreview;
+              insertedEntry.kind = preferredKind;
             }
           }
 
@@ -1059,11 +1080,13 @@ ClipboardService::ClipboardService(const std::filesystem::path &path, AppService
   m_historyEvictionTimer.setSingleShot(true);
   m_historyEvictionTimer.setTimerType(Qt::VeryCoarseTimer);
   connect(&m_historyEvictionTimer, &QTimer::timeout, this, &ClipboardService::runEvictionPass);
+  connect(&m_linkPreviewFetcher, &LinkPreviewFetcher::fetched, this, &ClipboardService::applyLinkMetadata);
   connect(&m_indexingSelection, &decltype(m_indexingSelection)::finished, this, [this]() {
     if (m_indexingSelection.isCanceled()) return;
     if (auto result = m_indexingSelection.result()) {
       emit itemInserted(*result);
       tagInsertedImage(*result);
+      fetchLinkPreview(*result);
     }
 
     if (m_evictionThreshold && !m_historyEvictionTimer.isActive()) {

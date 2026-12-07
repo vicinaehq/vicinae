@@ -5,6 +5,7 @@
 #include "services/clipboard/clipboard-db.hpp"
 #include "services/clipboard/clipboard-encrypter.hpp"
 #include "services/clipboard/clipboard-server.hpp"
+#include "services/clipboard/link-preview-fetcher.hpp"
 #include <QSize>
 #include <QString>
 #include <chrono>
@@ -136,6 +137,11 @@ public:
    * are left as they are.
    */
   void setImageTaggingModel(std::optional<std::string> model);
+
+  /**
+   * Whether the pages behind copied web links are fetched to show their title, description and image.
+   */
+  void setLinkPreviews(bool value);
   bool isEncryptionReady() const;
 
   /**
@@ -214,6 +220,8 @@ private:
   static ClipboardOfferKind getKind(const ClipboardDataOffer &offer);
 
   void tagInsertedImage(const ClipboardHistoryEntry &entry);
+  void fetchLinkPreview(const ClipboardHistoryEntry &entry);
+  void applyLinkMetadata(const QString &id, const LinkMetadata::Metadata &metadata);
 
   void runEvictionPass();
   void armEvictionTimer(std::optional<int64_t> oldestTimestamp);
@@ -224,6 +232,8 @@ private:
   bool m_ignorePasswords = true;
   std::vector<std::string> m_ignoredApps;
   std::optional<std::string> m_imageTaggingModel;
+  bool m_linkPreviews = false;
+  LinkPreviewFetcher m_linkPreviewFetcher;
   std::optional<ClipboardSelection> m_lastSelection;
   QTimer m_restoreTimer;
   QFutureWatcher<std::expected<ClipboardHistoryEntry, QString>> m_indexingSelection;

@@ -243,7 +243,19 @@ Item {
 
             Loader {
                 anchors.fill: parent
-                active: !root.host.hasDetailError && root.host.detailImageSource === "" && root.host.detailTextContent !== ""
+                active: !root.host.hasDetailError && root.host.hasLinkPreview
+                visible: active
+                sourceComponent: LinkPreview {
+                    url: root.host.detailTextContent
+                    title: root.host.detailLinkTitle
+                    description: root.host.detailLinkDescription
+                    imageSource: root.host.detailLinkImageSource
+                }
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: !root.host.hasDetailError && !root.host.hasLinkPreview && root.host.detailImageSource === "" && root.host.detailTextContent !== ""
                 visible: active
                 sourceComponent: TextViewer {
                     text: root.host.detailTextContent
@@ -254,7 +266,7 @@ Item {
 
             Loader {
                 anchors.fill: parent
-                active: !root.host.hasDetailError && root.host.detailImageSource === "" && root.host.detailTextContent === ""
+                active: !root.host.hasDetailError && !root.host.hasLinkPreview && root.host.detailImageSource === "" && root.host.detailTextContent === ""
                 visible: active
                 sourceComponent: EmptyView {
                     title: root.host.detailType

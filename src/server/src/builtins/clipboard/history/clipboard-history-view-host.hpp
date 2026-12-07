@@ -36,6 +36,10 @@ class ClipboardHistoryViewHost : public ViewHostBase {
   Q_PROPERTY(QString detailEncryptionIcon READ detailEncryptionIcon NOTIFY detailChanged)
   Q_PROPERTY(QString detailErrorTitle READ detailErrorTitle NOTIFY detailChanged)
   Q_PROPERTY(QString detailErrorDescription READ detailErrorDescription NOTIFY detailChanged)
+  Q_PROPERTY(bool hasLinkPreview READ hasLinkPreview NOTIFY detailChanged)
+  Q_PROPERTY(QString detailLinkTitle READ detailLinkTitle NOTIFY detailChanged)
+  Q_PROPERTY(QString detailLinkDescription READ detailLinkDescription NOTIFY detailChanged)
+  Q_PROPERTY(QString detailLinkImageSource READ detailLinkImageSource NOTIFY detailChanged)
   Q_PROPERTY(QStringList searchTerms READ searchTerms NOTIFY searchTermsChanged)
 
 public:
@@ -72,6 +76,10 @@ public:
   QString detailEncryptionIcon() const { return m_detailEncryptionIcon; }
   QString detailErrorTitle() const { return m_detailErrorTitle; }
   QString detailErrorDescription() const { return m_detailErrorDescription; }
+  bool hasLinkPreview() const { return m_hasLinkPreview; }
+  QString detailLinkTitle() const { return m_detailLinkTitle; }
+  QString detailLinkDescription() const { return m_detailLinkDescription; }
+  QString detailLinkImageSource() const { return m_detailLinkImageSource; }
   QStringList searchTerms() const { return m_searchTerms; }
 
 signals:
@@ -126,5 +134,9 @@ private:
   QString m_detailEncryptionIcon;
   QString m_detailErrorTitle;
   QString m_detailErrorDescription;
+  bool m_hasLinkPreview = false;
+  QString m_detailLinkTitle;
+  QString m_detailLinkDescription;
+  QString m_detailLinkImageSource;
   QStringList m_searchTerms;
 };
