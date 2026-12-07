@@ -83,16 +83,8 @@ std::optional<ImageURL> ManageDrivesViewHost::displayIcon(const ItemType &v) con
 }
 
 AccessoryList ManageDrivesViewHost::displayAccessories(const ItemType &v) const {
-  AccessoryList accessories;
-
-  if (v.bytesTotal > 0) {
-    accessories.push_back({.text = tr("%1 free of %2").arg(dataSize(v.bytesFree), dataSize(v.bytesTotal))});
-  }
-  if (v.ejectable) {
-    accessories.push_back({.tooltip = tr("Ejectable"), .icon = ImageURL::builtin(BuiltinIcon::Eject)});
-  }
-
-  return accessories;
+  if (!v.ejectable) return {};
+  return {{.tooltip = tr("Ejectable"), .icon = ImageURL::builtin(BuiltinIcon::Eject)}};
 }
 
 std::unique_ptr<ActionPanelState> ManageDrivesViewHost::buildActionPanel(const ItemType &v) const {
