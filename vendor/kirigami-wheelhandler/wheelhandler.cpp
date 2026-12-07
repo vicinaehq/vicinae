@@ -540,7 +540,7 @@ void WheelHandler::clampInertiaAnimation(QPropertyAnimation &animation, bool ver
     }
 }
 
-bool WheelHandler::scrollFlickable(QPointF pixelDelta, QPointF angleDelta, Qt::KeyboardModifiers modifiers)
+bool WheelHandler::scrollFlickable(QPointF pixelDelta, QPointF angleDelta, Qt::KeyboardModifiers modifiers, bool animate)
 {
     if (!m_flickable || (pixelDelta.isNull() && angleDelta.isNull())) {
         return false;
@@ -615,12 +615,12 @@ bool WheelHandler::scrollFlickable(QPointF pixelDelta, QPointF angleDelta, Qt::K
         return std::round(newContentPos * devicePixelRatio) / devicePixelRatio;
     };
 
-    auto setPosition = [this, devicePixelRatio, refreshRate](qreal oldPos, qreal newPos, qreal stepSize, const char *property, QPropertyAnimation &animation) {
+    auto setPosition = [this, devicePixelRatio, refreshRate, animate](qreal oldPos, qreal newPos, qreal stepSize, const char *property, QPropertyAnimation &animation) {
         animation.stop();
         if (oldPos == newPos) {
             return false;
         }
-        if (!m_smoothScroll || refreshRate <= 0) {
+        if (!animate || !m_smoothScroll || refreshRate <= 0) {
             animation.setDuration(0);
             m_flickable->setProperty(property, newPos);
             return true;
@@ -755,6 +755,7 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
         }
         QWheelEvent *wheelEvent = static_cast<QWheelEvent *>(event);
 
+#ifndef Q_OS_MACOS
         // NOTE: On X11 with libinput, pixelDelta is identical to angleDelta when using a mouse that shouldn't use pixelDelta.
         // If faulty pixelDelta, reset pixelDelta to (0,0).
         if (wheelEvent->pixelDelta() == wheelEvent->angleDelta()) {
@@ -769,21 +770,25 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
                                       wheelEvent->inverted(),
                                       wheelEvent->source());
             m_kirigamiWheelEvent.initializeFromEvent(&newWheelEvent);
-        } else {
+        } else
+#endif
+        {
             m_kirigamiWheelEvent.initializeFromEvent(wheelEvent);
         }
 
         Q_EMIT wheel(&m_kirigamiWheelEvent);
 
-        if (m_wheelEvents.count() > 6) {
-            m_wheelEvents.dequeue();
-            m_timestamps.dequeue();
-        }
-        if (m_inertiaScroll && m_wheelEvents.count() > 2 && wheelEvent->isEndEvent()) {
-            startInertiaScrolling();
-        } else {
-            m_wheelEvents.enqueue(wheelEvent->pixelDelta());
-            m_timestamps.enqueue(wheelEvent->timestamp());
+        if (m_inertiaScroll) {
+            if (m_wheelEvents.count() > 6) {
+                m_wheelEvents.dequeue();
+                m_timestamps.dequeue();
+            }
+            if (m_wheelEvents.count() > 2 && wheelEvent->isEndEvent()) {
+                startInertiaScrolling();
+            } else {
+                m_wheelEvents.enqueue(wheelEvent->pixelDelta());
+                m_timestamps.enqueue(wheelEvent->timestamp());
+            }
         }
 
         if (m_kirigamiWheelEvent.isAccepted()) {
@@ -792,10 +797,18 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
 
         bool scrolled = false;
         if (m_scrollFlickableTarget || (contentHeight <= pageHeight && contentWidth <= pageWidth)) {
+#ifdef Q_OS_MACOS
+            const bool hasPrecisePixelDelta = !m_kirigamiWheelEvent.pixelDelta().isNull();
+            const bool pageScroll = (Qt::KeyboardModifiers(m_kirigamiWheelEvent.modifiers()) & m_pageScrollModifiers) != 0;
+            const QPointF pixelDelta = hasPrecisePixelDelta ? m_kirigamiWheelEvent.pixelDelta() : QPointF(0, 0);
+            const QPointF angleDelta = (hasPrecisePixelDelta && !pageScroll) ? QPointF(0, 0) : m_kirigamiWheelEvent.angleDelta();
+            scrolled = scrollFlickable(pixelDelta, angleDelta, Qt::KeyboardModifiers(m_kirigamiWheelEvent.modifiers()), !hasPrecisePixelDelta);
+#else
             // Don't use pixelDelta from the event unless angleDelta is not available
             // because scrolling by pixelDelta is too slow on Wayland with libinput.
             QPointF pixelDelta = m_kirigamiWheelEvent.angleDelta().isNull() ? m_kirigamiWheelEvent.pixelDelta() : QPoint(0, 0);
             scrolled = scrollFlickable(pixelDelta, m_kirigamiWheelEvent.angleDelta(), Qt::KeyboardModifiers(m_kirigamiWheelEvent.modifiers()));
+#endif
         }
         setScrolling(scrolled);
 
