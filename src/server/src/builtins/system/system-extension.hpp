@@ -126,13 +126,13 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
     QtConcurrent::run([&trash] {
       return trash.itemCount();
     }).then(ctx->navigation.get(), [ctx, &trash](std::optional<std::size_t> count) {
-      if (count == 0) {
-        ctx->navigation->showHud(tr("Trash is already empty"));
-        return;
-      }
-
       // A permission prompt (macOS asking to control Finder) can have closed the window while counting.
       if (!ctx->navigation->isWindowOpened()) ctx->navigation->showWindow();
+
+      if (count == 0) {
+        ctx->services->toastService()->success(tr("Trash is already empty"));
+        return;
+      }
 
       auto *alert = new CallbackAlertWidget;
       alert->setTitle(tr("Empty Trash?"));
@@ -141,10 +141,14 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
                             : tr("Everything in the Trash will be permanently deleted."));
       alert->setConfirmText(tr("Empty Trash"), SemanticColor::Red);
       alert->setConfirmCallback([ctx, &trash] {
-        ctx->navigation->closeWindow({.clearRootSearch = true});
-        ctx->navigation->showHud(tr("Emptying Trash…"));
-        QtConcurrent::run([&trash] { return trash.empty(); }).then(ctx->navigation.get(), [ctx](bool ok) {
-          ctx->navigation->showHud(ok ? tr("Trash emptied") : tr("Could not empty the Trash"));
+        auto *toast = ctx->services->toastService();
+        toast->dynamic(tr("Emptying Trash…"));
+        QtConcurrent::run([&trash] { return trash.empty(); }).then(ctx->navigation.get(), [toast](bool ok) {
+          if (ok) {
+            toast->success(tr("Trash emptied"));
+          } else {
+            toast->failure(tr("Could not empty the Trash"));
+          }
         });
       });
       ctx->navigation->setDialog(alert);
