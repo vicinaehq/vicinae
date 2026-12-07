@@ -102,6 +102,9 @@ public:
 
   // whether the executable can open url(s) or file(s)
   virtual bool isOpener() { return true; }
+
+  // whether it can be launched with URLs, not only local file paths
+  virtual bool acceptsUrls() const { return false; }
 };
 
 struct LaunchTerminalCommandOptions {

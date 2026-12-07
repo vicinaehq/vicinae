@@ -1106,6 +1106,8 @@ elseif (WIN32)
 		src/services/audio-control/windows/wasapi-audio-control.cpp
 		src/services/media-control/windows/windows-media-control.hpp
 		src/services/media-control/windows/windows-media-control.cpp
+		src/services/trash/windows/windows-trash.hpp
+		src/services/trash/windows/windows-trash.cpp
 		src/services/power-manager/windows/windows-power-manager.hpp
 		src/services/power-manager/windows/windows-power-manager.cpp
 		src/utils/win-chassis.hpp
