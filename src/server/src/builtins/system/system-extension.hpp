@@ -130,7 +130,7 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
       if (!ctx->navigation->isWindowOpened()) ctx->navigation->showWindow();
 
       if (count == 0) {
-        ctx->services->toastService()->success(tr("Trash is already empty"));
+        ctx->services->toastService()->setToast(tr("Trash is already empty"), ToastStyle::Info);
         return;
       }
 
