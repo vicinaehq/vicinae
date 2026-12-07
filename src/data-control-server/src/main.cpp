@@ -1,4 +1,5 @@
 #include <iostream>
+#include <csignal>
 #include <cstring>
 #include <netinet/in.h>
 #include <wayland-client.h>
@@ -59,6 +60,8 @@ static bool detectProtocol() {
 }
 
 int main(int, char **) {
+  std::signal(SIGPIPE, SIG_IGN);
+
   if (!detectProtocol()) {
     std::cerr << "ext-data-control-v1 protocol not available" << std::endl;
     return 1;
