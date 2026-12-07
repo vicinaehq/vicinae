@@ -177,6 +177,8 @@ std::optional<DWORD> systemDiskNumber() {
   return std::nullopt;
 }
 
+QString physicalDrivePath(DWORD number) { return QStringLiteral("\\\\.\\PhysicalDrive%1").arg(number); }
+
 DriveConnection connectionOf(const DiskInfo &disk, bool optical, bool system) {
   if (disk.bus == BusTypeFileBackedVirtual) return DriveConnection::DiskImage;
   if (optical) return DriveConnection::Optical;
@@ -235,9 +237,8 @@ std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWO
 
   if (disk.number) {
     volume.driveId = QStringLiteral("%1:%2").arg(disk.number->DeviceType).arg(disk.number->DeviceNumber);
-    volume.device =
-        (result.optical ? QStringLiteral("\\\\.\\CdRom%1") : QStringLiteral("\\\\.\\PhysicalDrive%1"))
-            .arg(disk.number->DeviceNumber);
+    volume.device = result.optical ? QStringLiteral("\\\\.\\CdRom%1").arg(disk.number->DeviceNumber)
+                                   : physicalDrivePath(disk.number->DeviceNumber);
   } else {
     volume.driveId = volume.id;
     volume.device = volume.id;
@@ -246,23 +247,58 @@ std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWO
   return result;
 }
 
-std::optional<DEVINST> diskDevice(DWORD number) {
+std::vector<std::wstring> diskInterfaces() {
   GUID diskClass = GUID_DEVINTERFACE_DISK;
   ULONG size = 0;
 
   if (CM_Get_Device_Interface_List_SizeW(&size, &diskClass, nullptr, CM_GET_DEVICE_INTERFACE_LIST_PRESENT) !=
       CR_SUCCESS) {
-    return std::nullopt;
+    return {};
   }
 
   std::wstring list(size, L'\0');
 
   if (CM_Get_Device_Interface_ListW(&diskClass, nullptr, list.data(), size,
                                     CM_GET_DEVICE_INTERFACE_LIST_PRESENT) != CR_SUCCESS) {
+    return {};
+  }
+
+  return splitMultiString(list);
+}
+
+// an ejectable disk, listed so that it can be ejected when none of its volumes is mounted
+std::optional<Volume> driveEntry(const std::wstring &path, std::optional<DWORD> systemDisk) {
+  const auto handle = openDevice(path, 0);
+
+  if (!handle) return std::nullopt;
+
+  const auto disk = queryDisk(handle.get());
+  const bool externalBus =
+      disk.bus == BusTypeUsb || disk.bus == BusTypeSd || disk.bus == BusTypeMmc || disk.bus == BusType1394;
+  GET_LENGTH_INFORMATION length{};
+  DWORD bytes = 0;
+
+  if (!disk.number || (systemDisk && disk.number->DeviceNumber == *systemDisk)) return std::nullopt;
+  if (!externalBus && !disk.removableMedia) return std::nullopt;
+  // fails when there is no media, such as a card reader without a card
+  if (!DeviceIoControl(handle.get(), IOCTL_DISK_GET_LENGTH_INFO, nullptr, 0, &length, sizeof(length), &bytes,
+                       nullptr)) {
     return std::nullopt;
   }
 
-  for (const auto &path : splitMultiString(list)) {
+  return Volume{
+      .id = physicalDrivePath(disk.number->DeviceNumber),
+      .driveId = QStringLiteral("%1:%2").arg(disk.number->DeviceType).arg(disk.number->DeviceNumber),
+      .device = physicalDrivePath(disk.number->DeviceNumber),
+      .driveModel = QString::fromStdString(disk.vendor + ' ' + disk.product).trimmed(),
+      .connection = connectionOf(disk, false, false),
+      .ejectable = true,
+      .bytesTotal = static_cast<std::uint64_t>(length.Length.QuadPart),
+  };
+}
+
+std::optional<DEVINST> diskDevice(DWORD number) {
+  for (const auto &path : diskInterfaces()) {
     const auto handle = openDevice(path, 0);
 
     if (!handle) continue;
@@ -480,11 +516,16 @@ std::vector<Volume> WindowsDriveManager::listVolumes() const {
   const auto guids = volumeGuids();
   std::vector<Volume> volumes;
 
-  volumes.reserve(guids.size());
+  const auto disks = diskInterfaces();
+
+  volumes.reserve(guids.size() + disks.size());
   for (const auto &guid : guids) {
     if (auto described = describe(guid, systemDisk, elevated)) {
       volumes.emplace_back(std::move(described->volume));
     }
+  }
+  for (const auto &disk : disks) {
+    if (auto entry = driveEntry(disk, systemDisk)) volumes.emplace_back(std::move(*entry));
   }
 
   return volumes;
@@ -493,6 +534,16 @@ std::vector<Volume> WindowsDriveManager::listVolumes() const {
 QFuture<EjectResult> WindowsDriveManager::eject(const QString &volumeId) {
   return QtConcurrent::run([guid = volumeId.toStdWString()]() -> EjectResult {
     const auto systemDisk = systemDiskNumber();
+
+    for (const auto &disk : diskInterfaces()) {
+      const auto handle = openDevice(disk, 0);
+      const auto number = handle ? queryDisk(handle.get()).number : std::nullopt;
+
+      if (number && physicalDrivePath(number->DeviceNumber).toStdWString() == guid) {
+        return ejectDisk(number->DeviceNumber);
+      }
+    }
+
     const bool elevated = isElevated();
     const auto described = describe(guid, systemDisk, elevated);
 
