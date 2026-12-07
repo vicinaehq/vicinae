@@ -18,6 +18,7 @@ class GeneralSettingsModel : public QObject {
   Q_PROPERTY(bool closeOnFocusLoss READ closeOnFocusLoss WRITE setCloseOnFocusLoss NOTIFY configChanged)
   Q_PROPERTY(bool closeOnEscape READ closeOnEscape WRITE setCloseOnEscape NOTIFY configChanged)
   Q_PROPERTY(bool considerPreedit READ considerPreedit WRITE setConsiderPreedit NOTIFY configChanged)
+  Q_PROPERTY(bool forceAsciiInput READ forceAsciiInput WRITE setForceAsciiInput NOTIFY configChanged)
   Q_PROPERTY(CompletionModel *popToRootModel READ popToRootModel CONSTANT)
   Q_PROPERTY(QVariant currentPopToRoot READ currentPopToRoot NOTIFY configChanged)
   Q_PROPERTY(bool popOnBackspace READ popOnBackspace WRITE setPopOnBackspace NOTIFY configChanged)
@@ -70,6 +71,8 @@ public:
   void setCloseOnEscape(bool v);
   bool considerPreedit() const;
   void setConsiderPreedit(bool v);
+  bool forceAsciiInput() const;
+  void setForceAsciiInput(bool v);
   bool popOnBackspace() const;
   void setPopOnBackspace(bool v);
   bool activateOnSingleClick() const;

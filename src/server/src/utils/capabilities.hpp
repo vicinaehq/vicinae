@@ -29,6 +29,7 @@ enum class Capability {
   NativePanels,
   WindowMaterial,
   CustomWindowRounding,
+  ForceAsciiInput,
 };
 
 bool supports(Capability cap);

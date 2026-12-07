@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #import <AppKit/AppKit.h>
+#import <Carbon/Carbon.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 
@@ -751,6 +752,22 @@ void LauncherWindowPlatform::prepareOverlayWindow(QWindow *window) {
   nswin.collectionBehavior |=
       NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
   nswin.ignoresMouseEvents = YES;
+}
+
+void LauncherWindowPlatform::switchToAsciiInputSource() {
+  TISInputSourceRef current = TISCopyCurrentKeyboardInputSource();
+  if (current) {
+    auto *isAscii =
+        static_cast<CFBooleanRef>(TISGetInputSourceProperty(current, kTISPropertyInputSourceIsASCIICapable));
+    const bool alreadyAscii = isAscii && CFBooleanGetValue(isAscii);
+    CFRelease(current);
+    if (alreadyAscii) return;
+  }
+
+  TISInputSourceRef ascii = TISCopyCurrentASCIICapableKeyboardInputSource();
+  if (!ascii) return;
+  TISSelectInputSource(ascii);
+  CFRelease(ascii);
 }
 
 void MacOSPanelAttached::placeBottomCenter(qreal bottomMargin) {
