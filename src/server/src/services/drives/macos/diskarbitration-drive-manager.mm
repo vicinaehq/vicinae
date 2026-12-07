@@ -119,7 +119,8 @@ QString text(NSDictionary *description, CFStringRef key) {
 }
 
 QString driveModel(NSDictionary *drive) {
-  return QStringList{text(drive, kDADiskDescriptionDeviceVendorKey), text(drive, kDADiskDescriptionDeviceModelKey)}
+  return QStringList{text(drive, kDADiskDescriptionDeviceVendorKey),
+                     text(drive, kDADiskDescriptionDeviceModelKey)}
       .join(' ')
       .trimmed();
 }
@@ -254,7 +255,8 @@ NSSet<NSString *> *drivesWithMountedVolumes(DASessionRef session) {
 void appendDrives(DASessionRef session, std::vector<Volume> &volumes) {
   NSSet<NSString *> *const mounted = drivesWithMountedVolumes(session);
   NSDictionary *const matching =
-      @{@kIOProviderClassKey : @kIOMediaClass, @kIOPropertyMatchKey : @{@kIOMediaWholeKey : @YES}};
+      @{@kIOProviderClassKey : @kIOMediaClass,
+        @kIOPropertyMatchKey : @{@kIOMediaWholeKey : @YES}};
   io_iterator_t media = IO_OBJECT_NULL;
 
   if (IOServiceGetMatchingServices(kIOMainPortDefault, (CFDictionaryRef)CFBridgingRetain(matching), &media) !=
@@ -290,7 +292,8 @@ void appendDrives(DASessionRef session, std::vector<Volume> &volumes) {
         .connection = driveConnection(description),
         .ejectable = true,
         .readOnly = ![description[(__bridge NSString *)kDADiskDescriptionMediaWritableKey] boolValue],
-        .bytesTotal = [description[(__bridge NSString *)kDADiskDescriptionMediaSizeKey] unsignedLongLongValue],
+        .bytesTotal =
+            [description[(__bridge NSString *)kDADiskDescriptionMediaSizeKey] unsignedLongLongValue],
     });
   }
   IOObjectRelease(media);
