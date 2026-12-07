@@ -390,10 +390,13 @@ void NavigationController::closeWindow(const CloseWindowOptions &settings) {
 
   PopToRootType type = settings.popToRootType;
 
+  bool consumedInstantDismiss = false;
+
   if (m_instantDismiss) {
     qDebug() << "Consumed instantDismiss flag";
     type = PopToRootType::Immediate;
     m_instantDismiss = false;
+    consumedInstantDismiss = true;
   }
 
   m_pendingPopToRoot = PendingPopToRoot{
@@ -401,6 +404,20 @@ void NavigationController::closeWindow(const CloseWindowOptions &settings) {
   m_windowOpened = false;
   emit windowVisiblityChanged(false);
   schedulePopToRootWhileClosed();
+
+  // Instant dismiss views (e.g. dmenu) are waiting on the view being popped to report back to their caller
+  // (see DMenuViewHost::beforePop). Normally the pending pop to root is only applied the next time the window
+  // is shown, so closing the window directly (escape with `close_window` behavior, close on focus loss...)
+  // would leave the caller hanging. Pop right away, deferred as we may be called from within the view itself.
+  if (consumedInstantDismiss) {
+    QMetaObject::invokeMethod(
+        this,
+        [this, clearSearch = settings.clearRootSearch]() {
+          if (m_windowOpened) return;
+          popToRoot({.clearSearch = clearSearch});
+        },
+        Qt::QueuedConnection);
+  }
 }
 
 void NavigationController::releaseSuspendedClose() {
