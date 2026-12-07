@@ -17,6 +17,7 @@
 #include <cfgmgr32.h>
 #include <dbt.h>
 #include <devpkey.h>
+#include <virtdisk.h>
 #include <winioctl.h>
 
 #include "services/drives/windows/windows-drive-manager.hpp"
@@ -43,6 +44,7 @@ struct NativeVolume {
   Volume volume;
   DiskInfo disk;
   bool optical = false;
+  bool virtualImage = false;
 };
 
 std::string translated(const char *text) {
@@ -143,6 +145,19 @@ std::vector<std::wstring> mountPaths(const std::wstring &guid) {
   return splitMultiString(buffer);
 }
 
+bool isElevated() {
+  HANDLE token = nullptr;
+
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return false;
+
+  const UniqueHandle owned{token};
+  TOKEN_ELEVATION elevation{};
+  DWORD size = 0;
+
+  return GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size) &&
+         elevation.TokenIsElevated;
+}
+
 std::optional<DWORD> systemDiskNumber() {
   std::array<wchar_t, MAX_PATH> windows{};
   std::array<wchar_t, MAX_PATH> root{};
@@ -170,7 +185,8 @@ DriveConnection connectionOf(const DiskInfo &disk, bool optical, bool system) {
   return DriveConnection::Unknown;
 }
 
-std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWORD> systemDisk) {
+std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWORD> systemDisk,
+                                     bool elevated) {
   const auto paths = mountPaths(guid);
 
   if (paths.empty()) return std::nullopt;
@@ -195,12 +211,15 @@ std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWO
 
   if (handle) result.disk = queryDisk(handle.get());
   result.optical = type == DRIVE_CDROM;
+  result.virtualImage = result.disk.bus == BusTypeFileBackedVirtual;
 
   const auto &disk = result.disk;
   const bool system =
       !result.optical && disk.number && systemDisk && disk.number->DeviceNumber == *systemDisk;
-  const bool externalBus = disk.bus == BusTypeUsb || disk.bus == BusTypeSd || disk.bus == BusTypeMmc ||
-                           disk.bus == BusType1394 || disk.bus == BusTypeFileBackedVirtual;
+  const bool externalBus =
+      disk.bus == BusTypeUsb || disk.bus == BusTypeSd || disk.bus == BusTypeMmc || disk.bus == BusType1394;
+  // anyone can detach a mounted ISO, but detaching a VHD/VHDX requires administrator rights
+  const bool imageDetachable = result.optical || elevated;
   auto &volume = result.volume;
 
   volume.id = QString::fromStdWString(guid);
@@ -208,7 +227,8 @@ std::optional<NativeVolume> describe(const std::wstring &guid, std::optional<DWO
   volume.mountPoint = root;
   volume.filesystem = QString::fromWCharArray(filesystem.data());
   volume.connection = connectionOf(disk, result.optical, system);
-  volume.ejectable = !system && (result.optical || externalBus || disk.removableMedia);
+  volume.ejectable = !system && (result.virtualImage ? imageDetachable
+                                                     : result.optical || externalBus || disk.removableMedia);
   volume.readOnly = (flags & FILE_READ_ONLY_VOLUME) != 0;
   volume.driveModel = QString::fromStdString(disk.vendor + ' ' + disk.product).trimmed();
 
@@ -331,6 +351,81 @@ EjectResult ejectOpticalMedia(const std::wstring &guid) {
   return {};
 }
 
+std::optional<std::wstring> imageFile(const std::wstring &guid) {
+  const auto handle = openDevice(volumeDevice(guid), 0);
+  alignas(STORAGE_DEPENDENCY_INFO) std::array<std::byte, 4096> buffer{};
+  auto *info = reinterpret_cast<STORAGE_DEPENDENCY_INFO *>(buffer.data());
+  ULONG used = 0;
+
+  if (!handle) return std::nullopt;
+
+  info->Version = STORAGE_DEPENDENCY_INFO_VERSION_2;
+  if (GetStorageDependencyInformation(handle.get(), GET_STORAGE_DEPENDENCY_FLAG_NONE,
+                                      static_cast<ULONG>(buffer.size()), info, &used) != ERROR_SUCCESS ||
+      info->NumberEntries == 0) {
+    return std::nullopt;
+  }
+
+  const auto &entry = info->Version2Entries[0];
+
+  if (!entry.HostVolumeName || !entry.DependentVolumeRelativePath) return std::nullopt;
+
+  std::wstring host = entry.HostVolumeName;
+  std::wstring relative = entry.DependentVolumeRelativePath;
+
+  if (host.ends_with(L'\\')) host.pop_back();
+  if (relative.starts_with(L'\\')) relative.erase(0, 1);
+
+  return host + L'\\' + relative;
+}
+
+// Lock and dismount every volume of the image first, so that an image in use is reported as such
+// instead of being pulled away from the programs using it.
+EjectResult detachImage(const std::vector<std::wstring> &guids, bool optical) {
+  const auto file = imageFile(guids.front());
+
+  if (!file) {
+    return std::unexpected(
+        translated(QT_TRANSLATE_NOOP("WindowsDriveManager", "Windows could not eject the drive")));
+  }
+
+  std::vector<UniqueHandle> locked;
+  DWORD bytes = 0;
+
+  locked.reserve(guids.size());
+  for (const auto &guid : guids) {
+    auto handle = openDevice(volumeDevice(guid), optical ? GENERIC_READ : GENERIC_READ | GENERIC_WRITE);
+
+    if (!handle) return std::unexpected(systemMessage(GetLastError()));
+    if (!DeviceIoControl(handle.get(), FSCTL_LOCK_VOLUME, nullptr, 0, nullptr, 0, &bytes, nullptr)) {
+      return std::unexpected(translated(QT_TRANSLATE_NOOP("WindowsDriveManager", "The drive is in use")));
+    }
+    if (!DeviceIoControl(handle.get(), FSCTL_DISMOUNT_VOLUME, nullptr, 0, nullptr, 0, &bytes, nullptr)) {
+      return std::unexpected(systemMessage(GetLastError()));
+    }
+    locked.emplace_back(std::move(handle));
+  }
+
+  VIRTUAL_STORAGE_TYPE type{.DeviceId = VIRTUAL_STORAGE_TYPE_DEVICE_UNKNOWN,
+                            .VendorId = VIRTUAL_STORAGE_TYPE_VENDOR_UNKNOWN};
+  HANDLE disk = nullptr;
+
+  if (const auto result = OpenVirtualDisk(&type, file->c_str(), VIRTUAL_DISK_ACCESS_DETACH,
+                                          OPEN_VIRTUAL_DISK_FLAG_NONE, nullptr, &disk);
+      result != ERROR_SUCCESS) {
+    return std::unexpected(systemMessage(result));
+  }
+
+  const UniqueHandle owned{disk};
+
+  if (const auto result = DetachVirtualDisk(disk, DETACH_VIRTUAL_DISK_FLAG_NONE, 0);
+      result != ERROR_SUCCESS) {
+    return std::unexpected(systemMessage(result));
+  }
+
+  return {};
+}
+
 LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
   if (message == WM_NCCREATE) {
     const auto *create = reinterpret_cast<const CREATESTRUCTW *>(lParam);
@@ -376,12 +471,15 @@ WindowsDriveManager::~WindowsDriveManager() {
 
 std::vector<Volume> WindowsDriveManager::listVolumes() const {
   const auto systemDisk = systemDiskNumber();
+  const bool elevated = isElevated();
   const auto guids = volumeGuids();
   std::vector<Volume> volumes;
 
   volumes.reserve(guids.size());
   for (const auto &guid : guids) {
-    if (auto described = describe(guid, systemDisk)) volumes.emplace_back(std::move(described->volume));
+    if (auto described = describe(guid, systemDisk, elevated)) {
+      volumes.emplace_back(std::move(described->volume));
+    }
   }
 
   return volumes;
@@ -389,18 +487,34 @@ std::vector<Volume> WindowsDriveManager::listVolumes() const {
 
 QFuture<EjectResult> WindowsDriveManager::eject(const QString &volumeId) {
   return QtConcurrent::run([guid = volumeId.toStdWString()]() -> EjectResult {
-    const auto described = describe(guid, systemDiskNumber());
+    const auto systemDisk = systemDiskNumber();
+    const bool elevated = isElevated();
+    const auto described = describe(guid, systemDisk, elevated);
 
-    if (!described)
+    if (!described) {
       return std::unexpected(
           translated(QT_TRANSLATE_NOOP("WindowsDriveManager", "The drive is no longer available")));
-    if (!described->volume.ejectable)
+    }
+    if (!described->volume.ejectable) {
       return std::unexpected(
           translated(QT_TRANSLATE_NOOP("WindowsDriveManager", "This drive cannot be ejected")));
+    }
+
+    if (described->virtualImage) {
+      std::vector<std::wstring> imageVolumes;
+
+      for (const auto &other : volumeGuids()) {
+        const auto volume = describe(other, systemDisk, elevated);
+        if (volume && volume->volume.driveId == described->volume.driveId) imageVolumes.emplace_back(other);
+      }
+
+      return detachImage(imageVolumes, described->optical);
+    }
     if (described->optical) return ejectOpticalMedia(guid);
-    if (!described->disk.number)
+    if (!described->disk.number) {
       return std::unexpected(
           translated(QT_TRANSLATE_NOOP("WindowsDriveManager", "Windows could not eject the drive")));
+    }
 
     return ejectDisk(described->disk.number->DeviceNumber);
   });
