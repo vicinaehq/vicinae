@@ -3,6 +3,7 @@
 #include "builtins/system/browse-apps-preferences.hpp"
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
+#include "command/command-controller.hpp"
 
 void BrowseAppsViewHost::initialize() {
   BaseView::initialize();

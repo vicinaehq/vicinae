@@ -3,6 +3,7 @@
 #include <sstream>
 #ifndef Q_OS_WIN
 #include "xdgpp/desktop-entry/exec.hpp"
+#include "command/command-controller.hpp"
 #endif
 
 void SystemRunViewHost::initialize() {

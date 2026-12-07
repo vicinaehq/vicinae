@@ -3,6 +3,7 @@
 #include <QDir>
 #include "open-tool.hpp"
 #include "services/app-service/app-service.hpp"
+#include <glaze/json/read.hpp>
 
 // not anonymous: glaze can't reflect types with internal linkage
 namespace open_tool {

@@ -1,5 +1,6 @@
 #include "ui/views/base-view.hpp"
-#include "command/command-types.hpp"
+#include "command/command-controller.hpp"
+#include "command/command.hpp"
 #include "navigation-controller.hpp"
 #include "ui/action-panel/action-list-view.hpp"
 #include "ui/action-panel/action-panel-view.hpp"
@@ -73,6 +74,10 @@ void BaseView::activate() { onActivate(); }
 void BaseView::deactivate() { onDeactivate(); }
 
 void BaseView::textChanged(const QString &text) {}
+
+QString BaseView::initialNavigationTitle() const { return command()->info().name(); }
+
+ImageURL BaseView::initialNavigationIcon() const { return command()->info().iconUrl(); }
 
 QString BaseView::navigationTitle() const {
   if (m_ctx) { return m_ctx->navigation->navigationTitle(m_navProxy); }

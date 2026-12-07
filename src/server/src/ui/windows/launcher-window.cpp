@@ -57,6 +57,7 @@
 #include <filesystem>
 #include <memory>
 #include <glaze/glaze.hpp>
+#include "command/command.hpp"
 
 struct SavedWindowPosition {
   std::string screen;

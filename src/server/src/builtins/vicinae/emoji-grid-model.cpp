@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <utility>
+#include "command/command-controller.hpp"
 
 namespace {
 

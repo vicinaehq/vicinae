@@ -8,6 +8,7 @@
 #include "ui/views/view-scope.hpp"
 #include <algorithm>
 #include <qevent.h>
+#include "config/config.hpp"
 
 void RootViewHost::initialize() {
   using namespace std::chrono_literals;
