@@ -45,7 +45,7 @@ void ejectVolume(const ApplicationContext *ctx, const Volume &volume) {
     if (result) {
       toast->success(QCoreApplication::translate("ManageDrivesViewHost", "Ejected %1").arg(name));
     } else {
-      toast->failure(QCoreApplication::translate("ManageDrivesViewHost", "Failed to eject %1").arg(name),
+      toast->failure(QCoreApplication::translate("ManageDrivesViewHost", "Failed to eject"),
                      QString::fromStdString(result.error()));
     }
   });
