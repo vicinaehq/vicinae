@@ -183,8 +183,7 @@ std::optional<Volume> UDisksDriveManager::toDriveEntry(const QString &path, cons
   const auto key = driveKey(path);
   const auto *keyObject = object(key);
 
-  if (!keyObject || block.value("HintIgnore").toBool() || block.value("HintSystem").toBool())
-    return std::nullopt;
+  if (!keyObject || block.value("HintIgnore").toBool()) return std::nullopt;
 
   Volume entry{
       .id = key,
@@ -202,6 +201,9 @@ std::optional<Volume> UDisksDriveManager::toDriveEntry(const QString &path, cons
     entry.connection = DriveConnection::DiskImage;
     return entry;
   }
+
+  // loop devices are always hinted as system, so this only applies to real drives
+  if (block.value("HintSystem").toBool()) return std::nullopt;
 
   const auto drive = keyObject->value(DRIVE);
 
