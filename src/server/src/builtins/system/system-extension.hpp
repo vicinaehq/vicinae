@@ -26,6 +26,8 @@
 
 namespace {
 
+const QColor SYSTEM_COMMAND_TINT = QColor(128, 132, 138);
+
 class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
   Q_DECLARE_TR_FUNCTIONS(SystemRunCommand)
 
@@ -112,7 +114,9 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
   QString description() const override { return tr("Permanently delete everything in the Trash"); }
   std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
   ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Trash).setBackgroundTint(SemanticColor::Red);
+    return ImageURL::builtin(BuiltinIcon::Trash)
+        .setBackgroundTint(SYSTEM_COMMAND_TINT)
+        .setBadge(BuiltinIcon::Xmark);
   }
 
   void execute(CommandController &ctrl) const override {
@@ -127,6 +131,9 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
         return;
       }
 
+      // A permission prompt (macOS asking to control Finder) can have closed the window while counting.
+      if (!ctx->navigation->isWindowOpened()) ctx->navigation->showWindow();
+
       auto *alert = new CallbackAlertWidget;
       alert->setTitle(tr("Empty Trash?"));
       alert->setMessage(count
@@ -135,6 +142,7 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
       alert->setConfirmText(tr("Empty Trash"), SemanticColor::Red);
       alert->setConfirmCallback([ctx, &trash] {
         ctx->navigation->closeWindow({.clearRootSearch = true});
+        ctx->navigation->showHud(tr("Emptying Trash…"));
         QtConcurrent::run([&trash] { return trash.empty(); }).then(ctx->navigation.get(), [ctx](bool ok) {
           ctx->navigation->showHud(ok ? tr("Trash emptied") : tr("Could not empty the Trash"));
         });
@@ -152,7 +160,9 @@ class OpenTrashCommand : public BuiltinCallbackCommand {
   QString description() const override { return tr("Open the Trash in the file manager"); }
   std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
   ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Trash).setBackgroundTint(SemanticColor::Cyan);
+    return ImageURL::builtin(BuiltinIcon::Trash)
+        .setBackgroundTint(SYSTEM_COMMAND_TINT)
+        .setBadge(BuiltinIcon::ArrowNe);
   }
 
   void execute(CommandController &ctrl) const override {
@@ -175,7 +185,7 @@ class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost>
   QString name() const override { return tr("Set Default Terminal"); }
   QString description() const override { return tr("Change the default system terminal"); }
   std::vector<QString> keywords() const override { return {}; }
-  ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(QColor(128, 132, 138)); }
+  ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(SYSTEM_COMMAND_TINT); }
 };
 
 class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
@@ -186,7 +196,7 @@ class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
   QString description() const override { return tr("Change the default system web browser"); }
   std::vector<QString> keywords() const override { return {}; }
   ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(QColor(128, 132, 138));
+    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(SYSTEM_COMMAND_TINT);
   }
 };
 #endif
