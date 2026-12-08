@@ -19,7 +19,7 @@ public:
 
   /// Records the pointer position (in window/global coordinates) and returns true if it differs from the
   /// previously recorded one. Used to tell real mouse movement apart from items moving under a stationary
-  /// cursor (keyboard navigation, scrolling), so that selection only follows the mouse when it is actually moved.
+  /// cursor (keyboard navigation, scrolling), so that selection only follows the mouse when it really moves.
   Q_INVOKABLE bool pointerMoved(double x, double y);
 signals:
   void activeChanged();
