@@ -26,6 +26,7 @@ private:
   Q_PROPERTY(QColor listItemSelectionBg READ listItemSelectionBg NOTIFY changed)
   Q_PROPERTY(QColor listItemHoverBg READ listItemHoverBg NOTIFY changed)
   Q_PROPERTY(QColor accent READ accent NOTIFY changed)
+  Q_PROPERTY(QColor accentForeground READ accentForeground NOTIFY changed)
   Q_PROPERTY(QColor statusBarBackground READ statusBarBackground NOTIFY changed)
   Q_PROPERTY(QColor mainWindowBorder READ mainWindowBorder NOTIFY changed)
   Q_PROPERTY(QColor mainWindowOuterBorder READ mainWindowOuterBorder NOTIFY changed)
@@ -88,6 +89,7 @@ public:
   }
   QColor listItemSecondaryHoverFg() const { return resolve(SemanticColor::ListItemSecondaryHoverForeground); }
   QColor accent() const { return resolve(SemanticColor::Accent); }
+  QColor accentForeground() const { return resolve(SemanticColor::AccentForeground); }
   QColor statusBarBackground() const { return resolve(SemanticColor::StatusBarBackground); }
   QColor mainWindowBorder() const { return resolve(SemanticColor::MainWindowBorder); }
   QColor mainWindowOuterBorder() const { return resolve(SemanticColor::MainWindowOuterBorder); }
