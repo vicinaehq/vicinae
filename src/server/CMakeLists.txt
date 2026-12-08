@@ -1845,6 +1845,7 @@ qt_add_translations(${TARGET}
 	SOURCE_TARGETS ${TARGET} vicinae-editor
 	TS_FILE_BASE vicinae
 	TS_FILES
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ar.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_de.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_es_ES.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_fr.ts
