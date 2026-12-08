@@ -55,6 +55,7 @@ GenericListView {
                 selected: commandListView.currentIndex === delegateLoader.index
                 draggable: delegateLoader.isDraggable
                 onClicked: commandListView.currentIndex = delegateLoader.index
+                onHoverSelected: commandListView.currentIndex = delegateLoader.index
                 onActivated: commandListView.itemActivated(delegateLoader.index)
                 onDragRequested: function (source) {
                     commandListView.currentIndex = delegateLoader.index;

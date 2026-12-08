@@ -36,6 +36,7 @@ Item {
     }
 
     function moveUp() {
+        HoverActivation.reset();
         if (revealCurrentSectionHeaderIfHidden())
             return;
         const next = root.model.nextSelectableIndex(listView.currentIndex, -1);
@@ -47,6 +48,7 @@ Item {
     }
 
     function moveDown() {
+        HoverActivation.reset();
         const next = root.model.nextSelectableIndex(listView.currentIndex, 1);
         if (next !== listView.currentIndex) {
             listView.currentIndex = next;
@@ -56,6 +58,7 @@ Item {
     }
 
     function moveSectionUp() {
+        HoverActivation.reset();
         if (typeof root.model.nextSectionIndex !== "function") {
             moveUp();
             return;
@@ -71,6 +74,7 @@ Item {
     }
 
     function moveSectionDown() {
+        HoverActivation.reset();
         if (typeof root.model.nextSectionIndex !== "function") {
             moveDown();
             return;
