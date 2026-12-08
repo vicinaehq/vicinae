@@ -178,6 +178,12 @@ static std::expected<ThemeFile::MappedColor, std::string> parseColor(toml::node_
                                      if (lighter) ref.lighter = lighter;
                                      if (darker) ref.darker = darker;
                                      return ref;
+                                   },
+                                   [&](ThemeFile::SystemRef &ref) -> ThemeFile::MappedColor {
+                                     if (opacity) ref.opacity = opacity;
+                                     if (lighter) ref.lighter = lighter;
+                                     if (darker) ref.darker = darker;
+                                     return ref;
                                    }};
 
     return std::visit(visitor, *color);

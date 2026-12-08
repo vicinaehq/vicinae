@@ -41,21 +41,15 @@ QColor ThemeFile::resolve(const ColorLike &color) const {
 
 QColor ThemeFile::resolve(SemanticColor color) const {
   if (auto it = m_data.semantics.find(color); it != m_data.semantics.end()) {
-    auto visitor = overloads{[](const QColor &color) { return color; },
-                             [&](const ColorRef &ref) {
-                               if (ref.color == color) { return inherit(ref.color); }
-                               auto color = resolve(ref.color);
-                               if (ref.opacity) {
-                                 auto bg = resolve(SemanticColor::Background);
-                                 float const a = std::clamp(static_cast<float>(*ref.opacity), 0.0f, 1.0f);
-                                 color = QColor(qRound(color.red() * a + bg.red() * (1.0f - a)),
-                                                qRound(color.green() * a + bg.green() * (1.0f - a)),
-                                                qRound(color.blue() * a + bg.blue() * (1.0f - a)));
-                               }
-                               if (ref.darker) color = color.darker(std::max(0, *ref.darker + 100));
-                               if (ref.lighter) color = color.lighter(std::max(0, *ref.lighter + 100));
-                               return color;
-                             }};
+    auto visitor =
+        overloads{[](const QColor &color) { return color; },
+                  [&](const ColorRef &ref) {
+                    if (ref.color == color) { return inherit(ref.color); }
+                    return applyModifiers(resolve(ref.color), ref.opacity, ref.lighter, ref.darker);
+                  },
+                  [&](const SystemRef &ref) {
+                    return applyModifiers(ref.fallback, ref.opacity, ref.lighter, ref.darker);
+                  }};
 
     auto color = std::visit(visitor, it->second);
     return color;
@@ -352,6 +346,20 @@ QColor ThemeFile::mix(const QColor &a, const QColor &b, float t) {
   return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
                           a.blueF() + (b.blueF() - a.blueF()) * t,
                           a.alphaF() + (b.alphaF() - a.alphaF()) * t);
+}
+
+QColor ThemeFile::applyModifiers(QColor color, std::optional<double> opacity, std::optional<int> lighter,
+                                 std::optional<int> darker) const {
+  if (opacity) {
+    auto bg = resolve(SemanticColor::Background);
+    float const a = std::clamp(static_cast<float>(*opacity), 0.0f, 1.0f);
+    color = QColor(qRound(color.red() * a + bg.red() * (1.0f - a)),
+                   qRound(color.green() * a + bg.green() * (1.0f - a)),
+                   qRound(color.blue() * a + bg.blue() * (1.0f - a)));
+  }
+  if (darker) color = color.darker(std::max(0, *darker + 100));
+  if (lighter) color = color.lighter(std::max(0, *lighter + 100));
+  return color;
 }
 
 std::optional<std::filesystem::path> ThemeFile::path() const { return m_data.path; }

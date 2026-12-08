@@ -18,7 +18,18 @@ public:
     std::optional<int> darker;
   };
 
-  using MappedColor = std::variant<QColor, ColorRef>;
+  /**
+   * `fallback` applies where the platform does not expose the color.
+   */
+  struct SystemRef {
+    SystemColor color;
+    QColor fallback;
+    std::optional<double> opacity;
+    std::optional<int> lighter;
+    std::optional<int> darker;
+  };
+
+  using MappedColor = std::variant<QColor, ColorRef, SystemRef>;
   using Semantics = std::unordered_map<SemanticColor, MappedColor>;
   using Icon = std::optional<std::filesystem::path>;
   using DiagnosticList = std::vector<std::string>;
@@ -85,6 +96,8 @@ public:
 private:
   static QColor withAlphaF(const QColor &color, float alpha = 1.0f);
   static QColor mix(const QColor &a, const QColor &b, float t);
+  QColor applyModifiers(QColor color, std::optional<double> opacity, std::optional<int> lighter,
+                        std::optional<int> darker) const;
 
   /**
    * Derive semantic color from base16 palette

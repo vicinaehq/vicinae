@@ -112,6 +112,12 @@ enum SemanticColor : std::uint8_t {
   SyntaxMarker,
 };
 
+// Scoped, unlike `SemanticColor`, because `Accent` exists in both
+enum class SystemColor : std::uint8_t {
+  Accent,     // adapted to the active color scheme
+  AccentBase, // unmodified
+};
+
 struct DynamicColor {
   QString light;
   QString dark;
