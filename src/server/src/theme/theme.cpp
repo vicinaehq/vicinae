@@ -3,6 +3,8 @@
 #include "theme/colors.hpp"
 #include "theme/theme-db.hpp"
 #include "theme/theme-file.hpp"
+#include <qcoreevent.h>
+#include <qguiapplication.h>
 
 void ThemeService::setTheme(const ThemeFile &info) {
   m_theme = std::make_unique<ThemeFile>(info);
@@ -70,4 +72,12 @@ ThemeService::ThemeService() : m_themeDb(std::make_shared<ThemeDatabase>()) {
   connect(m_themeDb.get(), &ThemeDatabase::themeChanged, this, [this](const ThemeFile &theme) {
     if (m_theme->id() == theme.id()) { setTheme(theme); }
   });
+  qApp->installEventFilter(this);
+}
+
+// Qt has no accent-changed signal, so the palette event is the only notice that a theme following
+// the system accent has to resolve to a new color.
+bool ThemeService::eventFilter(QObject *watched, QEvent *event) {
+  if (event->type() == QEvent::ApplicationPaletteChange) { reloadCurrentTheme(); }
+  return QObject::eventFilter(watched, event);
 }

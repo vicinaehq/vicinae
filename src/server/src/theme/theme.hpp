@@ -47,6 +47,9 @@ public:
   bool selectTheme(const QString &id, config::Manager &config);
   std::vector<std::shared_ptr<ThemeFile>> themes() const;
 
+protected:
+  bool eventFilter(QObject *watched, QEvent *event) override;
+
 private:
   std::shared_ptr<ThemeDatabase> m_themeDb;
   std::unique_ptr<ThemeFile> m_theme;

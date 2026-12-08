@@ -8,14 +8,38 @@
 #include "utils.hpp"
 #include <filesystem>
 #include <qfont.h>
+#include <qguiapplication.h>
 #include <qjsondocument.h>
 #include <qjsonobject.h>
 #include <qlogging.h>
 #include <qobjectdefs.h>
+#include <qpalette.h>
 
 namespace fs = std::filesystem;
 
 // clang-format on
+
+namespace {
+
+// Only the Windows and macOS platform themes fill `QPalette::Accent`. Elsewhere it holds a Qt
+// default, and `Highlight` is the role that KDE fills with the desktop's accent.
+constexpr QPalette::ColorRole ACCENT_ROLE =
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    QPalette::Accent;
+#else
+    QPalette::Highlight;
+#endif
+
+std::optional<QColor> systemColor(SystemColor color) {
+  const QPalette palette = QGuiApplication::palette();
+  const QPalette::ColorRole role = color == SystemColor::Accent ? ACCENT_ROLE : QPalette::Highlight;
+  const QColor value = palette.brush(QPalette::Active, role).color();
+
+  if (!value.isValid()) return {};
+  return value;
+}
+
+} // namespace
 
 void ThemeFile::setParent(const std::shared_ptr<ThemeFile> &file) { m_parent = file; }
 
@@ -48,6 +72,9 @@ QColor ThemeFile::resolve(SemanticColor color) const {
                     return applyModifiers(resolve(ref.color), ref.opacity, ref.lighter, ref.darker);
                   },
                   [&](const SystemRef &ref) {
+                    if (auto value = systemColor(ref.color)) {
+                      return applyModifiers(*value, ref.opacity, ref.lighter, ref.darker);
+                    }
                     if (!ref.fallback) { return inherit(color); }
                     return applyModifiers(*ref.fallback, ref.opacity, ref.lighter, ref.darker);
                   }};
