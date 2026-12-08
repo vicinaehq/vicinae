@@ -187,7 +187,7 @@ std::unique_ptr<ActionPanelState> buildEmojiActionPanel(const glyph::Item *data,
   auto *mainSection = panel->createSection();
 
   auto defaultAction = EmojiDefaultAction::Copy;
-  if (auto *state = scope.appContext()->navigation->topState(); state && state->sender) {
+  if (const auto *state = scope.appContext()->navigation->topState(); state && state->sender) {
     if (auto *cmd = state->sender->command())
       defaultAction = cmd->preferences<EmojiPreferences>().defaultAction;
   }
@@ -298,7 +298,7 @@ void EmojiGridModel::initialize() {
   m_sections = glyph::sections();
   setInset(insetRatio(GridInset::Medium));
 
-  if (auto *state = scope().appContext()->navigation->topState(); state && state->sender) {
+  if (const auto *state = scope().appContext()->navigation->topState(); state && state->sender) {
     if (auto *cmd = state->sender->command()) {
       const auto skinToneId = cmd->preferences<EmojiPreferences>().skinTone;
       if (auto it = std::ranges::find_if(
