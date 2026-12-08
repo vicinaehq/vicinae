@@ -48,7 +48,8 @@ QColor ThemeFile::resolve(SemanticColor color) const {
                     return applyModifiers(resolve(ref.color), ref.opacity, ref.lighter, ref.darker);
                   },
                   [&](const SystemRef &ref) {
-                    return applyModifiers(ref.fallback, ref.opacity, ref.lighter, ref.darker);
+                    if (!ref.fallback) { return inherit(color); }
+                    return applyModifiers(*ref.fallback, ref.opacity, ref.lighter, ref.darker);
                   }};
 
     auto color = std::visit(visitor, it->second);

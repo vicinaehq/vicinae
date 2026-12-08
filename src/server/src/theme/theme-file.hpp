@@ -19,11 +19,12 @@ public:
   };
 
   /**
-   * `fallback` applies where the platform does not expose the color.
+   * `fallback` applies where the platform does not expose the color. Without a `fallback`, the
+   * parent theme's value is used.
    */
   struct SystemRef {
     SystemColor color;
-    QColor fallback;
+    std::optional<QColor> fallback;
     std::optional<double> opacity;
     std::optional<int> lighter;
     std::optional<int> darker;
@@ -92,6 +93,7 @@ public:
 
   static std::optional<SemanticColor> semanticFromKey(const std::string &key);
   static std::optional<std::string> keyFromSemantic(SemanticColor color);
+  static std::optional<SystemColor> systemColorFromKey(const std::string &key);
 
 private:
   static QColor withAlphaF(const QColor &color, float alpha = 1.0f);
