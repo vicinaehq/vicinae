@@ -2,6 +2,7 @@
 
 #include "builtins/screenshots/screenshot-grid-model.hpp"
 #include "ui/views/bridge-view.hpp"
+#include "ui/views/view-utils.hpp"
 
 class ScreenshotsViewHost : public ViewHostBase {
   Q_OBJECT

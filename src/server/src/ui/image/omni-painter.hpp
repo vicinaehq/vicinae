@@ -1,13 +1,12 @@
 #pragma once
 #include <QPainter>
 #include "theme/theme.hpp"
+#include "ui/image/image-mask.hpp"
 #include <cstdint>
 
-class OmniPainter : public QPainter {
+class OmniPainter : public QPainter, public ImageMask {
 public:
   static QString serializeColor(const ColorLike &color);
-
-  enum ImageMaskType : std::uint8_t { NoMask, CircleMask, RoundedRectangleMask };
 
   static ImageMaskType maskForName(const QString &name);
 

@@ -41,8 +41,6 @@ struct PopToRootOptions {
   bool clearSearch = true;
 };
 
-using ArgumentValues = std::vector<std::pair<QString, QString>>;
-
 struct ActivateEntrypointOptions {
   LaunchProps props;
   bool toggleIfAlreadyActive = true;

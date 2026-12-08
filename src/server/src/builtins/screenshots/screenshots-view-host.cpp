@@ -1,6 +1,7 @@
 #include "builtins/screenshots/screenshots-view-host.hpp"
 #include "services/screenshots/screenshot-service.hpp"
 #include "services/toast/toast-service.hpp"
+#include "service-registry.hpp"
 
 QVariantMap ScreenshotsViewHost::qmlProperties() {
   return {{QStringLiteral("cmdModel"), QVariant::fromValue(static_cast<SectionGridModel *>(&m_model))}};

@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <QCoreApplication>
 #include <QLocalSocket>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include "common/common.hpp"
 #include "common/frame-parser.hpp"
 #include "generated/browser-ipc-client.hpp"

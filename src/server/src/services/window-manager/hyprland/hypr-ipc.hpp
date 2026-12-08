@@ -1,6 +1,6 @@
 #pragma once
 #include <array>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include <string>
 
 namespace Hyprland::ipc {

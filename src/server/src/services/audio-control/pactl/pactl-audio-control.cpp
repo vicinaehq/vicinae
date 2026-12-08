@@ -1,7 +1,8 @@
 #include <QDebug>
 #include <QProcess>
 #include <QStandardPaths>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
+#include <glaze/util/key_transformers.hpp>
 #include "pactl-audio-control.hpp"
 
 struct PactlVolume {
