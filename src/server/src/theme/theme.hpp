@@ -1,6 +1,7 @@
 #pragma once
 #include "theme/colors.hpp"
 #include <qobject.h>
+#include <qtimer.h>
 
 class ThemeFile;
 class ThemeDatabase;
@@ -53,6 +54,7 @@ protected:
 private:
   std::shared_ptr<ThemeDatabase> m_themeDb;
   std::unique_ptr<ThemeFile> m_theme;
+  QTimer m_paletteDebounce;
 
   double m_baseFontPointSize = 10;
 

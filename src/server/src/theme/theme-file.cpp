@@ -92,7 +92,7 @@ ThemeFile ThemeFile::vicinaeDark() {
   data.id = "vicinae-dark";
   data.name = "Vicinae Inkwell";
   data.variant = ThemeVariant::Dark;
-  data.description = "Cool ink grounds, warm sand accents";
+  data.description = "Cool ink grounds, with your system accent";
   data.semantics = {
       {SemanticColor::Background, QColor("#0f1014")},
       {SemanticColor::SecondaryBackground, QColor("#15161b")},
@@ -100,8 +100,7 @@ ThemeFile ThemeFile::vicinaeDark() {
       {SemanticColor::GridItemBackground, QColor("#1b1c22")},
       {SemanticColor::Foreground, QColor("#e7e5e4")},
       {SemanticColor::BackgroundBorder, QColor("#373842")},
-      {SemanticColor::Accent, QColor("#b8944e")},
-      {SemanticColor::AccentForeground, QColor("#0f1014")},
+      {SemanticColor::Accent, SystemRef{.color = SystemColor::Accent, .fallback = QColor("#b8944e")}},
       {SemanticColor::LinkDefault, QColor("#c9a76e")},
       {SemanticColor::TextSelectionBackground, QColor("#264f78")},
       {SemanticColor::TextSelectionForeground, QColor("#e7e5e4")},
@@ -143,7 +142,7 @@ ThemeFile ThemeFile::vicinaeLight() {
   data.id = "vicinae-light";
   data.variant = ThemeVariant::Light;
   data.name = "Vicinae Sandstone";
-  data.description = "Warm cream grounds, deepened sand accents";
+  data.description = "Warm cream grounds, with your system accent";
   data.semantics = {
       {SemanticColor::Background, QColor("#faf8f4")},
       {SemanticColor::SecondaryBackground, QColor("#f0ece5")},
@@ -151,8 +150,7 @@ ThemeFile ThemeFile::vicinaeLight() {
       {SemanticColor::Foreground, QColor("#1c1917")},
       {SemanticColor::BackgroundBorder, QColor("#82807a")},
       {SemanticColor::GridItemBackground, QColor("#e6e1d5")},
-      {SemanticColor::Accent, QColor("#8a6d35")},
-      {SemanticColor::AccentForeground, QColor("#faf8f4")},
+      {SemanticColor::Accent, SystemRef{.color = SystemColor::Accent, .fallback = QColor("#8a6d35")}},
       {SemanticColor::LinkDefault, QColor("#7a6132")},
       {SemanticColor::TextSelectionBackground, QColor("#add6ff")},
       {SemanticColor::TextSelectionForeground, QColor("#1c1917")},
