@@ -2,6 +2,7 @@
 #include "config/config.hpp"
 #include "services/calculator-service/abstract-calculator-backend.hpp"
 #include "service-registry.hpp"
+#include "services/app-runtime/app-runtime.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/calculator-service/calculator-service.hpp"
 #include "services/files-service/file-service.hpp"
@@ -86,6 +87,10 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
 
   connect(&ThemeService::instance(), &ThemeService::themeChanged, this, [this]() {
     if (rowCount() > 0) emit dataChanged(index(0), index(rowCount() - 1), {IconSource, AccessoryColor});
+  });
+
+  connect(scope.services()->appRuntime(), &AppRuntime::runningAppsChanged, this, [this]() {
+    if (rowCount() > 0) emit dataChanged(index(0), index(rowCount() - 1), {IsActive});
   });
 
   m_updateSource = new RootUpdateSection(m_updateService);
