@@ -6,6 +6,8 @@
 
 namespace vicinae::permissions {
 
+bool probeFullDiskAccess();
+
 enum class MicrophoneStatus { NotDetermined, Granted, Denied };
 
 MicrophoneStatus microphoneStatus();
