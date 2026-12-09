@@ -63,6 +63,7 @@ public:
   Q_INVOKABLE int nextSectionIndex(int from, int direction) const;
   Q_INVOKABLE int scrollTargetIndex(int index, int direction) const;
   bool activateQuickAccess(int shortcutIndex);
+  bool selectItemById(const QString &id);
 
   void refreshActionPanel();
   void beforePop();
