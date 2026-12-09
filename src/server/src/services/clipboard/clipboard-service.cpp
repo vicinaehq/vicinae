@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <numeric>
+#include <ranges>
 #include <QGuiApplication>
 #include <qfuturewatcher.h>
 #include <qstandardpaths.h>
@@ -935,17 +936,35 @@ bool ClipboardService::copySelectionRecord(const QString &id, const Clipboard::C
     return false;
   }
 
-  auto db = openDatabase();
+  if (!bubbleUpSelection(id)) return false;
 
-  if (!db.tryBubbleUpSelection(id)) {
+  return copySelection(*std::move(selection), options);
+}
+
+bool ClipboardService::bubbleUpSelection(const QString &id) {
+  if (!openDatabase().tryBubbleUpSelection(id)) {
     qWarning() << "Failed to bubble up selection with id" << id;
     return false;
   }
 
   // we don't want subscribers to block before the actual copy happens
-  QMetaObject::invokeMethod(this, [this]() { emit selectionUpdated(); }, Qt::QueuedConnection);
+  QMetaObject::invokeMethod(this, [this] { emit selectionUpdated(); }, Qt::QueuedConnection);
+  return true;
+}
 
-  return copySelection(*std::move(selection), options);
+bool ClipboardService::canCopyAsPlainText(const QString &id) const {
+  const auto record = openDatabase().findSelection(id);
+  if (!record) return false;
+
+  const auto mimeTypes = record->offers | std::views::transform(&ClipboardSelectionOfferRecord::mimeType) |
+                         std::ranges::to<std::vector>();
+
+  return Clipboard::hasDroppableFormatting(mimeTypes);
+}
+
+std::optional<QString> ClipboardService::selectionPlainText(const QString &id) {
+  if (auto selection = retrieveSelectionById(id)) return Clipboard::plainTextForSelection(*selection);
+  return std::nullopt;
 }
 
 QString ClipboardService::readText() { return QGuiApplication::clipboard()->text(); }

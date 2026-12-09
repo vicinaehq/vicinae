@@ -4,6 +4,7 @@
 #include <QBuffer>
 #include <QTextDocumentFragment>
 #include <algorithm>
+#include <array>
 #include <qlogging.h>
 #include <ranges>
 #include <concepts>
@@ -65,19 +66,42 @@ std::unique_ptr<QMimeData> mimeDataForSelection(const ClipboardSelection &select
 
   // Qt derives the X11 text targets (UTF8_STRING, STRING...) from text/plain
   if (data->hasFormat("text/plain")) return data;
-
-  if (auto it = findPlainTextOffer(selection); it != selection.offers.end()) {
-    data->setText(QString::fromUtf8(it->data));
-    return data;
-  }
-
-  if (auto it = findOffer(selection, QLatin1StringView("text/html")); it != selection.offers.end()) {
-    auto text = QTextDocumentFragment::fromHtml(QString::fromUtf8(it->data)).toPlainText();
-    text.remove(QChar::ObjectReplacementCharacter);
-    if (text = text.trimmed(); !text.isEmpty()) data->setText(text);
-  }
+  if (auto text = plainTextForSelection(selection)) data->setText(*text);
 
   return data;
+}
+
+std::optional<QString> plainTextForSelection(const ClipboardSelection &selection) {
+  if (const auto it = findPlainTextOffer(selection); it != selection.offers.end()) {
+    return QString::fromUtf8(it->data);
+  }
+
+  if (const auto it = findOffer(selection, QLatin1StringView("text/html")); it != selection.offers.end()) {
+    auto text = QTextDocumentFragment::fromHtml(QString::fromUtf8(it->data)).toPlainText();
+    text.remove(QChar::ObjectReplacementCharacter);
+    if (text = text.trimmed(); !text.isEmpty()) return text;
+  }
+
+  return std::nullopt;
+}
+
+bool hasDroppableFormatting(std::span<const QString> mimeTypes) {
+  static constexpr auto HTML_MIME_TYPES = std::to_array<const char *>({"text/html"});
+  static constexpr auto RTF_MIME_TYPES = std::to_array<const char *>({
+      "text/rtf",
+      "text/richtext",
+      "application/rtf",
+      R"(application/x-qt-windows-mime;value="Rich Text Format")",
+  });
+  const auto hasAnyOf = [&](std::span<const char *const> types) {
+    return std::ranges::any_of(mimeTypes, [&](const QString &mimeType) {
+      return std::ranges::any_of(types,
+                                 [&](const char *type) { return mimeType == QLatin1StringView(type); });
+    });
+  };
+
+  return hasAnyOf(HTML_MIME_TYPES) ||
+         (hasAnyOf(RTF_MIME_TYPES) && hasAnyOf(Clipboard::PLAIN_TEXT_MIME_TYPES));
 }
 
 std::optional<ClipboardSelection> selectionFromMimeData(const QMimeData *mimeData) {
