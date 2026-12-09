@@ -14,7 +14,7 @@ class OfferReceiver {
 public:
   virtual ~OfferReceiver() = default;
   virtual const std::vector<std::string> &mimes() const = 0;
-  virtual std::string receive(const std::string &mime) = 0;
+  virtual std::optional<std::string> receive(const std::string &mime) = 0;
 };
 
 namespace Selection {
