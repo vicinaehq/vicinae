@@ -215,6 +215,24 @@ static QFont resolveAppFont(const config::FontConfig &fontConfig) {
   return font;
 }
 
+// Some platform themes (e.g qt6ct) set their own application font after startup.
+class AppFontFilter : public QObject {
+public:
+  explicit AppFontFilter(const config::Manager &config) : m_config(config) {}
+
+protected:
+  bool eventFilter(QObject *watched, QEvent *event) override {
+    if (event->type() == QEvent::ApplicationFontChange) {
+      auto const font = resolveAppFont(m_config.value().font);
+      if (font != QGuiApplication::font()) { QGuiApplication::setFont(font); }
+    }
+    return QObject::eventFilter(watched, event);
+  }
+
+private:
+  const config::Manager &m_config;
+};
+
 int startServer(const ServerLaunchOptions &launchOpts) {
   vicinae::log::installMessageHandler();
   vicinae::log::openFile(vicinae::logFilePath());
@@ -671,6 +689,9 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   };
 
   auto cfgService = ServiceRegistry::instance()->config();
+
+  AppFontFilter appFontFilter(*cfgService);
+  qApp->installEventFilter(&appFontFilter);
 
   QObject::connect(cfgService, &config::Manager::configLoadingError, [&ctx](std::string_view message) {
     ctx.navigation->confirmAlert("Failed to load config", qStringFromStdView(message), []() {});
