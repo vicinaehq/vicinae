@@ -60,14 +60,17 @@ void EventListener::processEvent(const std::string &event) {
     return;
   }
 
-  auto name = std::string_view(ss[0].begin(), ss[0].end());
-  [[maybe_unused]] auto value = std::string_view(ss[1].begin(), ss[1].end());
+  const auto name = std::string_view(ss.front().begin(), ss.front().end());
+  const auto value = std::string_view(ss.back().begin(), ss.back().end());
 
   if (name == "openwindow") {
     emit openwindow("", "", "", "");
   } else if (name == "closewindow") {
     emit closewindow("");
-  } else if (name == "activewindow" || name == "activewindowv2") {
+  } else if (name == "activewindowv2") {
+    // also sent when the title of the active window changes
+    if (value == m_activeWindow) return;
+    m_activeWindow = value;
     emit activewindowchanged();
   }
 }
