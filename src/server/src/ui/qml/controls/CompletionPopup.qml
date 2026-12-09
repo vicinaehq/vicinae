@@ -306,8 +306,13 @@ Popup {
                     }
                 }
 
-                Item {
+                // On X11, Qt forwards native popup events from the parent window, which takes over any
+                // press the popup leaves unaccepted, and the passive TapHandler never accepts it, so this
+                // MouseArea accepts the press after the TapHandler has seen it. It accepts no buttons
+                // elsewhere: accepting the press brings back lost taps on macOS (Qt 6.11.1).
+                MouseArea {
                     id: itemRow
+                    acceptedButtons: Qt.platform.pluginName === "xcb" ? Qt.LeftButton : Qt.NoButton
                     visible: del.itemType === "item"
                     anchors.left: parent.left
                     anchors.right: parent.right
