@@ -48,11 +48,17 @@ AbstractWindowManager::WindowList HyprlandWindowManager::listWindowsSync() const
 }
 
 AbstractWindowManager::WindowPtr HyprlandWindowManager::getFrontmostWindowSync() const {
+  const auto ownPid = QCoreApplication::applicationPid();
+
+  if (auto active = Hyprctl::oneshot<ipc::Window>("-j/activewindow");
+      active.has_value() && !active->address.empty() && active->pid != ownPid) {
+    return std::make_shared<HyprlandWindow>(*active);
+  }
+
   auto clients = Hyprctl::oneshot<std::vector<ipc::Window>>("-j/clients");
   auto activeWs = Hyprctl::oneshot<ipc::Workspace>("-j/activeworkspace");
   if (!clients.has_value() || !activeWs.has_value()) { return nullptr; }
 
-  const auto ownPid = QCoreApplication::applicationPid();
   const ipc::Window *frontmost = nullptr;
 
   for (const auto &client : *clients) {
