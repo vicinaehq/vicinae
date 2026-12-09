@@ -107,14 +107,14 @@ QString UninstallItemsSection::sectionName() const {
 void UninstallItemsSection::setSize(std::size_t index, std::uint64_t size) {
   if (index >= m_items.size()) return;
   m_items[index].size = size;
-  notifyChanged();
+  notifyItemsRefreshed();
 }
 
 void UninstallItemsSection::toggle(const fs::path &path) {
   auto it = std::ranges::find(m_items, path, &UninstallItem::path);
   if (it == m_items.end() || it->isApp) return;
   it->selected = !it->selected;
-  notifyChanged();
+  notifyItemsRefreshed();
 }
 
 std::vector<fs::path> UninstallItemsSection::selectedData() const {
@@ -255,10 +255,7 @@ void UninstallAppViewHost::setData(std::vector<fs::path> data) {
       }));
 }
 
-void UninstallAppViewHost::toggle(const fs::path &path) {
-  m_section.toggle(path);
-  model()->refreshActionPanel();
-}
+void UninstallAppViewHost::toggle(const fs::path &path) { m_section.toggle(path); }
 
 void UninstallAppViewHost::uninstall() {
   auto *ctx = context();
