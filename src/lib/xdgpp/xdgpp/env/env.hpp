@@ -36,6 +36,13 @@ std::vector<std::filesystem::path> commonDataDirs();
 std::vector<std::filesystem::path> appDirs();
 
 /**
+ * Directories whose content decides what `path` resolves to: the one holding each symlink met while
+ * resolving it, and the deepest existing directory if `path` doesn't exist.
+ * Watching them is how we notice a directory being created later or a symlink being repointed.
+ */
+std::vector<std::filesystem::path> resolutionDirs(const std::filesystem::path &path);
+
+/**
  * From XDG_CONFIG_HOME, or defaults to $HOME/.config
  */
 std::filesystem::path configHome();

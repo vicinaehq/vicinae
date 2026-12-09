@@ -73,3 +73,28 @@ TEST_CASE("empty XDG base directory variables should fall back to spec-compliant
     unsetenv(name);
   }
 }
+
+TEST_CASE("resolutionDirs should list the directories holding each symlink on the way", XDGPP_GROUP) {
+  const auto root = fs::canonical(fs::temp_directory_path()) / "xdgpp-resolution-dirs";
+  fs::remove_all(root);
+  fs::create_directories(root / "store" / "env1" / "share" / "applications");
+  fs::create_directories(root / "profiles");
+  fs::create_directories(root / "home");
+  fs::create_directory_symlink(root / "store" / "env1", root / "profiles" / "profile-1-link");
+  fs::create_directory_symlink("profile-1-link", root / "profiles" / "profile");
+  fs::create_directory_symlink(root / "profiles" / "profile", root / "home" / ".nix-profile");
+  fs::create_directory_symlink("../store/env1", root / "home" / "relative");
+  fs::create_directory_symlink("loop", root / "home" / "loop");
+
+  CHECK(xdgpp::resolutionDirs(root / "store" / "env1" / "share" / "applications").empty());
+  CHECK(xdgpp::resolutionDirs(root / "home" / ".nix-profile" / "share" / "applications") ==
+        std::vector<fs::path>{root / "home", root / "profiles", root / "profiles"});
+  CHECK(xdgpp::resolutionDirs(root / "home" / "relative" / "share" / "applications") ==
+        std::vector<fs::path>{root / "home"});
+  CHECK(xdgpp::resolutionDirs(root / "home" / ".local" / "share" / "applications") ==
+        std::vector<fs::path>{root / "home"});
+  CHECK_FALSE(xdgpp::resolutionDirs(root / "home" / "loop" / "applications").empty());
+  CHECK(xdgpp::resolutionDirs("relative/applications").empty());
+
+  fs::remove_all(root);
+}
