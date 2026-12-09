@@ -44,7 +44,8 @@ clipboard_proto::Selection buildSelection(const std::set<std::string> &filteredM
     std::vector<uint8_t> data;
     if (!Wayland::isFlagMime(mime)) {
       auto raw = offer.receive(mime);
-      data.assign(raw.begin(), raw.end());
+      if (!raw) continue;
+      data.assign(raw->begin(), raw->end());
     }
     selection.offers.emplace_back(clipboard_proto::Offer{.mime_type = mime, .data = std::move(data)});
   }
@@ -56,7 +57,7 @@ void printDebug(const std::set<std::string> &filteredMimes, OfferReceiver &offer
   std::cout << "********** BEGIN " << label << " **********" << std::endl;
   for (const auto &mime : filteredMimes) {
     auto data = offer.receive(mime);
-    std::cout << std::left << std::setw(30) << mime << data << std::endl;
+    std::cout << std::left << std::setw(30) << mime << data.value_or("") << std::endl;
   }
   std::cout << "********** END " << label << " **********" << std::endl;
 }
@@ -65,7 +66,7 @@ void printPrimarySelectionDebug(OfferReceiver &offer) {
   std::cout << "********** BEGIN PRIMARY SELECTION **********" << std::endl;
   for (const auto &mime : offer.mimes()) {
     auto data = offer.receive(mime);
-    std::cout << std::left << std::setw(30) << mime << data << std::endl;
+    std::cout << std::left << std::setw(30) << mime << data.value_or("") << std::endl;
   }
   std::cout << "********** END PRIMARY SELECTION **********" << std::endl;
 }
@@ -80,9 +81,9 @@ clipboard_proto::Selection buildPrimarySelection(OfferReceiver &offer) {
   for (std::string_view mime : {"text/plain;charset=utf-8", "text/plain"}) {
     if (std::ranges::find(mimes, mime) == mimes.end()) continue;
     auto raw = offer.receive(std::string(mime));
-    if (raw.size() > maxSize) return selection;
+    if (!raw || raw->size() > maxSize) return selection;
     selection.offers.emplace_back(
-        clipboard_proto::Offer{.mime_type = std::string(mime), .data = {raw.begin(), raw.end()}});
+        clipboard_proto::Offer{.mime_type = std::string(mime), .data = {raw->begin(), raw->end()}});
     break;
   }
 
