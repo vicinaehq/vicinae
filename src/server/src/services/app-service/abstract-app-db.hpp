@@ -4,6 +4,7 @@
 #include "services/app-service/app-preferences.hpp"
 #include "ui/image/url.hpp"
 #include <QProcess>
+#include <filesystem>
 #include <memory>
 #include <QString>
 #include <optional>
@@ -279,6 +280,12 @@ public:
 
   virtual bool canUninstall(const AbstractApplication &app) const { return false; }
   virtual bool uninstall(const AbstractApplication &app) { return false; }
+
+  /**
+   * Files and folders the app keeps outside its install location (caches, preferences...), offered for
+   * removal when it is uninstalled. Called off the UI thread: must not touch shared mutable state.
+   */
+  virtual std::vector<std::filesystem::path> appData(const AbstractApplication &app) const { return {}; }
 
   /**
    * Open the system file browser for the provided path.

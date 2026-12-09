@@ -39,6 +39,7 @@ public:
   AppPtr locationOpener(const AbstractApplication &app) const override;
   bool canUninstall(const AbstractApplication &app) const override;
   bool uninstall(const AbstractApplication &app) override;
+  std::vector<std::filesystem::path> appData(const AbstractApplication &app) const override;
 
 private:
   std::vector<std::shared_ptr<MacApplication>> m_apps;

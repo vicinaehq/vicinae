@@ -76,6 +76,7 @@ public:
   bool openLocation(const AbstractApplication &app) const;
   bool canUninstall(const AbstractApplication &app) const;
   bool uninstall(const AbstractApplication &app);
+  std::vector<std::filesystem::path> appData(const AbstractApplication &app) const;
 
   bool openTarget(const QString &target) const;
   bool openTarget(const QUrl &target) const;

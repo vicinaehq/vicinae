@@ -389,6 +389,8 @@ set(SRCS
 	src/builtins/system/browse-apps-preferences.hpp
 	src/builtins/system/browse-apps-view-host.hpp
 	src/builtins/system/browse-apps-view-host.cpp
+	src/builtins/system/uninstall-app-view-host.hpp
+	src/builtins/system/uninstall-app-view-host.cpp
 	src/builtins/browser/browser-tabs-model.hpp
 	src/builtins/browser/browser-tabs-model.cpp
 	src/builtins/browser/browser-tabs-view-host.hpp
@@ -499,6 +501,8 @@ set(SRCS
 	
 	src/services/app-service/app-service.hpp
 	src/services/app-service/app-service.cpp
+	src/services/app-service/app-data.hpp
+	src/services/app-service/app-data.cpp
 
 	src/services/glyph-service/glyph-service.hpp
 	src/services/glyph-service/glyph-service.cpp
@@ -1888,11 +1892,13 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/services/app-service/app-data.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
+		tests/app-data.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)

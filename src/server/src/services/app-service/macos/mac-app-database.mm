@@ -511,3 +511,5 @@ bool MacAppDatabase::uninstall(const AbstractApplication &app) {
 
   return true;
 }
+
+std::vector<std::filesystem::path> MacAppDatabase::appData(const AbstractApplication &) const { return {}; }
