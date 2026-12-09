@@ -116,8 +116,6 @@ public:
   std::optional<ClipboardSelection> retrieveSelectionById(const QString &id);
   bool copySelectionRecord(const QString &id, const Clipboard::CopyOptions &options);
   bool bubbleUpSelection(const QString &id);
-  // Whether copying the selection as plain text drops formatting that a regular copy would keep.
-  bool canCopyAsPlainText(const QString &id) const;
   std::optional<QString> selectionPlainText(const QString &id);
   std::unique_ptr<QMimeData> dragMimeDataForSelection(const ClipboardSelection &selection) const;
   bool copySelection(const ClipboardSelection &selection, const Clipboard::CopyOptions &options);

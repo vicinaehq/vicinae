@@ -87,11 +87,8 @@ std::optional<QString> plainTextForSelection(const ClipboardSelection &selection
 
 bool hasDroppableFormatting(std::span<const QString> mimeTypes) {
   static constexpr auto HTML_MIME_TYPES = std::to_array<const char *>({"text/html"});
-  static constexpr auto RTF_MIME_TYPES = std::to_array<const char *>({
-      "text/rtf",
-      "text/richtext",
-      "application/rtf",
-  });
+  static constexpr auto RTF_MIME_TYPES =
+      std::to_array<const char *>({"text/rtf", "text/richtext", "application/rtf"});
   const auto hasAnyOf = [&](std::span<const char *const> types) {
     return std::ranges::any_of(mimeTypes, [&](const QString &mimeType) {
       return std::ranges::any_of(types,

@@ -6,6 +6,7 @@
 #include "internal/keyboard/keybind.hpp"
 #include "navigation-controller.hpp"
 #include "services/clipboard/clipboard-db.hpp"
+#include "services/clipboard/clipboard-mime.hpp"
 #include "ui/settings/settings-controller.hpp"
 #include "service-registry.hpp"
 #include "services/clipboard/clipboard-service.hpp"
@@ -149,7 +150,7 @@ std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) co
 
     bool const isTextual = entry.kind == ClipboardOfferKind::Text || entry.kind == ClipboardOfferKind::Link;
 
-    if (isTextual && clipman->canCopyAsPlainText(entry.id)) {
+    if (isTextual && Clipboard::hasDroppableFormatting(entry.offerMimeTypes)) {
       auto copyPlain = new CopyClipboardSelectionAsPlainText(entry.id);
 
       if (pasteService->supportsPaste()) {

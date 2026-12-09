@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <filesystem>
 #include <numeric>
-#include <ranges>
 #include <QGuiApplication>
 #include <qfuturewatcher.h>
 #include <qstandardpaths.h>
@@ -950,16 +949,6 @@ bool ClipboardService::bubbleUpSelection(const QString &id) {
   // we don't want subscribers to block before the actual copy happens
   QMetaObject::invokeMethod(this, [this] { emit selectionUpdated(); }, Qt::QueuedConnection);
   return true;
-}
-
-bool ClipboardService::canCopyAsPlainText(const QString &id) const {
-  const auto record = openDatabase().findSelection(id);
-  if (!record) return false;
-
-  const auto mimeTypes = record->offers | std::views::transform(&ClipboardSelectionOfferRecord::mimeType) |
-                         std::ranges::to<std::vector>();
-
-  return Clipboard::hasDroppableFormatting(mimeTypes);
 }
 
 std::optional<QString> ClipboardService::selectionPlainText(const QString &id) {
