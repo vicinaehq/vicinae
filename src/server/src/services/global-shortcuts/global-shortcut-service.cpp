@@ -57,7 +57,10 @@ GlobalShortcutHandle GlobalShortcutService::bind(const QString &id, Binding bind
   }
 
   const auto serial = m_nextSerial++;
-  m_bindings.insert_or_assign(id, Entry{.binding = std::move(binding), .serial = serial});
+  const auto existing = m_bindings.find(id);
+  const bool held = existing != m_bindings.end() && existing->second.held &&
+                    existing->second.binding.trigger == binding.trigger;
+  m_bindings.insert_or_assign(id, Entry{.binding = std::move(binding), .serial = serial, .held = held});
   reconcile();
   return {this, id, serial};
 }
