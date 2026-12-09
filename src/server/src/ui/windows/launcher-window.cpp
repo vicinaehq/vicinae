@@ -681,11 +681,12 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
   const auto mods = press.mods();
   const int key = press.key();
   const bool isReturn = key == Qt::Key_Return;
+  const bool isActionArrow = !m_searchInteractive && (key == Qt::Key_Left || key == Qt::Key_Right);
   const bool unmodified = (mods & ~Qt::KeypadModifier) == Qt::NoModifier;
 
   // unmodified keys are regular text input, except return which the action panel
-  // knows how to handle
-  if (unmodified && !isReturn) return false;
+  // knows how to handle, and left/right which actions may bind when the search is read-only
+  if (unmodified && !isReturn && !isActionArrow) return false;
 
   if (unmodified && m_compacted) {
     expand();
