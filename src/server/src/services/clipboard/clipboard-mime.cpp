@@ -91,7 +91,6 @@ bool hasDroppableFormatting(std::span<const QString> mimeTypes) {
       "text/rtf",
       "text/richtext",
       "application/rtf",
-      R"(application/x-qt-windows-mime;value="Rich Text Format")",
   });
   const auto hasAnyOf = [&](std::span<const char *const> types) {
     return std::ranges::any_of(mimeTypes, [&](const QString &mimeType) {

@@ -161,7 +161,6 @@ TEST_CASE("formatting is droppable when html or rtf comes with text") {
   REQUIRE(check({"text/html"}));
   REQUIRE(check({"text/rtf", "text/plain;charset=utf-8"}));
   REQUIRE(check({"application/rtf", "UTF8_STRING"}));
-  REQUIRE(check({R"(application/x-qt-windows-mime;value="Rich Text Format")", "text/plain"}));
 }
 
 TEST_CASE("formatting is not droppable without a rich format or without text") {
