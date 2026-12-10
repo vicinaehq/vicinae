@@ -23,7 +23,11 @@ Item {
     property bool interactive: true
     // while the row is being resized: the cards show only their icon, and their content fades back after
     property bool blank: false
+    // lifted by the pointer: drawn opaque over the cards it passes
+    property bool lifted: false
     property bool wheelLocked: false
+    // how far the current wheel or trackpad gesture has gone without turning a page
+    property real wheelTravel: 0
     property real pageBlur: 0
     signal activated
     // an item of the current page was clicked
@@ -49,16 +53,18 @@ Item {
     // the content stays inside the card, also when a large font makes it taller than the card
     clip: true
 
-    readonly property LauncherAppearance appearance: (root.Window.window as LauncherWindow)?.appearance ?? fallbackAppearance
-
-    LauncherAppearance {
-        id: fallbackAppearance
+    Rectangle {
+        visible: root.lifted
+        anchors.fill: parent
+        radius: 12
+        color: Theme.background
     }
 
+    // a neutral lift of the background, as in Raycast, so the window's material still shows through
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: root.selected ? root.appearance.selectionFill : cardHover.hovered ? root.appearance.hoverFill : Config.withAlpha(Theme.foreground, 0.04)
+        color: Config.withAlpha(Theme.foreground, root.selected ? 0.1 : cardHover.hovered ? 0.07 : 0.04)
     }
 
     HoverHandler {
@@ -78,16 +84,22 @@ Item {
         onTapped: root.contextRequested()
     }
 
-    // one page per gesture, without wrapping
+    // one page per notch or per swipe, momentum included, without wrapping. Some compositors report every wheel
+    // as a touchpad; a trackpad's swipe (it has phases) has to travel a little before it turns the page.
     WheelHandler {
         enabled: root.interactive && root.pageCount > 1 && !root.showsMessage
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         target: null
         onWheel: event => {
             wheelIdle.restart();
-            const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
-            if (root.wheelLocked || delta === 0)
+            if (root.wheelLocked)
                 return;
-            const direction = delta < 0 ? 1 : -1;
+            const pixels = event.phase !== Qt.NoScrollPhase && event.pixelDelta.y !== 0;
+            root.wheelTravel += pixels ? event.pixelDelta.y : event.angleDelta.y;
+            if (Math.abs(root.wheelTravel) < (pixels ? 24 : 60))
+                return;
+            const direction = root.wheelTravel < 0 ? 1 : -1;
+            root.wheelTravel = 0;
             const next = root.page + direction;
             if (next < 0 || next >= root.pageCount)
                 return;
@@ -99,7 +111,10 @@ Item {
     Timer {
         id: wheelIdle
         interval: 250
-        onTriggered: root.wheelLocked = false
+        onTriggered: {
+            root.wheelLocked = false;
+            root.wheelTravel = 0;
+        }
     }
 
     ParallelAnimation {

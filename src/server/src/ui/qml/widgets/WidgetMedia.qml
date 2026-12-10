@@ -58,8 +58,9 @@ Item {
         anchors.leftMargin: root.compact ? 10 : playButton.visible ? 10 : 12
         anchors.right: artwork.left
         anchors.rightMargin: root.compact ? 6 : 10
-        anchors.bottom: root.compact ? parent.bottom : undefined
-        anchors.bottomMargin: 8
+        // compact: at the bottom as in Raycast, but never over the play button when the text is large
+        anchors.top: root.compact ? playButton.bottom : undefined
+        anchors.topMargin: Math.max(2, root.height - 8 - implicitHeight - playButton.y - playButton.height)
         anchors.verticalCenter: root.compact ? undefined : parent.verticalCenter
         spacing: 1
 

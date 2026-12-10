@@ -143,6 +143,7 @@ Item {
 
             width: root.slotWidth[index] ?? 0
             interactive: root.interactive
+            lifted: card.dragged
             blank: root.resizeIndex >= 0
             onActivated: {
                 if (root.interactive)
