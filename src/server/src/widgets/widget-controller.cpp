@@ -12,12 +12,14 @@
 #include "common/context.hpp"
 #include "config/config.hpp"
 #include "extension/extension-action-panel-builder.hpp"
+#include "extension/extension-preferences.hpp"
 #include "extension/extension-widget.hpp"
 #include "extension/extension.hpp"
 #include "extension/manager/extension-manager.hpp"
 #include "navigation-controller.hpp"
 #include "root-search/extensions/extension-root-provider.hpp"
 #include "service-registry.hpp"
+#include "services/app-service/app-service.hpp"
 #include "services/clipboard/clipboard-service.hpp"
 #include "services/extension-registry/extension-registry.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
@@ -515,14 +517,11 @@ int WidgetController::indexOf(const Card *card) const {
 }
 
 bool WidgetController::missingRequiredPreference(const ExtensionWidgetCommand &widget) const {
-  const auto *manager = m_ctx.services->rootItemManager();
-  const auto values = widget.preferenceValues(*manager);
-
-  return std::ranges::any_of(widget.mergedPreferences(), [&](const Preference &preference) {
-    const auto *value = preferences::find(values, preference.name().toStdString());
-    const bool hasValue = value && !value->is_null() && !(value->is_string() && value->get_string().empty());
-    return preference.required() && !hasValue && !preference.hasDefaultValue();
-  });
+  const auto *services = m_ctx.services;
+  const auto definitions = widget.mergedPreferences();
+  const auto values = preferences::forLaunch(widget.preferenceValues(*services->rootItemManager()),
+                                             definitions, *services->appDb());
+  return preferences::missingRequired(definitions, values) != nullptr;
 }
 
 void WidgetController::start(Card &card, bool visible) {

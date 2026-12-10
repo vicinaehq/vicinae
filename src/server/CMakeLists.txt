@@ -569,6 +569,7 @@ set(SRCS
 	src/log/message-handler.cpp
 
 	src/extension/extension-command-runtime.cpp
+	src/extension/extension-preferences.cpp
 	src/extension/api/ui-service.hpp
 	src/extension/api/wallpaper-service.hpp
 	src/extension/api/ai-service.hpp
