@@ -65,9 +65,7 @@ EntrypointId AppleShortcutRootItem::uniqueId() const { return {"apple-shortcuts"
 QString AppleShortcutRootItem::title() const { return QString::fromStdString(m_shortcut.name); }
 QString AppleShortcutRootItem::typeDisplayName() const { return tr("Apple Shortcut"); }
 ImageURL AppleShortcutRootItem::iconUrl() const { return m_icon; }
-AccessoryList AppleShortcutRootItem::accessories() const {
-  return {{.text = tr("Apple Shortcut"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList AppleShortcutRootItem::accessories() const { return {{.text = tr("Apple Shortcut")}}; }
 
 std::unique_ptr<ActionPanelState>
 AppleShortcutRootItem::newActionPanel(ApplicationContext *ctx, const RootItemMetadata &metadata) const {

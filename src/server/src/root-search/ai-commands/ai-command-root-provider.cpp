@@ -16,9 +16,7 @@ ImageURL RootAiCommandItem::iconUrl() const { return AiCommands::iconUrl(m_comma
 
 QString RootAiCommandItem::typeDisplayName() const { return tr("AI Command"); }
 
-AccessoryList RootAiCommandItem::accessories() const {
-  return {{.text = tr("AI Command"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList RootAiCommandItem::accessories() const { return {{.text = tr("AI Command")}}; }
 
 ArgumentList RootAiCommandItem::arguments() const {
   return AiCommands::arguments(AiCommands::parsePrompt(m_command));
