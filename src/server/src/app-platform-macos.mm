@@ -55,6 +55,11 @@ private:
     for (NSMenuItem *topItem in NSApp.mainMenu.itemArray) {
       for (NSMenuItem *item in topItem.submenu.itemArray) {
         if ((item.submenu && item.submenu == NSApp.servicesMenu) || item.keyEquivalent.length == 0) continue;
+        // Our windows bind StandardKey.Quit to closing themselves: keep the Quit item from taking ⌘Q.
+        if (item.action == @selector(terminate:)) {
+          item.keyEquivalent = @"";
+          continue;
+        }
         if (std::ranges::none_of(m_menuShortcuts, [item](const auto &saved) { return saved.item == item; }))
           m_menuShortcuts.emplace_back(item, item.keyEquivalent, item.keyEquivalentModifierMask);
       }
