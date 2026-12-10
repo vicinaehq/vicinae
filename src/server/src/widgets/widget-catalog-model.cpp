@@ -15,9 +15,9 @@ WidgetCatalogModel::WidgetCatalogModel(WidgetController &controller, bool filter
     emit fullChanged();
     emit visibleChanged();
   });
-  connect(&controller, &WidgetController::preferencesSaved, this, [this](const std::string &providerId) {
+  connect(&controller, &WidgetController::preferencesSaved, this, [this](const EntrypointId &id) {
     for (const auto &entry : m_entries) {
-      if (entry->widget->uniqueId().provider != providerId) continue;
+      if (!WidgetController::usesPreferences(*entry->widget, id)) continue;
       stopPreview(*entry);
       if (m_previewing) startPreview(*entry);
     }

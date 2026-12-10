@@ -12,6 +12,7 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "common/entrypoint.hpp"
 #include "extension/model/widget-model.hpp"
 #include "widgets/widget-layout.hpp"
 
@@ -36,7 +37,8 @@ signals:
   void cardChanged(int index);
   void catalogChanged();
   void selectionChanged();
-  void preferencesSaved(const std::string &providerId);
+  // the preferences of an extension (no entrypoint) or of one of its widgets were saved
+  void preferencesSaved(const EntrypointId &id);
 
 public:
   enum class CardState : std::uint8_t { Loading, Ready, Failed, Setup };
@@ -70,6 +72,8 @@ public:
 
   // when a widget's bundle was built: a reloaded registry hands out new commands for the same build
   static std::filesystem::file_time_type builtAt(const ExtensionWidgetCommand &widget);
+  // whether saving the preferences of `saved` changes what the widget runs with
+  static bool usesPreferences(const ExtensionWidgetCommand &widget, const EntrypointId &saved);
 
   explicit WidgetController(ApplicationContext &ctx);
   ~WidgetController() override;

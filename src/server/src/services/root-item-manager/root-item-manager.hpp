@@ -225,8 +225,8 @@ class RootItemManager : public QObject {
 
 signals:
   void itemsChanged() const;
-  // a preference of the provider, or of one of its entrypoints, tools or widgets, was saved
-  void preferenceValuesSaved(const std::string &providerId) const;
+  // preferences of a provider (no entrypoint) or of one of its widgets were saved
+  void preferenceValuesSaved(const EntrypointId &id) const;
   void itemRankingReset(const EntrypointId &id) const;
   void itemFavoriteChanged(const EntrypointId &id, bool favorite) const;
   void favoriteOrderChanged(const EntrypointId &id) const;

@@ -291,7 +291,7 @@ bool RootItemManager::setProviderPreferenceValues(const QString &id, const Prefe
   });
   syncProviderPreferences(*provider);
 
-  emit preferenceValuesSaved(id.toStdString());
+  emit preferenceValuesSaved(EntrypointId{.provider = id.toStdString(), .entrypoint = {}});
   return true;
 }
 
@@ -315,7 +315,6 @@ bool RootItemManager::setItemPreferenceValues(const EntrypointId &id, const Pref
   m_cfg.mergeEntrypointWithUser(id, {.preferences = std::move(filtered)});
   syncItemPreferences(*item);
 
-  emit preferenceValuesSaved(id.provider);
   return true;
 }
 
@@ -512,7 +511,6 @@ bool RootItemManager::setScopedPreferenceValues(const EntrypointId &id,
     for (auto &[key, value] : filtered)
       (*stored)[key] = std::move(value);
   });
-  emit preferenceValuesSaved(id.provider);
   return true;
 }
 
@@ -534,7 +532,9 @@ PreferenceValues RootItemManager::getWidgetPreferenceValues(const EntrypointId &
 bool RootItemManager::setWidgetPreferenceValues(const EntrypointId &id,
                                                 std::span<const Preference> preferences,
                                                 const PreferenceValues &values) {
-  return setScopedPreferenceValues<&config::ProviderData::widgets>(id, preferences, values);
+  if (!setScopedPreferenceValues<&config::ProviderData::widgets>(id, preferences, values)) return false;
+  emit preferenceValuesSaved(id);
+  return true;
 }
 
 std::vector<Preference> RootItemManager::getMergedItemPreferences(const EntrypointId &id) const {

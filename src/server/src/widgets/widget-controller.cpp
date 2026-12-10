@@ -159,6 +159,11 @@ std::filesystem::file_time_type WidgetController::builtAt(const ExtensionWidgetC
   return std::filesystem::last_write_time(widget.manifest().entrypoint, ec);
 }
 
+bool WidgetController::usesPreferences(const ExtensionWidgetCommand &widget, const EntrypointId &saved) {
+  const auto id = widget.uniqueId();
+  return saved.entrypoint.empty() ? id.provider == saved.provider : id == saved;
+}
+
 WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
   const auto *services = ctx.services;
   const auto *manager = services->extensionManager();
@@ -169,11 +174,11 @@ WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
   connect(services->extensionRegistry(), &ExtensionRegistry::extensionUninstalled, this,
           &WidgetController::removeExtension);
   connect(services->rootItemManager(), &RootItemManager::preferenceValuesSaved, this,
-          [this](const std::string &providerId) {
+          [this](const EntrypointId &id) {
             for (const auto &card : m_cards) {
-              if (card->widget->uniqueId().provider == providerId) restart(*card);
+              if (usesPreferences(*card->widget, id)) restart(*card);
             }
-            emit preferencesSaved(providerId);
+            emit preferencesSaved(id);
           });
   connect(services->config(), &config::Manager::configChanged, this,
           [this](const config::ConfigValue &next, const config::ConfigValue &prev) {
