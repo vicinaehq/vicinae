@@ -192,7 +192,7 @@ export namespace Widget {
 		export type Media = {
 			title: string;
 			position: number;
-			observedAt: number;
+			observedAt: Timestamp;
 			isPlaying: boolean;
 			artist?: string;
 			artwork?: ImageLike;
@@ -244,10 +244,12 @@ const warn = (message: string) => {
 	if (environment.isDevelopment) console.warn(`Widget: ${message}`);
 };
 
-const toMs = (value: Timestamp | undefined | null) => {
+function toMs(value: Timestamp): number;
+function toMs(value: Timestamp | undefined | null): number | undefined;
+function toMs(value: Timestamp | undefined | null) {
 	if (value === undefined || value === null) return undefined;
 	return value instanceof Date ? value.getTime() : value;
-};
+}
 
 const serializeText = (text: Widget.Text | undefined) => {
 	if (text === undefined || text === null) return undefined;
@@ -421,6 +423,7 @@ const MediaRoot: React.FC<Widget.Media.Props> = ({
 			media
 				? {
 						...media,
+						observedAt: toMs(media.observedAt),
 						artwork: media.artwork
 							? serializeProtoImage(media.artwork)
 							: undefined,
