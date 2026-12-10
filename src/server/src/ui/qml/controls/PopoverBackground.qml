@@ -19,10 +19,12 @@ Item {
     readonly property bool nativeWindow: popup.popupType === T.Popup.Window
     readonly property bool csd: !nativeWindow || Platform.supports("clientSideDecorations")
     readonly property real cornerRadius: csd ? Math.min(Config.borderRounding, 15) : 0
-    readonly property LauncherWindow launcher: bg.Window.window as LauncherWindow
-    readonly property Item backdrop: launcher?.popupBackdrop ?? null
+    // LauncherWindow is only named inside bindings: as a property type it would make the
+    // launcher's QML depend on itself, which Qt 6.10 never finishes loading
+    readonly property Item backdrop: (bg.Window.window as LauncherWindow)?.popupBackdrop ?? null
     // past the launcher's edge there is no launcher content to blur; the compositor blurs instead
     readonly property bool outsideLauncher: {
+        const launcher = bg.Window.window as LauncherWindow;
         if (nativeWindow || !launcher?.popupsCanLeave)
             return false;
         const r = launcher.launcherRect;
