@@ -1,0 +1,53 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Vicinae
+
+// One item of a card that shows several side by side: hover highlight, tooltip, and a click runs its first action.
+Item {
+    id: root
+
+    required property var modelData
+    required property int index
+    property int cardIndex: -1
+    property int count: 1
+    property string tooltip: root.modelData.tooltip ?? ""
+    readonly property bool hovered: hover.hovered
+    default property alias contents: inner.data
+
+    Rectangle {
+        visible: root.index > 0
+        width: 1
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.topMargin: 10
+        anchors.bottomMargin: 10
+        color: Theme.divider
+    }
+
+    Rectangle {
+        visible: root.count > 1 && hover.hovered && (root.modelData.hasActions ?? false)
+        anchors.fill: parent
+        anchors.margins: 3
+        radius: 9
+        color: Config.withAlpha(Theme.foreground, 0.06)
+    }
+
+    Item {
+        id: inner
+        anchors.fill: parent
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    TapHandler {
+        enabled: root.modelData.hasActions ?? false
+        onTapped: Launcher.widgets.activateItem(root.cardIndex, root.index)
+    }
+
+    ViciToolTip {
+        visible: hover.hovered && HoverActivation.active && root.tooltip !== ""
+        text: root.tooltip
+    }
+}

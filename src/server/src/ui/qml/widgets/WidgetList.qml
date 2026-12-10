@@ -1,0 +1,156 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Vicinae
+
+Item {
+    id: root
+
+    property var items: []
+    property int cardIndex: -1
+    property bool rows: false
+    property int perPage: 1
+
+    // rows: columns of three rows
+    readonly property int columns: Math.max(1, Math.ceil(root.perPage / 3))
+
+    Row {
+        visible: !root.rows
+        anchors.fill: parent
+
+        Repeater {
+            model: root.rows ? [] : root.items
+
+            WidgetItemCell {
+                id: tile
+                width: root.width / root.items.length
+                height: root.height
+                cardIndex: root.cardIndex
+                count: root.items.length
+                tooltip: tile.modelData.iconTooltip ?? ""
+
+                Column {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    anchors.topMargin: 9
+                    spacing: 2
+
+                    Row {
+                        width: parent.width
+                        spacing: 5
+
+                        ViciImage {
+                            visible: (tile.modelData.icon ?? "") !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 12
+                            height: 12
+                            source: tile.modelData.icon ?? ""
+                        }
+
+                        Text {
+                            id: tileSubtitle
+                            visible: text !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(0, Math.min(implicitWidth, parent.width - 17 - tileAccessories.width - 12))
+                            text: tile.modelData.subtitle?.value ?? ""
+                            color: tile.modelData.subtitle?.color || Theme.textMuted
+                            font.pointSize: Theme.smallerFontSize
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+
+                        Text {
+                            visible: tileSubtitle.visible && tileAccessories.visible
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "·"
+                            color: Theme.textMuted
+                            font.pointSize: Theme.smallerFontSize
+                        }
+
+                        WidgetAccessories {
+                            id: tileAccessories
+                            visible: (tile.modelData.accessories ?? []).length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            accessories: tile.modelData.accessories ?? []
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: tile.modelData.title
+                        color: Theme.foreground
+                        font.pointSize: Theme.regularFontSize * 0.9
+                        font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
+                        elide: Text.ElideRight
+                        maximumLineCount: 2
+                        lineHeight: 0.95
+                    }
+                }
+            }
+        }
+    }
+
+    Repeater {
+        model: root.rows ? root.items : []
+
+        WidgetItemCell {
+            id: line
+            readonly property real columnWidth: root.width / root.columns
+            x: Math.floor(line.index / 3) * line.columnWidth
+            y: 5 + (line.index % 3) * height
+            width: line.columnWidth
+            height: (root.height - 10) / 3
+            cardIndex: root.cardIndex
+            count: root.items.length
+            tooltip: line.modelData.iconTooltip ?? ""
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, parent.width - 24 - lineAccessories.width - 6)
+                spacing: 6
+
+                ViciImage {
+                    visible: (line.modelData.icon ?? "") !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 12
+                    height: 12
+                    source: line.modelData.icon ?? ""
+                }
+
+                Text {
+                    id: lineTitle
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, parent.width - 18 - (lineSubtitle.visible ? Math.min(lineSubtitle.implicitWidth, parent.width * 0.4) + 6 : 0))
+                    text: line.modelData.title
+                    color: Theme.foreground
+                    font.pointSize: Theme.regularFontSize * 0.9
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                Text {
+                    id: lineSubtitle
+                    visible: text !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, Math.min(implicitWidth, parent.width - lineTitle.width - 24))
+                    text: line.modelData.subtitle?.value ?? ""
+                    color: line.modelData.subtitle?.color || Theme.textMuted
+                    font.pointSize: Theme.smallerFontSize
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+            }
+
+            WidgetAccessories {
+                id: lineAccessories
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                accessories: line.modelData.accessories ?? []
+            }
+        }
+    }
+}
