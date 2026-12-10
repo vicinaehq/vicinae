@@ -17,6 +17,10 @@ Window {
                 "title": qsTr("Appearance"),
                 "page": appearancePage
             },
+            "widgets": {
+                "title": qsTr("Widgets"),
+                "page": widgetsPage
+            },
             "keybindings": {
                 "title": qsTr("Keybindings"),
                 "page": shortcutsPage
@@ -337,6 +341,11 @@ Window {
     Component {
         id: advancedPage
         AdvancedSettingsPage {}
+    }
+
+    Component {
+        id: widgetsPage
+        WidgetsSettingsPage {}
     }
 
     Component {

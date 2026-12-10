@@ -12,6 +12,9 @@ Item {
     readonly property real sideMargin: (width - contentWidth) / 2
     property string expandedCommandId: ""
     property string expandedToolKey: ""
+    property string expandedWidgetId: ""
+    property string _focusedWidgetId: ""
+    readonly property WidgetCatalogModel widgets: Settings.extensionWidgets
     property string _focusedCommandId: ""
     property string _focusedToolKey: ""
     readonly property string subpageRoot: {
@@ -33,6 +36,7 @@ Item {
         onTriggered: {
             root._focusedCommandId = "";
             root._focusedToolKey = "";
+            root._focusedWidgetId = "";
         }
     }
 
@@ -48,7 +52,11 @@ Item {
         root.extModel.selectProviderById(root.providerId);
         _handlePendingCommand();
         _handlePendingTool();
+        _handlePendingWidget();
+        root.widgets.previewing = true;
     }
+
+    Component.onDestruction: root.widgets.previewing = false
 
     HoverResetOnModelChange {
         target: root.extModel ? root.extModel.commandModel : null
@@ -86,6 +94,22 @@ Item {
         _scrollTo(() => toolRepeater.itemAt(row));
     }
 
+    // Set Up Extension and Configure Widget open the widget with its preferences
+    function _handlePendingWidget() {
+        const pending = Settings.pendingWidgetId;
+        if (!pending)
+            return;
+        const row = root.widgets.indexOf(pending);
+        if (row < 0)
+            return;
+        Settings.pendingWidgetId = "";
+        root._focusedWidgetId = pending;
+        root.expandedWidgetId = pending;
+        root.widgets.loadPreferences(row);
+        focusFlash.restart();
+        _scrollTo(() => widgetRepeater.itemAt(row));
+    }
+
     function _scrollTo(target) {
         cmdFlickable.pendingScrollTarget = target;
         scrollSettle.restart();
@@ -102,6 +126,9 @@ Item {
         }
         function onPendingToolKeyChanged() {
             root._handlePendingTool();
+        }
+        function onPendingWidgetIdChanged() {
+            root._handlePendingWidget();
         }
     }
 
@@ -424,6 +451,144 @@ Item {
             }
 
             SettingsSectionLabel {
+                visible: root.widgets.count > 0
+                text: qsTr("Widgets")
+                Layout.fillWidth: true
+                Layout.leftMargin: root.sideMargin
+                Layout.rightMargin: root.sideMargin
+                Layout.topMargin: 24
+                Layout.bottomMargin: 10
+            }
+
+            SettingsGroup {
+                visible: root.widgets.count > 0
+                Layout.leftMargin: root.sideMargin
+                Layout.rightMargin: root.sideMargin
+
+                Repeater {
+                    id: widgetRepeater
+                    model: root.widgets
+
+                    delegate: ColumnLayout {
+                        id: widgetDelegate
+                        required property int index
+                        required property string widgetId
+                        required property string widgetTitle
+                        required property string description
+                        required property string icon
+                        required property bool added
+                        required property bool hasPreferences
+                        required property int units
+                        required property string cardState
+                        required property var content
+                        required property var pageItems
+                        required property int page
+                        required property int pageCount
+                        required property int perPage
+                        readonly property bool expanded: root.expandedWidgetId === widgetDelegate.widgetId
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.margins: 12
+                            spacing: 12
+
+                            ViciImage {
+                                Layout.preferredWidth: 20
+                                Layout.preferredHeight: 20
+                                Layout.alignment: Qt.AlignVCenter
+                                source: widgetDelegate.icon
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: widgetDelegate.widgetTitle
+                                    color: Theme.foreground
+                                    font.pointSize: Theme.regularFontSize
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: widgetDelegate.description
+                                    color: Theme.textMuted
+                                    font.pointSize: Theme.smallerFontSize
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    visible: widgetDelegate.hasPreferences
+                                    text: widgetDelegate.expanded ? qsTr("Hide Preferences") : qsTr("Preferences…")
+                                    color: Theme.linkColor
+                                    font.pointSize: Theme.smallerFontSize
+
+                                    TapHandler {
+                                        onTapped: {
+                                            if (widgetDelegate.expanded) {
+                                                root.expandedWidgetId = "";
+                                            } else {
+                                                root.expandedWidgetId = widgetDelegate.widgetId;
+                                                root.widgets.loadPreferences(widgetDelegate.index);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            WidgetCard {
+                                id: widgetPreview
+                                Layout.preferredWidth: 180
+                                Layout.preferredHeight: 64
+                                rowWidth: 180 * 12 / widgetDelegate.units
+                                index: widgetDelegate.index
+                                units: widgetDelegate.units
+                                cardState: widgetDelegate.cardState
+                                content: widgetDelegate.content
+                                pageItems: widgetDelegate.pageItems
+                                page: widgetDelegate.page
+                                pageCount: widgetDelegate.pageCount
+                                perPage: widgetDelegate.perPage
+                                selected: false
+                                widgetTitle: widgetDelegate.widgetTitle
+                                icon: widgetDelegate.icon
+                                preview: true
+                                interactive: false
+                                onActivated: root.widgets.toggle(widgetDelegate.index)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: -2
+                                    radius: 14
+                                    color: "transparent"
+                                    border.width: 2
+                                    border.color: Theme.toastSuccess
+                                    visible: widgetDelegate.added || widgetDelegate.widgetId === root._focusedWidgetId
+                                }
+                            }
+                        }
+
+                        Loader {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 18
+                            Layout.bottomMargin: active ? 12 : 0
+                            active: widgetDelegate.hasPreferences && widgetDelegate.expanded
+                            visible: active
+                            sourceComponent: SettingsPreferenceForm {
+                                prefModel: root.widgets.preferenceModel
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsSectionLabel {
                 visible: root.extModel.tools.length > 0
                 text: qsTr("Tools")
                 Layout.fillWidth: true
@@ -523,7 +688,7 @@ Item {
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 4
-        visible: root.extModel.selectedDescription === "" && !root.extModel.hasPreferences && root.extModel.commandModel.totalCount === 0 && root.extModel.settingsPages.length === 0 && root.extModel.tools.length === 0
+        visible: root.extModel.selectedDescription === "" && !root.extModel.hasPreferences && root.extModel.commandModel.totalCount === 0 && root.extModel.settingsPages.length === 0 && root.extModel.tools.length === 0 && root.widgets.count === 0
 
         ViciImage {
             source: root.extModel.selectedIconSource

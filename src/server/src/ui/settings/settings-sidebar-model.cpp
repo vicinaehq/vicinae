@@ -90,9 +90,10 @@ void SettingsSidebarModel::rebuildRows() {
     QString label;
     BuiltinIcon icon;
   };
-  const std::array<CorePage, 5> corePages = {{
+  const std::array<CorePage, 6> corePages = {{
       {QStringLiteral("general"), tr("General"), BuiltinIcon::Cog},
       {QStringLiteral("appearance"), tr("Appearance"), BuiltinIcon::Swatch},
+      {QStringLiteral("widgets"), tr("Widgets"), BuiltinIcon::AppWindowGrid3x3},
       {QStringLiteral("keybindings"), tr("Keybindings"), BuiltinIcon::Keyboard},
       {QStringLiteral("advanced"), tr("Advanced"), BuiltinIcon::WrenchScrewdriver},
       {QStringLiteral("about"), tr("About"), BuiltinIcon::Vicinae},

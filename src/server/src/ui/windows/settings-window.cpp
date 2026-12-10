@@ -43,8 +43,14 @@ void SettingsWindow::ensureInitialized() {
 
   m_configBridge = new ConfigBridge(ConfigBridge::OpaqueSurfaces, this);
   m_generalModel = new GeneralSettingsModel(this);
+  m_widgetCatalog = new WidgetCatalogModel(*m_ctx.widgets, false, this);
+  m_widgetRow = new WidgetRowModel(*m_ctx.widgets, this);
   m_keybindModel = new KeybindSettingsModel(this);
   m_extensionModel = new ExtensionSettingsModel(*m_ctx.services->tools(), this);
+  m_extensionWidgets = new WidgetCatalogModel(*m_ctx.widgets, true, this);
+  m_extensionWidgets->setProvider(m_extensionModel->selectedProviderId());
+  connect(m_extensionModel, &ExtensionSettingsModel::selectedChanged, m_extensionWidgets,
+          [this] { m_extensionWidgets->setProvider(m_extensionModel->selectedProviderId()); });
   m_sidebarModel = new SettingsSidebarModel(m_extensionModel, *m_ctx.services->tools(), this);
   m_aiModel = new AISettingsModel(*m_ctx.services, this);
 
@@ -195,6 +201,20 @@ void SettingsWindow::selectTool(const QString &providerId, const QString &toolKe
   m_extensionModel->selectProviderById(providerId);
   setCurrentPage(providerId);
   setPendingToolKey(toolKey);
+}
+
+void SettingsWindow::selectWidget(const QString &providerId, const QString &widgetName) {
+  ensureInitialized();
+  m_extensionModel->selectProviderById(providerId);
+  setCurrentPage(providerId);
+  setPendingWidgetId(
+      QString::fromStdString(EntrypointId(providerId.toStdString(), widgetName.toStdString())));
+}
+
+void SettingsWindow::setPendingWidgetId(const QString &id) {
+  if (m_pendingWidgetId == id) return;
+  m_pendingWidgetId = id;
+  emit pendingWidgetIdChanged();
 }
 
 void SettingsWindow::openSubpage(const QString &providerId, const QString &subpage) {
