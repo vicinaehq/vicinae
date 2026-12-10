@@ -25,7 +25,7 @@ public:
 
   virtual void setActions(std::unique_ptr<ActionPanelState> actions);
   void setActions(ActionPanelView *view);
-  void clearActions();
+  virtual void clearActions();
 
   ActionPanelView *actionPanelRoot() const;
 

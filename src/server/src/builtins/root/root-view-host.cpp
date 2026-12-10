@@ -179,10 +179,21 @@ QVariantMap RootViewHost::qmlProperties() {
   return {{QStringLiteral("cmdModel"), QVariant::fromValue(static_cast<QObject *>(m_model))}};
 }
 
+// the selected card owns the action panel: refreshes of the results leave it alone
+void RootViewHost::setActions(std::unique_ptr<ActionPanelState> actions) {
+  if (context()->widgets->selectedIndex() >= 0) return;
+  ViewHostBase::setActions(std::move(actions));
+}
+
+void RootViewHost::clearActions() {
+  if (context()->widgets->selectedIndex() >= 0) return;
+  ViewHostBase::clearActions();
+}
+
 void RootViewHost::syncWidgetActions() {
   auto &widgets = *context()->widgets;
   if (const auto selected = widgets.selectedIndex(); selected >= 0) {
-    setActions(widgets.actionPanel(selected));
+    ViewHostBase::setActions(widgets.actionPanel(selected));
   } else if (m_model) {
     m_model->refreshActionPanel();
   }
