@@ -2,6 +2,7 @@
 #include <QColor>
 #include <algorithm>
 #include <cmath>
+#include "common/types.hpp"
 #include "theme/theme.hpp"
 #include "theme/theme-file.hpp"
 #include "ui/image/url.hpp"
@@ -12,12 +13,64 @@ namespace widget_presenter {
 
 namespace {
 
-QString colorName(const ColorLike &color) {
-  return ThemeService::instance().theme().resolve(color).name(QColor::HexArgb);
+// a color as the extension gave it, theme colors by name: what it looks like depends on the theme
+QVariant colorName(const ColorLike &color) {
+  return std::visit(overloads{
+                        [](const QColor &c) -> QVariant { return c.name(QColor::HexArgb); },
+                        [](const QString &name) -> QVariant { return name; },
+                        [](SemanticColor c) -> QVariant { return ImageURL::nameForTint(c); },
+                        [](const DynamicColor &c) -> QVariant {
+                          return QVariantMap{{QStringLiteral("light"), c.light},
+                                             {QStringLiteral("dark"), c.dark}};
+                        },
+                    },
+                    color);
 }
 
 QVariant optionalColor(const std::optional<ColorLike> &color) {
-  return color ? QVariant(colorName(*color)) : QVariant();
+  return color ? colorName(*color) : QVariant();
+}
+
+QString resolve(const ThemeFile &theme, const QVariant &name) {
+  if (name.typeId() == QMetaType::QVariantMap) {
+    const auto map = name.toMap();
+    return theme
+        .resolve(DynamicColor{.light = map.value(QStringLiteral("light")).toString(),
+                              .dark = map.value(QStringLiteral("dark")).toString()})
+        .name(QColor::HexArgb);
+  }
+  const auto text = name.toString();
+  if (const auto tint = ImageURL::tintForName(text); tint != SemanticColor::InvalidTint)
+    return theme.resolve(tint).name(QColor::HexArgb);
+  return theme.resolve(text).name(QColor::HexArgb);
+}
+
+void resolveColors(const ThemeFile &theme, QVariantMap &card) {
+  for (auto it = card.begin(); it != card.end(); ++it) {
+    auto &value = it.value();
+    if (it.key() == u"color") {
+      if (!value.isNull()) value = resolve(theme, value);
+    } else if (it.key() == u"palette") {
+      auto list = value.toList();
+      for (auto &color : list)
+        color = resolve(theme, color);
+      value = list;
+    } else if (value.typeId() == QMetaType::QVariantMap) {
+      auto map = value.toMap();
+      resolveColors(theme, map);
+      value = map;
+    } else if (value.typeId() == QMetaType::QVariantList) {
+      auto list = value.toList();
+      // lists of maps hold colors, lists of numbers (chart points) don't
+      if (list.isEmpty() || list.front().typeId() != QMetaType::QVariantMap) continue;
+      for (auto &entry : list) {
+        auto map = entry.toMap();
+        resolveColors(theme, map);
+        entry = map;
+      }
+      value = list;
+    }
+  }
 }
 
 QVariant image(const std::optional<ImageLikeModel> &model, const std::filesystem::path &assets) {
@@ -115,7 +168,15 @@ QVariantMap item(const WidgetModel &model, const WidgetItemModel &item) {
 
 } // namespace
 
+void resolveColors(QVariantMap &card) { resolveColors(ThemeService::instance().theme(), card); }
+
 QVariantMap present(const WidgetModel &model) {
+  auto card = presentForSaving(model);
+  resolveColors(card);
+  return card;
+}
+
+QVariantMap presentForSaving(const WidgetModel &model) {
   QVariantMap m;
   m.insert(QStringLiteral("kind"), QString::fromLatin1(widgetTemplateName(model.kind)));
   m.insert(QStringLiteral("variant"), model.variant);

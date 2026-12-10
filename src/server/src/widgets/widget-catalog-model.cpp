@@ -1,5 +1,6 @@
 #include "widgets/widget-catalog-model.hpp"
 #include "extension/extension-widget.hpp"
+#include "theme/theme.hpp"
 #include "ui/views/view-utils.hpp"
 #include "widgets/widget-layout.hpp"
 #include "widgets/widget-presenter.hpp"
@@ -20,6 +21,13 @@ WidgetCatalogModel::WidgetCatalogModel(WidgetController &controller, bool filter
       if (!WidgetController::usesPreferences(*entry->widget, id)) continue;
       stopPreview(*entry);
       if (m_previewing) startPreview(*entry);
+    }
+  });
+  connect(&ThemeService::instance(), &ThemeService::themeChanged, this, [this] {
+    for (const auto &entry : m_entries) {
+      if (!entry->model) continue;
+      entry->content = widget_presenter::present(*entry->model);
+      notify(*entry);
     }
   });
   rebuild();
@@ -213,6 +221,7 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
 
   auto *raw = &entry;
   connect(session, &WidgetSession::rendered, this, [this, raw](const WidgetModel &model) {
+    raw->model = model;
     raw->content = widget_presenter::present(model);
     if (!model.isLoading) raw->state = WidgetController::CardState::Ready;
     notify(*raw);
@@ -221,6 +230,7 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
     // the next preview tries again
     stopPreview(*raw);
     raw->state = WidgetController::CardState::Failed;
+    raw->model.reset();
     raw->content.clear();
     notify(*raw);
   });

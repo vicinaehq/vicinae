@@ -22,6 +22,7 @@
 #include "services/extension-registry/extension-registry.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include "services/toast/toast-service.hpp"
+#include "theme/theme.hpp"
 #include "ui/action-panel/action-panel-state.hpp"
 #include "ui/action-panel/action.hpp"
 #include "ui/alert/alert.hpp"
@@ -195,6 +196,13 @@ WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
             }
             emit rowChanged();
           });
+  // cards show the colors of the theme
+  connect(&ThemeService::instance(), &ThemeService::themeChanged, this, [this] {
+    for (const auto &card : m_cards) {
+      if (!card->saved.isEmpty()) restore(*card);
+      notify(*card);
+    }
+  });
   connect(manager, &ExtensionManager::started, this, [this] {
     m_started = true;
     // every widget runs once at startup, so that the row is current when it is first shown
@@ -317,6 +325,7 @@ void WidgetController::syncRow() {
 
   for (auto *card : added) {
     restore(*card);
+    if (!card->saved.isEmpty()) card->state = CardState::Ready;
     start(*card, m_shown);
   }
 
@@ -661,7 +670,7 @@ void WidgetController::persist(const Card &card) {
               std::chrono::duration_cast<std::chrono::milliseconds>(card.completedAt.time_since_epoch())
                   .count()),
       },
-      {QStringLiteral("card"), QJsonObject::fromVariantMap(widget_presenter::present(*card.shown))},
+      {QStringLiteral("card"), QJsonObject::fromVariantMap(widget_presenter::presentForSaving(*card.shown))},
   };
 
   QFile file(path);
@@ -680,9 +689,9 @@ void WidgetController::restore(Card &card) const {
   if (object.value(QStringLiteral("id")).toString().toStdString() != card.id) return;
 
   card.saved = object.value(QStringLiteral("card")).toObject().toVariantMap();
+  widget_presenter::resolveColors(card.saved);
   card.completedAt = std::chrono::system_clock::time_point(
       std::chrono::milliseconds(object.value(QStringLiteral("completedAt")).toInteger()));
-  if (!card.saved.isEmpty()) card.state = CardState::Ready;
 }
 
 namespace {

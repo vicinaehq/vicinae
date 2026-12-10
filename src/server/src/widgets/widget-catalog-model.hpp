@@ -5,6 +5,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 #include <memory>
+#include <optional>
 #include <vector>
 #include "widgets/widget-controller.hpp"
 
@@ -82,6 +83,8 @@ private:
     std::shared_ptr<ExtensionWidgetCommand> widget;
     std::filesystem::file_time_type builtAt;
     WidgetController::CardState state = WidgetController::CardState::Loading;
+    // the last render, presented again when the theme changes
+    std::optional<WidgetModel> model;
     QVariantMap content;
     QPointer<WidgetSession> session;
   };
