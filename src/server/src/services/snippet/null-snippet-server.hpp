@@ -9,7 +9,7 @@ public:
 
   void registerSnippet(snippet_gen::CreateSnippetRequest) override {}
   void unregisterSnippet(std::string_view) override {}
-  void setKeymap(snippet_gen::LayoutInfo) override {}
+  void setLayoutOverride(std::optional<std::string>) override {}
   void resetContext() override {}
 
   void injectExpand(const std::string &, unsigned, unsigned, bool, unsigned, bool) override {}

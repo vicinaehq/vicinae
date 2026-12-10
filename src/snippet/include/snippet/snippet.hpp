@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <optional>
 #include <sys/epoll.h>
 #include <libudev.h>
@@ -16,6 +17,7 @@ public:
   SnippetService(snippet_gen::RpcTransport &transport);
 
   std::expected<void, std::string> setKeymap(snippet_gen::LayoutInfo info) override;
+  std::expected<void, std::string> setCompiledKeymap(std::string keymap) override;
   std::expected<snippet_gen::CreateSnippetResponse, std::string>
   createSnippet(snippet_gen::CreateSnippetRequest req) override;
   std::expected<snippet_gen::RemoveSnippetResponse, std::string>
@@ -45,7 +47,9 @@ private:
     DeviceType type;
   };
 
-  void setLayout(const snippet_gen::LayoutInfo &info);
+  // takes ownership of `keymap`, keeping the current one when it is null or unusable
+  bool adoptKeymap(xkb_keymap *keymap);
+  void sendPaste(bool terminal, std::optional<std::uint32_t> pasteKey);
   std::vector<std::string> enumerateDevices(const char *property);
   bool registerDevice(const char *device, DeviceType type);
   void removeDevice(std::vector<InputDevice>::iterator it);

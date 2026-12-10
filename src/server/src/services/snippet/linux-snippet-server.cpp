@@ -15,7 +15,9 @@ void LinuxSnippetServer::unregisterSnippet(std::string_view keyword) {
   m_inputServer.unregisterSnippet(keyword);
 }
 
-void LinuxSnippetServer::setKeymap(snippet_gen::LayoutInfo info) { m_inputServer.setKeymap(std::move(info)); }
+void LinuxSnippetServer::setLayoutOverride(std::optional<std::string> layout) {
+  m_inputServer.setLayoutOverride(std::move(layout));
+}
 
 void LinuxSnippetServer::resetContext() { m_inputServer.resetContext(); }
 

@@ -33,7 +33,7 @@ public:
   PreferenceMeta layout{
       .title = tr("Keyboard layout"),
       .description =
-          tr(R"(XKB layout used for trigger detection (e.g. "us", "fr"). Leave empty for system default.)"),
+          tr(R"(XKB layout used for trigger detection (e.g. "us", "fr"). Leave empty to detect it.)"),
       .required = false,
   };
   PreferenceMeta prePasteDelay{

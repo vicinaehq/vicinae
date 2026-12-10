@@ -91,6 +91,7 @@
 #include "services/global-shortcuts/global-shortcut-backend-factory.hpp"
 #ifdef Q_OS_LINUX
 #include "services/input-server/linux-input-server.hpp"
+#include "keyboard/xkb-layout-resolver.hpp"
 #include "services/snippet/linux-snippet-server.hpp"
 #elif defined(Q_OS_MACOS)
 #include "services/snippet/macos-snippet-server.hpp"
@@ -319,7 +320,13 @@ int startServer(const ServerLaunchOptions &launchOpts) {
                                                                *aiBackgroundQueue, keys.database);
     clipboardManager->setEncryptionKey(keys.clipboard);
 #ifdef Q_OS_LINUX
-    auto inputServer = std::make_unique<LinuxInputServer>();
+    auto layoutResolver = Keyboard::createXkbLayoutResolver();
+    auto inputServer = std::make_unique<LinuxInputServer>(layoutResolver.get());
+    Keyboard::setLayoutResolver(std::move(layoutResolver));
+#else
+    Keyboard::setLayoutResolver(Keyboard::createLayoutResolver());
+#endif
+#ifdef Q_OS_LINUX
     auto snippetServer = std::make_unique<LinuxSnippetServer>(*inputServer);
     auto platformPaste =
         std::unique_ptr<AbstractPasteService>(std::make_unique<LinuxPasteService>(*inputServer));
@@ -540,8 +547,6 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   UrlSchemeOpenFilter urlSchemeOpenFilter(ctx);
   qApp->installEventFilter(&urlSchemeOpenFilter);
 #endif
-
-  Keyboard::setLayoutResolver(Keyboard::createLayoutResolver());
 
   QObject::connect(
       ctx.services->fileService()->indexer(), &AbstractFileIndexer::scanStatusChanged,

@@ -45,6 +45,8 @@ struct InjectExpandRequest {
   prePasteDelayUs: uint;
   terminal: bool;
   cursorLeftMoves: uint;
+  // evdev keycode typing a 'v' under the session's active layout; see InjectPasteRequest
+  pasteKey?: uint;
 };
 
 struct InjectUndoRequest {
@@ -54,6 +56,9 @@ struct InjectUndoRequest {
 
 struct InjectPasteRequest {
   terminal: bool;
+  // evdev keycode typing a 'v' under the session's active layout, when the client could resolve it.
+  // Only the client sees the active layout group; the input server falls back to its own keymap.
+  pasteKey?: uint;
 };
 
 struct KeyboardCapabilities {
@@ -62,6 +67,8 @@ struct KeyboardCapabilities {
 
 service Snippet {
   fn setKeymap(info: LayoutInfo) => void;
+  // Compiled XKB keymap (XKB_KEYMAP_FORMAT_TEXT_V1) the session itself uses.
+  fn setCompiledKeymap(keymap: string) => void;
   fn createSnippet(req: CreateSnippetRequest) => CreateSnippetResponse;
   fn removeSnippet(req: RemoveSnippetRequest) => RemoveSnippetResponse;
   fn resetContext() => void;

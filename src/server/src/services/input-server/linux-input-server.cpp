@@ -36,7 +36,13 @@ InputServerBus::InputServerBus(QIODevice *device) : m_device(device) {
 
 // LinuxInputServer
 
-LinuxInputServer::LinuxInputServer() : m_bus(&m_process), m_rpc(m_bus), m_client(m_rpc) {
+LinuxInputServer::LinuxInputServer(Keyboard::XkbLayoutResolver *sessionLayout)
+    : m_bus(&m_process), m_rpc(m_bus), m_client(m_rpc), m_sessionLayout(sessionLayout) {
+  if (m_sessionLayout) {
+    connect(m_sessionLayout, &Keyboard::XkbLayoutResolver::keymapChanged, this,
+            &LinuxInputServer::syncKeymap);
+  }
+
   connect(&m_process, &QProcess::readyReadStandardError, this, &LinuxInputServer::handleError);
   connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
     qCritical() << "input server process error occured" << m_process.errorString();
@@ -110,6 +116,7 @@ void LinuxInputServer::start() {
       [this](std::expected<snippet_gen::KeyboardCapabilities, std::string> result) {
         if (result) { m_supportsInjection = result->injection; }
         m_crashCount = 0;
+        syncKeymap();
         emit serverReady();
       });
 }
@@ -141,9 +148,34 @@ void LinuxInputServer::unregisterSnippet(std::string_view keyword) {
   m_client.snippet()->removeSnippet({.trigger = std::string{keyword}});
 }
 
-void LinuxInputServer::setKeymap(snippet_gen::LayoutInfo info) {
+// a restarted input server is resynced on its own once ready, so an unchanged override has nothing to send
+void LinuxInputServer::setLayoutOverride(std::optional<std::string> layout) {
+  if (layout == m_layoutOverride) return;
+
+  m_layoutOverride = std::move(layout);
+  syncKeymap();
+}
+
+// Without a keymap the input server compiles xkbcommon's default, a us layout whatever the session
+// uses, since nothing sets XKB_DEFAULT_LAYOUT. The user's override wins over the session keymap.
+void LinuxInputServer::syncKeymap() {
   if (!isRunning()) return;
-  m_client.snippet()->setKeymap(info);
+
+  if (m_layoutOverride) {
+    m_client.snippet()->setKeymap({.layout = *m_layoutOverride});
+    return;
+  }
+
+  if (!m_sessionLayout) return;
+
+  if (const auto &keymap = m_sessionLayout->keymapText()) { m_client.snippet()->setCompiledKeymap(*keymap); }
+}
+
+// Resolved against the session rather than the override: the focused application interprets the
+// key through the session keymap, and only the session knows which layout group is active.
+std::optional<std::uint32_t> LinuxInputServer::pasteKey() const {
+  if (!m_sessionLayout) return std::nullopt;
+  return m_sessionLayout->unmodifiedKeyFor(U'v');
 }
 
 void LinuxInputServer::resetContext() {
@@ -157,7 +189,8 @@ void LinuxInputServer::injectExpand(unsigned charsToDelete, unsigned prePasteDel
   m_client.snippet()->injectExpand({.charsToDelete = charsToDelete,
                                     .prePasteDelayUs = prePasteDelayUs,
                                     .terminal = terminal,
-                                    .cursorLeftMoves = cursorLeftMoves});
+                                    .cursorLeftMoves = cursorLeftMoves,
+                                    .pasteKey = pasteKey()});
 }
 
 void LinuxInputServer::injectUndo(unsigned backspaceCount, const std::string &trigger) {
@@ -167,7 +200,7 @@ void LinuxInputServer::injectUndo(unsigned backspaceCount, const std::string &tr
 
 void LinuxInputServer::injectPaste(bool terminal) {
   if (!isRunning()) return;
-  m_client.snippet()->injectPaste({.terminal = terminal});
+  m_client.snippet()->injectPaste({.terminal = terminal, .pasteKey = pasteKey()});
 }
 
 void LinuxInputServer::setKeyDelay(int us) {
