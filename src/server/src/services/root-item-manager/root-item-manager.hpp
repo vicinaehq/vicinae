@@ -225,6 +225,8 @@ class RootItemManager : public QObject {
 
 signals:
   void itemsChanged() const;
+  // a preference of the provider, or of one of its entrypoints, tools or widgets, was saved
+  void preferenceValuesSaved(const std::string &providerId) const;
   void itemRankingReset(const EntrypointId &id) const;
   void itemFavoriteChanged(const EntrypointId &id, bool favorite) const;
   void favoriteOrderChanged(const EntrypointId &id) const;
@@ -296,6 +298,10 @@ public:
                                            std::span<const Preference> preferences) const;
   bool setToolPreferenceValues(const EntrypointId &id, std::span<const Preference> preferences,
                                const PreferenceValues &values);
+  PreferenceValues getWidgetPreferenceValues(const EntrypointId &id,
+                                             std::span<const Preference> preferences) const;
+  bool setWidgetPreferenceValues(const EntrypointId &id, std::span<const Preference> preferences,
+                                 const PreferenceValues &values);
 
   /**
    * Merge the item preferences with the provider preferences.
@@ -364,6 +370,13 @@ public:
 
 private:
   static QString getEntrypointSecretPreferenceKey(const EntrypointId &id, const QString &prefName);
+
+  template <auto Member>
+  PreferenceValues getScopedPreferenceValues(const EntrypointId &id,
+                                             std::span<const Preference> preferences) const;
+  template <auto Member>
+  bool setScopedPreferenceValues(const EntrypointId &id, std::span<const Preference> preferences,
+                                 const PreferenceValues &values);
   void setEntrypointSecretPreference(const EntrypointId &id, const QString &prefName,
                                      const glz::generic &value);
   glz::generic getEntrypointSecretPreference(const EntrypointId &entrypoint, const QString &prefName) const;

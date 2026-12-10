@@ -45,6 +45,19 @@ struct ExtensionManifest {
     std::filesystem::path entrypoint;
   };
 
+  struct Widget {
+    static constexpr std::chrono::seconds MIN_INTERVAL{10};
+
+    QString name;
+    QString title;
+    QString description;
+    std::optional<QString> icon;
+    std::optional<std::chrono::seconds> interval;
+    std::vector<Preference> preferences;
+    std::filesystem::path entrypoint;
+    Provenance provenance = Provenance::Local;
+  };
+
   std::filesystem::path path;
   QString id;
   QString name;
@@ -56,6 +69,7 @@ struct ExtensionManifest {
   std::vector<Preference> preferences;
   std::vector<Command> commands;
   std::vector<Tool> tools;
+  std::vector<Widget> widgets;
   bool needsRaycastApi = false;
   Provenance provenance;
 

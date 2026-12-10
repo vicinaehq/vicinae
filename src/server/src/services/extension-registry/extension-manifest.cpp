@@ -67,6 +67,15 @@ struct RawTool {
   std::vector<std::string> functionalities;
 };
 
+struct RawWidget {
+  std::string name;
+  std::string title;
+  std::string description;
+  std::optional<std::string> icon;
+  std::optional<std::string> interval;
+  std::vector<RawPreference> preferences;
+};
+
 struct RawManifest {
   std::string name;
   std::string title;
@@ -77,6 +86,7 @@ struct RawManifest {
   std::vector<RawPreference> preferences;
   std::vector<RawCommand> commands;
   std::vector<RawTool> tools;
+  std::vector<RawWidget> widgets;
   std::map<std::string, std::string> dependencies;
 };
 
@@ -261,6 +271,30 @@ ExtensionManifest::Tool parseTool(RawTool &raw, const fs::path &root) {
   };
 }
 
+ExtensionManifest::Widget parseWidget(RawWidget &raw, const fs::path &root) {
+  ExtensionManifest::Widget widget{
+      .name = qstr(raw.name),
+      .title = qstr(raw.title),
+      .description = qstr(raw.description),
+      .icon = raw.icon.transform(qstr),
+      .entrypoint = root / "widgets" / std::format("{}.js", raw.name),
+  };
+
+  if (raw.interval) {
+    if (auto interval = parseInterval(*raw.interval)) {
+      widget.interval = std::max(*interval, ExtensionManifest::Widget::MIN_INTERVAL);
+    } else {
+      qWarning() << "Failed to parse interval for widget" << widget.name << "-" << interval.error();
+    }
+  }
+
+  widget.preferences.reserve(raw.preferences.size());
+  for (auto &pref : raw.preferences)
+    widget.preferences.emplace_back(parsePreference(pref));
+
+  return widget;
+}
+
 } // namespace
 
 std::expected<ExtensionManifest, ManifestError> ExtensionManifest::fromPackageJson(const fs::path &path) {
@@ -318,6 +352,13 @@ std::expected<ExtensionManifest, ManifestError> ExtensionManifest::fromPackageJs
   for (auto &tool : raw.tools) {
     if (std::ranges::contains(tool.functionalities, AI_MENTION_SEARCH)) continue;
     manifest.tools.emplace_back(parseTool(tool, path));
+  }
+
+  manifest.widgets.reserve(raw.widgets.size());
+  for (auto &widget : raw.widgets) {
+    auto parsed = parseWidget(widget, path);
+    parsed.provenance = manifest.provenance;
+    manifest.widgets.emplace_back(std::move(parsed));
   }
 
   return manifest;

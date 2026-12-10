@@ -291,6 +291,7 @@ bool RootItemManager::setProviderPreferenceValues(const QString &id, const Prefe
   });
   syncProviderPreferences(*provider);
 
+  emit preferenceValuesSaved(id.toStdString());
   return true;
 }
 
@@ -314,6 +315,7 @@ bool RootItemManager::setItemPreferenceValues(const EntrypointId &id, const Pref
   m_cfg.mergeEntrypointWithUser(id, {.preferences = std::move(filtered)});
   syncItemPreferences(*item);
 
+  emit preferenceValuesSaved(id.provider);
   return true;
 }
 
@@ -413,6 +415,7 @@ bool RootItemManager::pruneProvider(const QString &id) {
 
   m_storage.clearNamespace(id + ":preferences");
   m_storage.clearNamespace(id + ":tool-preferences");
+  m_storage.clearNamespace(id + ":widget-preferences");
   m_storage.clearNamespace(id + ":data");
 
   return true;
@@ -439,16 +442,39 @@ PreferenceValues RootItemManager::getItemPreferenceValues(const EntrypointId &id
   return values;
 }
 
-PreferenceValues RootItemManager::getToolPreferenceValues(const EntrypointId &id,
-                                                          std::span<const Preference> preferences) const {
+namespace {
+
+// tools and widgets are not root items: their preferences live in their own map of the provider
+template <auto Member> struct ScopedPreferences;
+
+template <> struct ScopedPreferences<&config::ProviderData::tools> {
+  static constexpr auto PARTIAL = &config::Partial<config::ProviderData>::tools;
+  static constexpr QLatin1StringView SECRETS{":tool-preferences"};
+};
+
+template <> struct ScopedPreferences<&config::ProviderData::widgets> {
+  static constexpr auto PARTIAL = &config::Partial<config::ProviderData>::widgets;
+  static constexpr QLatin1StringView SECRETS{":widget-preferences"};
+};
+
+template <auto Member> QString secretsNamespace(const EntrypointId &id) {
+  return QString::fromStdString(id.provider) + ScopedPreferences<Member>::SECRETS;
+}
+
+} // namespace
+
+template <auto Member>
+PreferenceValues RootItemManager::getScopedPreferenceValues(const EntrypointId &id,
+                                                            std::span<const Preference> preferences) const {
   PreferenceValues values;
   const auto &providers = m_cfg.value().providers;
   if (const auto provider = providers.find(id.provider); provider != providers.end()) {
-    if (const auto tool = provider->second.tools.find(id.entrypoint); tool != provider->second.tools.end())
-      values = tool->second.preferences.value_or(PreferenceValues{});
+    const auto &entries = provider->second.*Member;
+    if (const auto entry = entries.find(id.entrypoint); entry != entries.end())
+      values = entry->second.preferences.value_or(PreferenceValues{});
   }
 
-  auto secrets = m_storage.scoped(QString::fromStdString(id.provider) + ":tool-preferences");
+  auto secrets = m_storage.scoped(secretsNamespace<Member>(id));
   for (const auto &pref : preferences) {
     const auto key = pref.name().toStdString();
     if (values.contains(key)) continue;
@@ -461,10 +487,12 @@ PreferenceValues RootItemManager::getToolPreferenceValues(const EntrypointId &id
   return values;
 }
 
-bool RootItemManager::setToolPreferenceValues(const EntrypointId &id, std::span<const Preference> preferences,
-                                              const PreferenceValues &values) {
+template <auto Member>
+bool RootItemManager::setScopedPreferenceValues(const EntrypointId &id,
+                                                std::span<const Preference> preferences,
+                                                const PreferenceValues &values) {
   if (!findProviderById(QString::fromStdString(id.provider))) return false;
-  auto secrets = m_storage.scoped(QString::fromStdString(id.provider) + ":tool-preferences");
+  auto secrets = m_storage.scoped(secretsNamespace<Member>(id));
   PreferenceValues filtered;
   for (const auto &pref : preferences) {
     const auto *value = preferences::find(values, pref.name().toStdString());
@@ -477,14 +505,36 @@ bool RootItemManager::setToolPreferenceValues(const EntrypointId &id, std::span<
   }
   m_cfg.updateUser([&](config::PartialValue &v) {
     if (!v.providers) v.providers.emplace();
-    auto &provider = (*v.providers)[id.provider];
-    if (!provider.tools) provider.tools.emplace();
-    auto &stored = (*provider.tools)[id.entrypoint].preferences;
+    auto &entries = (*v.providers)[id.provider].*ScopedPreferences<Member>::PARTIAL;
+    if (!entries) entries.emplace();
+    auto &stored = (*entries)[id.entrypoint].preferences;
     if (!stored) stored.emplace();
     for (auto &[key, value] : filtered)
       (*stored)[key] = std::move(value);
   });
+  emit preferenceValuesSaved(id.provider);
   return true;
+}
+
+PreferenceValues RootItemManager::getToolPreferenceValues(const EntrypointId &id,
+                                                          std::span<const Preference> preferences) const {
+  return getScopedPreferenceValues<&config::ProviderData::tools>(id, preferences);
+}
+
+bool RootItemManager::setToolPreferenceValues(const EntrypointId &id, std::span<const Preference> preferences,
+                                              const PreferenceValues &values) {
+  return setScopedPreferenceValues<&config::ProviderData::tools>(id, preferences, values);
+}
+
+PreferenceValues RootItemManager::getWidgetPreferenceValues(const EntrypointId &id,
+                                                            std::span<const Preference> preferences) const {
+  return getScopedPreferenceValues<&config::ProviderData::widgets>(id, preferences);
+}
+
+bool RootItemManager::setWidgetPreferenceValues(const EntrypointId &id,
+                                                std::span<const Preference> preferences,
+                                                const PreferenceValues &values) {
+  return setScopedPreferenceValues<&config::ProviderData::widgets>(id, preferences, values);
 }
 
 std::vector<Preference> RootItemManager::getMergedItemPreferences(const EntrypointId &id) const {

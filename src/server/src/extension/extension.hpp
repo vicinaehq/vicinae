@@ -11,10 +11,12 @@
 #include <qjsonarray.h>
 
 class ExtensionCommand;
+class ExtensionWidgetCommand;
 
 class Extension : public AbstractCommandRepository {
 private:
   std::vector<std::shared_ptr<AbstractCmd>> m_commands;
+  std::vector<std::shared_ptr<ExtensionWidgetCommand>> m_widgets;
   ExtensionManifest m_manifest;
 
   void configureCommand(ExtensionCommand &command) const;
@@ -34,6 +36,7 @@ public:
   PreferenceList preferences() const override;
   std::vector<std::shared_ptr<AbstractCmd>> commands() const override;
   std::vector<AI::ToolContribution> tools() const override;
+  const std::vector<std::shared_ptr<ExtensionWidgetCommand>> &widgets() const { return m_widgets; }
   QString toolNamespace() const override;
   QString author() const override;
   const ExtensionManifest &manifest() const;

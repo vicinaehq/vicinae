@@ -2,6 +2,7 @@
 #include "extension/extension.hpp"
 #include "extension/extension-command.hpp"
 #include "extension/extension-tool.hpp"
+#include "extension/extension-widget.hpp"
 #include "ui/image/url.hpp"
 #include "command/preference.hpp"
 #include <qjsonobject.h>
@@ -54,6 +55,13 @@ Extension::Extension(const ExtensionManifest &manifest) : m_manifest(manifest) {
     auto command = std::make_shared<ExtensionCommand>(cmd);
     configureCommand(*command);
     m_commands.emplace_back(std::move(command));
+  }
+
+  m_widgets.reserve(m_manifest.widgets.size());
+  for (const auto &widget : m_manifest.widgets) {
+    auto command = std::make_shared<ExtensionWidgetCommand>(widget);
+    configureCommand(*command);
+    m_widgets.emplace_back(std::move(command));
   }
 }
 
