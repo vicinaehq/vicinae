@@ -49,6 +49,8 @@ LauncherWindowBase {
     property bool sceneDragGuides: false
     // in-scene popups may extend past the launcher
     property bool popupsCanLeave: false
+    // held to drag the launcher from anywhere, not just its top strip; NoModifier for the strip only
+    property int dragModifier: Qt.ControlModifier
 
     width: root._w + 2 * shadowPadding
     height: expandedHeight
@@ -332,7 +334,7 @@ LauncherWindowBase {
                 acceptedButtons: Qt.LeftButton
                 readonly property int topGrabHeight: 12
                 onPressed: mouse => {
-                    if ((mouse.modifiers & Qt.ControlModifier) || mouse.y < topGrabHeight) {
+                    if ((mouse.modifiers & root.dragModifier) || mouse.y < topGrabHeight) {
                         Launcher.beginWindowDrag();
                     } else {
                         mouse.accepted = false;

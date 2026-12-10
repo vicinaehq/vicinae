@@ -31,6 +31,8 @@ LauncherWindow {
     autoPlaceOnShow: false
     sceneDragGuides: true
     popupsCanLeave: true
+    // only the top strip: compositors keep Super+drag for themselves and Ctrl+click belongs to the launcher
+    dragModifier: Qt.NoModifier
     frameOrigin: Qt.point(launcherPosition.x - shadowPadding, launcherPosition.y - shadowPadding)
     frameSize: Qt.size(_w + 2 * shadowPadding, expandedHeight)
 
