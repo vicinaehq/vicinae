@@ -194,7 +194,9 @@ void WidgetSession::handleRender(const RenderModel &model) {
     m_timeout.stop();
   }
 
-  emit rendered(*widget);
+  auto rendered = *widget;
+  rendered.assets = m_widget->assetPath();
+  emit this->rendered(rendered);
 }
 
 void WidgetSession::activate(const QString &handler, const QJsonArray &args) {

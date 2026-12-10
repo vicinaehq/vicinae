@@ -139,6 +139,8 @@ public:
   ImageURL(const QString &s) noexcept;
   ImageURL(BuiltinIcon icon);
   ImageURL(const ImageLikeModel &imageLike);
+  // relative image names are found in `assets` only, rather than in the assets of every running command
+  ImageURL(const ImageLikeModel &imageLike, const std::filesystem::path &assets);
   ImageURL(const QUrl &url);
 
   operator QString() const { return toString(); }

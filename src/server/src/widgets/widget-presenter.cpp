@@ -20,11 +20,9 @@ QVariant optionalColor(const std::optional<ColorLike> &color) {
   return color ? QVariant(colorName(*color)) : QVariant();
 }
 
-QVariant image(const std::optional<ImageLikeModel> &model,
-               const std::optional<ColorLike> &tint = std::nullopt) {
+QVariant image(const std::optional<ImageLikeModel> &model, const std::filesystem::path &assets) {
   if (!model) return {};
-  ImageURL url(*model);
-  if (tint && url.type() == ImageURLType::Builtin) url.setFill(tint);
+  ImageURL url(*model, assets);
   return qml::imageSourceFor(url);
 }
 
@@ -41,7 +39,7 @@ QVariantMap text(const std::optional<WidgetTextModel> &model) {
   return m;
 }
 
-QVariantList accessories(const std::vector<WidgetAccessoryModel> &list) {
+QVariantList accessories(const std::vector<WidgetAccessoryModel> &list, const std::filesystem::path &assets) {
   QVariantList out;
   out.reserve(static_cast<qsizetype>(list.size()));
   for (const auto &accessory : list) {
@@ -50,7 +48,7 @@ QVariantList accessories(const std::vector<WidgetAccessoryModel> &list) {
       m.insert(QStringLiteral("text"), accessory.text->value);
       m.insert(QStringLiteral("color"), optionalColor(accessory.text->color));
     }
-    m.insert(QStringLiteral("icon"), image(accessory.icon));
+    m.insert(QStringLiteral("icon"), image(accessory.icon, assets));
     m.insert(QStringLiteral("tooltip"), accessory.tooltip.value_or(QString()));
     out.append(m);
   }
@@ -101,9 +99,9 @@ QVariantMap item(const WidgetModel &model, const WidgetItemModel &item) {
   m.insert(QStringLiteral("id"), item.id.value_or(QString()));
   m.insert(QStringLiteral("title"), item.title);
   m.insert(QStringLiteral("subtitle"), text(item.subtitle));
-  m.insert(QStringLiteral("icon"), image(item.icon));
+  m.insert(QStringLiteral("icon"), image(item.icon, model.assets));
   m.insert(QStringLiteral("iconTooltip"), item.iconTooltip.value_or(QString()));
-  m.insert(QStringLiteral("accessories"), accessories(item.accessories));
+  m.insert(QStringLiteral("accessories"), accessories(item.accessories, model.assets));
   m.insert(QStringLiteral("value"), item.value.value_or(QString()));
   m.insert(QStringLiteral("hasValue"), item.value.has_value());
   m.insert(QStringLiteral("fraction"), fraction(item.fraction));
@@ -144,8 +142,8 @@ QVariantMap present(const WidgetModel &model) {
         QVariantMap{
             {QStringLiteral("title"), media.title},
             {QStringLiteral("artist"), media.artist.value_or(QString())},
-            {QStringLiteral("artwork"), image(media.artwork)},
-            {QStringLiteral("appIcon"), image(media.appIcon)},
+            {QStringLiteral("artwork"), image(media.artwork, model.assets)},
+            {QStringLiteral("appIcon"), image(media.appIcon, model.assets)},
             {QStringLiteral("duration"), number(media.duration)},
             {QStringLiteral("position"), media.position},
             {QStringLiteral("observedAt"), media.observedAt},

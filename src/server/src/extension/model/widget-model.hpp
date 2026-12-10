@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -123,6 +124,9 @@ struct WidgetModel {
 
   // mistakes that were fixed rather than failing the render, for the development console
   std::vector<QString> warnings;
+
+  // where the widget's relative image names are found
+  std::filesystem::path assets;
 
   // whether the card has nothing to show but its empty state
   bool isEmpty() const {
