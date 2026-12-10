@@ -86,7 +86,7 @@ void WidgetSession::start(std::chrono::milliseconds timeout) {
 
   auto *manager = m_ctx.services->extensionManager();
   if (!manager->isRunning()) {
-    fail(QCoreApplication::translate("WidgetSession", "The extension runtime is not running."));
+    emit failed(QCoreApplication::translate("WidgetSession", "The extension runtime is not running."));
     return;
   }
 
@@ -203,9 +203,10 @@ void WidgetSession::activate(const QString &handler, const QJsonArray &args) {
 }
 
 void WidgetSession::fail(const QString &error) {
-  const bool wasRunning = m_running;
+  // a run stopped on purpose has nothing more to say
+  if (!m_running) return;
   stop();
-  if (wasRunning || !m_complete) emit failed(error);
+  emit failed(error);
 }
 
 void WidgetSession::stop() {

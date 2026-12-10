@@ -190,6 +190,8 @@ void WidgetCatalogModel::stopPreviews() {
 
 void WidgetCatalogModel::stopPreview(Entry &entry) {
   if (!entry.session) return;
+  // its handlers point at the entry, which may be about to go
+  entry.session->disconnect(this);
   entry.session->stop();
   entry.session->deleteLater();
   entry.session = nullptr;
@@ -204,7 +206,7 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
     return;
   }
 
-  auto *session = m_controller.startPreview(entry.widget->uniqueId(), this);
+  auto *session = m_controller.preview(entry.widget->uniqueId(), this);
   if (!session) return;
   entry.session = session;
   entry.state = WidgetController::CardState::Loading;
@@ -216,11 +218,14 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
     notify(*raw);
   });
   connect(session, &WidgetSession::failed, this, [this, raw](const QString &) {
+    // the next preview tries again
+    stopPreview(*raw);
     raw->state = WidgetController::CardState::Failed;
     raw->content.clear();
     notify(*raw);
   });
   notify(entry);
+  session->start(WidgetSession::VISIBLE_TIMEOUT);
 }
 
 void WidgetCatalogModel::notify(const Entry &entry) {

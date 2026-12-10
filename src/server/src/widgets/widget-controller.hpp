@@ -123,8 +123,8 @@ public:
   void togglePlayback(int index);
   void showError(int index);
 
-  // runs a widget for a card that isn't in the row, such as a preview in the settings
-  WidgetSession *startPreview(const std::string &id, QObject *owner);
+  // a run of a widget for a card that isn't in the row, such as a preview in the settings, to start
+  WidgetSession *preview(const std::string &id, QObject *owner);
   bool missingRequiredPreference(const ExtensionWidgetCommand &widget) const;
 
 private:

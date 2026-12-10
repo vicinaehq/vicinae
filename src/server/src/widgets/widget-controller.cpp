@@ -1059,11 +1059,8 @@ void WidgetController::runPendingActions(Card &card) {
     runAction(action);
 }
 
-WidgetSession *WidgetController::startPreview(const std::string &id, QObject *owner) {
+WidgetSession *WidgetController::preview(const std::string &id, QObject *owner) {
   const auto widget = findWidget(id);
   if (!widget || !m_started) return nullptr;
-
-  auto *session = new WidgetSession(m_ctx, widget, owner);
-  session->start(WidgetSession::VISIBLE_TIMEOUT);
-  return session;
+  return new WidgetSession(m_ctx, widget, owner);
 }
