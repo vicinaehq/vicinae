@@ -310,8 +310,8 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     auto omniDb = std::make_unique<OmniDatabase>(vicinaeDbPath, keys.database);
     auto localStorage = std::make_unique<LocalStorageService>(*omniDb);
     auto extensionManager = std::make_unique<ExtensionManager>();
-    auto windowManager = std::make_unique<WindowManager>();
     auto appService = std::make_unique<AppService>(*omniDb.get());
+    auto windowManager = std::make_unique<WindowManager>(*appService);
     auto appRuntime = std::make_unique<AppRuntime>(*windowManager, *appService);
     auto ai = std::make_unique<AI::Service>(*localStorage);
     auto aiBackgroundQueue = std::make_unique<AI::BackgroundQueue>(*ai);

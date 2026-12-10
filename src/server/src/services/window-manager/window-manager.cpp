@@ -5,6 +5,7 @@
 #include <qnamespace.h>
 #include <ranges>
 #include "dummy-window-manager.hpp"
+#include "services/app-service/app-service.hpp"
 #include "services/window-manager/abstract-window-manager.hpp"
 #include "vicinae.hpp"
 #ifdef Q_OS_LINUX
@@ -137,8 +138,10 @@ bool WindowManager::isOnActiveWorkspace(const AbstractWindowManager::AbstractWin
 
 AbstractWindowManager::WindowList WindowManager::findAppWindows(const AbstractApplication &app) const {
   return m_windows | std::views::filter([&](auto &&win) {
-           return app.matchesWindowClass(win->wmClass()) ||
-                  app.displayName().compare(win->title(), Qt::CaseInsensitive) == 0;
+           if (app.matchesWindowClass(win->wmClass())) return true;
+           // title fallback for windows whose class doesn't identify any known app
+           return app.displayName().compare(win->title(), Qt::CaseInsensitive) == 0 &&
+                  !m_appService.findByClass(win->wmClass());
          }) |
          std::ranges::to<std::vector>();
 }
@@ -150,7 +153,7 @@ void WindowManager::updateWindowCache() {
 
 bool WindowManager::isCapable() const { return m_provider->id() != "dummy"; }
 
-WindowManager::WindowManager() {
+WindowManager::WindowManager(const AppService &appService) : m_appService(appService) {
   m_provider = createProvider();
   updateWindowCache();
   updateFocusMemory();
