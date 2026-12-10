@@ -40,7 +40,9 @@ LauncherWindowBase {
 
     readonly property int _w: Launcher.overrideWidth || Config.windowWidth
     readonly property int _h: Launcher.overrideHeight || Config.windowHeight
-    readonly property int _contentH: Launcher.compacted ? root.appearance.searchBarHeight + 2 * root.appearance.contentInset : root._h
+    readonly property bool widgetRowShown: Launcher.widgets?.shown ?? false
+    readonly property int compactHeight: root.appearance.searchBarHeight + 2 * root.appearance.contentInset + (root.widgetRowShown ? widgetRow.implicitHeight : 0)
+    readonly property int _contentH: Launcher.compacted ? root.compactHeight : root._h
     readonly property int expandedHeight: root._h + 2 * shadowPadding
 
     width: root._w + 2 * shadowPadding
@@ -108,7 +110,7 @@ LauncherWindowBase {
         Rectangle {
             visible: Launcher.compacted
             width: root._w
-            height: root.appearance.searchBarHeight + 2 * root.appearance.contentInset
+            height: root.compactHeight
             radius: root.cornerRadius
             color: root.appearance.windowBackground
         }
@@ -116,7 +118,7 @@ LauncherWindowBase {
         SourceBlendRect {
             visible: Launcher.compacted && !root.nativeChrome
             width: root._w
-            height: root.appearance.searchBarHeight + 2 * root.appearance.contentInset
+            height: root.compactHeight
             radius: root.cornerRadius
             overlay: true
             borderColor: Config.withAlpha(Theme.mainWindowBorder, Config.windowOpacity)
@@ -151,6 +153,16 @@ LauncherWindowBase {
                 visible: Launcher.searchVisible && !Launcher.compacted
                 loading: Launcher.isLoading
                 dividerVisible: root.appearance.searchDividerVisible
+            }
+
+            WidgetRow {
+                id: widgetRow
+                rowModel: Launcher.widgets
+                Layout.fillWidth: true
+                // a search bar drawn over the content leaves no room in the layout: the row makes its own
+                Layout.topMargin: root.widgetRowShown ? root.headerOverlap : 0
+                Layout.preferredHeight: root.widgetRowShown ? implicitHeight : 0
+                visible: root.widgetRowShown
             }
 
             Item {
@@ -405,7 +417,7 @@ LauncherWindowBase {
     Component {
         id: pageComponent
         LauncherPage {
-            headerInset: root.headerOverlap
+            headerInset: root.widgetRowShown ? 0 : root.headerOverlap
         }
     }
 

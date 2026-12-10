@@ -1,0 +1,187 @@
+#include "widgets/widget-row-model.hpp"
+#include "common/enumerate.hpp"
+#include "extension/extension-widget.hpp"
+#include "ui/views/view-utils.hpp"
+#include "widgets/widget-controller.hpp"
+#include "widgets/widget-presenter.hpp"
+#include <numeric>
+
+namespace {
+
+QString stateName(WidgetController::CardState state) {
+  switch (state) {
+  case WidgetController::CardState::Loading:
+    return QStringLiteral("loading");
+  case WidgetController::CardState::Ready:
+    return QStringLiteral("ready");
+  case WidgetController::CardState::Failed:
+    return QStringLiteral("failed");
+  case WidgetController::CardState::Setup:
+    return QStringLiteral("setup");
+  }
+  return {};
+}
+
+} // namespace
+
+WidgetRowModel::WidgetRowModel(WidgetController &controller, QObject *parent)
+    : QAbstractListModel(parent), m_controller(controller) {
+  connect(&controller, &WidgetController::rowChanged, this, &WidgetRowModel::sync);
+  connect(&controller, &WidgetController::cardChanged, this, [this](int card) {
+    if (card < 0 || card >= std::ssize(m_controller.cards())) return;
+    const auto &id = m_controller.cards().at(card)->id;
+    m_content.erase(id);
+    const auto it = std::ranges::find(m_ids, id);
+    if (it == m_ids.end()) return;
+    const auto row = static_cast<int>(std::distance(m_ids.begin(), it));
+    emit dataChanged(index(row), index(row));
+  });
+  connect(&controller, &WidgetController::selectionChanged, this, [this] {
+    if (!m_ids.empty()) emit dataChanged(index(0), index(rowCount() - 1), {SelectedRole});
+    emit selectionChanged();
+  });
+  sync();
+}
+
+void WidgetRowModel::sync() {
+  std::vector<std::string> next;
+  if (m_controller.isVisible()) {
+    next.reserve(m_controller.cards().size());
+    for (const auto &card : m_controller.cards())
+      next.emplace_back(card->id);
+  }
+
+  for (int row = static_cast<int>(m_ids.size()) - 1; row >= 0; --row) {
+    if (std::ranges::contains(next, m_ids.at(row))) continue;
+    beginRemoveRows({}, row, row);
+    m_content.erase(m_ids.at(row));
+    m_ids.erase(m_ids.begin() + row);
+    endRemoveRows();
+  }
+
+  // the cards that stay take their new order: everything before a row is already in place
+  const auto kept = next |
+                    std::views::filter([this](const auto &id) { return std::ranges::contains(m_ids, id); }) |
+                    std::ranges::to<std::vector>();
+  for (const auto &[target, id] : vicinae::enumerate(kept)) {
+    const auto from = static_cast<int>(std::distance(m_ids.begin(), std::ranges::find(m_ids, id)));
+    const auto to = static_cast<int>(target);
+    if (from == to) continue;
+    beginMoveRows({}, from, from, {}, to);
+    std::rotate(m_ids.begin() + to, m_ids.begin() + from, m_ids.begin() + from + 1);
+    endMoveRows();
+  }
+
+  for (const auto &[position, id] : vicinae::enumerate(next)) {
+    const auto row = static_cast<int>(position);
+    if (row < std::ssize(m_ids) && m_ids.at(row) == id) continue;
+    beginInsertRows({}, row, row);
+    m_ids.insert(m_ids.begin() + row, id);
+    endInsertRows();
+  }
+
+  // sizes, pages and selection may have changed with the row
+  if (!m_ids.empty()) emit dataChanged(index(0), index(static_cast<int>(m_ids.size()) - 1));
+  emit rowChanged();
+}
+
+int WidgetRowModel::rowCount(const QModelIndex &parent) const {
+  return parent.isValid() ? 0 : static_cast<int>(m_ids.size());
+}
+
+int WidgetRowModel::cardIndex(int row) const {
+  if (row < 0 || row >= std::ssize(m_ids)) return -1;
+  const auto &cards = m_controller.cards();
+  const auto it = std::ranges::find_if(cards, [&](const auto &card) { return card->id == m_ids.at(row); });
+  return it != cards.end() ? static_cast<int>(std::distance(cards.begin(), it)) : -1;
+}
+
+const QVariantMap &WidgetRowModel::content(int card) const {
+  const auto &entry = *m_controller.cards().at(card);
+  auto it = m_content.find(entry.id);
+  if (it == m_content.end()) {
+    it = m_content.emplace(entry.id, entry.shown ? widget_presenter::present(*entry.shown) : entry.saved)
+             .first;
+  }
+  return it->second;
+}
+
+QVariant WidgetRowModel::data(const QModelIndex &index, int role) const {
+  if (!index.isValid()) return {};
+  const int row = cardIndex(index.row());
+  if (row < 0) return {};
+  const auto &card = *m_controller.cards().at(row);
+
+  switch (role) {
+  case CardIdRole:
+    return QString::fromStdString(card.id);
+  case UnitsRole:
+    return card.size;
+  case CardStateRole:
+    return stateName(card.state);
+  case ContentRole:
+    return content(row);
+  case PageItemsRole: {
+    const auto items = content(row).value(QStringLiteral("items")).toList();
+    const auto perPage = m_controller.itemsPerPage(row);
+    const auto begin = std::min<qsizetype>(static_cast<qsizetype>(card.page) * perPage, items.size());
+    return items.mid(begin, perPage);
+  }
+  case PageRole:
+    return card.page;
+  case PageCountRole:
+    return m_controller.pageCount(row);
+  case PerPageRole:
+    return m_controller.itemsPerPage(row);
+  case SelectedRole:
+    return m_controller.selectedIndex() == row;
+  case WidgetTitleRole:
+    return card.widget->name();
+  case IconRole:
+    return qml::imageSourceFor(card.widget->iconUrl());
+  case OffsetRole: {
+    // the units taken by the cards before this one
+    const auto &cards = m_controller.cards();
+    return std::accumulate(cards.begin(), cards.begin() + row, 0,
+                           [](int sum, const auto &before) { return sum + before->size; });
+  }
+  default:
+    return {};
+  }
+}
+
+QHash<int, QByteArray> WidgetRowModel::roleNames() const {
+  return {
+      {CardIdRole, "cardId"},           {UnitsRole, "units"},         {CardStateRole, "cardState"},
+      {ContentRole, "content"},         {PageItemsRole, "pageItems"}, {PageRole, "page"},
+      {PageCountRole, "pageCount"},     {PerPageRole, "perPage"},     {SelectedRole, "selected"},
+      {WidgetTitleRole, "widgetTitle"}, {IconRole, "icon"},           {OffsetRole, "offset"},
+  };
+}
+
+void WidgetRowModel::setShown(bool shown) {
+  if (m_shown == shown) return;
+  m_shown = shown;
+  m_controller.setShown(shown);
+  emit shownChanged();
+}
+
+int WidgetRowModel::selectedIndex() const { return m_controller.selectedIndex(); }
+
+void WidgetRowModel::select(int index) { m_controller.select(cardIndex(index)); }
+
+void WidgetRowModel::activateItem(int index, int position) {
+  const int card = cardIndex(index);
+  m_controller.select(card);
+  m_controller.activateItem(card, position);
+}
+
+void WidgetRowModel::setPage(int index, int page) { m_controller.setPage(cardIndex(index), page); }
+
+void WidgetRowModel::activate(int index) {
+  const int card = cardIndex(index);
+  m_controller.select(card);
+  m_controller.activatePrimary(card);
+}
+
+void WidgetRowModel::togglePlayback(int index) { m_controller.togglePlayback(cardIndex(index)); }

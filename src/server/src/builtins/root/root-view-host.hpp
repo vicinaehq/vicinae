@@ -27,6 +27,7 @@ protected:
   void beforeActionExecuted(const AbstractAction *action) override;
   bool tryAliasFastTrack();
   void scheduleNextClockTick();
+  void syncWidgetActions();
 
 private:
   bool m_textChangedByHistory = false;

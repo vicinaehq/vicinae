@@ -1,0 +1,99 @@
+#include "widgets/widget-layout.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <limits>
+#include <numeric>
+#include <ranges>
+
+namespace widget_layout {
+
+namespace {
+
+bool isCardSize(int size) { return std::ranges::contains(CARD_SIZES, size); }
+
+// every way to fill the row with `count` cards
+void compositions(std::size_t count, int remaining, std::vector<int> &current,
+                  std::vector<std::vector<int>> &out) {
+  if (current.size() == count) {
+    if (remaining == 0) out.push_back(current);
+    return;
+  }
+  for (const int size : CARD_SIZES) {
+    if (size > remaining) break;
+    current.push_back(size);
+    compositions(count, remaining - size, current, out);
+    current.pop_back();
+  }
+}
+
+/**
+ * How much a layout moves the other cards: the units they change by, nearest neighbours first so that
+ * a card grows into the card next to it rather than one further away, and the right one before the left.
+ */
+long long cost(std::span<const int> from, std::span<const int> to, std::size_t index) {
+  constexpr long long WEIGHT = 32;
+  long long total = 0;
+  for (const auto [i, a, b] : std::views::zip(std::views::iota(std::size_t{0}), from, to)) {
+    if (i == index || a == b) continue;
+    const auto distance = static_cast<long long>(i > index ? i - index : index - i);
+    const long long side = i > index ? 0 : 1;
+    total += static_cast<long long>(std::abs(a - b)) * (distance * 2 + side) * WEIGHT;
+  }
+  return total;
+}
+
+} // namespace
+
+bool isValid(std::span<const int> sizes) {
+  if (sizes.empty() || sizes.size() > MAX_CARDS) return false;
+  return std::ranges::all_of(sizes, isCardSize) &&
+         std::accumulate(sizes.begin(), sizes.end(), 0) == ROW_UNITS;
+}
+
+std::vector<int> equal(std::size_t count) {
+  if (count == 0 || count > MAX_CARDS) return {};
+  return std::vector<int>(count, ROW_UNITS / static_cast<int>(count));
+}
+
+std::optional<std::vector<int>> resize(std::span<const int> sizes, std::size_t index, int size) {
+  if (index >= sizes.size() || !isCardSize(size)) return std::nullopt;
+  if (sizes.subspan(index).front() == size) return std::vector<int>(sizes.begin(), sizes.end());
+
+  std::vector<std::vector<int>> candidates;
+  std::vector<int> current;
+  compositions(sizes.size(), ROW_UNITS, current, candidates);
+
+  std::optional<std::vector<int>> best;
+  long long bestCost = std::numeric_limits<long long>::max();
+
+  for (auto &candidate : candidates) {
+    if (candidate.at(index) != size) continue;
+    const auto c = cost(sizes, candidate, index);
+    if (c < bestCost) {
+      bestCost = c;
+      best = std::move(candidate);
+    }
+  }
+
+  return best;
+}
+
+std::optional<std::vector<int>> larger(std::span<const int> sizes, std::size_t index) {
+  if (index >= sizes.size()) return std::nullopt;
+  for (const int size : CARD_SIZES) {
+    if (size <= sizes.subspan(index).front()) continue;
+    if (auto result = resize(sizes, index, size)) return result;
+  }
+  return std::nullopt;
+}
+
+std::optional<std::vector<int>> smaller(std::span<const int> sizes, std::size_t index) {
+  if (index >= sizes.size()) return std::nullopt;
+  for (const int size : CARD_SIZES | std::views::reverse) {
+    if (size >= sizes.subspan(index).front()) continue;
+    if (auto result = resize(sizes, index, size)) return result;
+  }
+  return std::nullopt;
+}
+
+} // namespace widget_layout

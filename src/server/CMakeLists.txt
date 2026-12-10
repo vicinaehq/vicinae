@@ -296,6 +296,14 @@ set(SRCS
 	src/extension/extension-tool.hpp
 	src/extension/extension-preferences.hpp
 	src/extension/extension-tool.cpp
+	src/extension/extension-widget.cpp
+	src/widgets/widget-layout.cpp
+	src/widgets/widget-chart.cpp
+	src/widgets/widget-session.cpp
+	src/widgets/widget-presenter.cpp
+	src/widgets/widget-controller.cpp
+	src/widgets/widget-row-model.cpp
+	src/widgets/widget-catalog-model.cpp
 	src/extension/headless-command-runner.hpp
 	src/extension/headless-command-runner.cpp
 
@@ -1408,6 +1416,23 @@ if(APPLE)
 endif()
 
 set(VICINAE_QML_FILES
+	src/ui/qml/widgets/WidgetRow.qml
+	src/ui/qml/settings/WidgetsSettingsPage.qml
+	src/ui/qml/settings/WidgetManageSheet.qml
+	src/ui/qml/widgets/WidgetCard.qml
+	src/ui/qml/widgets/WidgetPageDots.qml
+	src/ui/qml/widgets/WidgetMessage.qml
+	src/ui/qml/widgets/WidgetItemCell.qml
+	src/ui/qml/widgets/WidgetAccessories.qml
+	src/ui/qml/widgets/WidgetSparkline.qml
+	src/ui/qml/widgets/WidgetCharts.qml
+	src/ui/qml/widgets/WidgetRing.qml
+	src/ui/qml/widgets/WidgetDial.qml
+	src/ui/qml/widgets/WidgetGauges.qml
+	src/ui/qml/widgets/WidgetList.qml
+	src/ui/qml/widgets/WidgetStats.qml
+	src/ui/qml/widgets/WidgetMedia.qml
+	src/ui/qml/widgets/WidgetTimer.qml
 	src/ui/qml/launcher/LauncherWindow.qml
 	src/ui/qml/launcher/LauncherWindowBase.qml
 	src/ui/qml/launcher/LauncherAppearance.qml
@@ -1889,11 +1914,15 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/widgets/widget-layout.cpp
+		src/widgets/widget-chart.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
+		tests/widget-layout.cpp
+		tests/widget-chart.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)

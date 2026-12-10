@@ -1,4 +1,6 @@
 #include "ui/windows/launcher-window.hpp"
+#include "widgets/widget-controller.hpp"
+#include "widgets/widget-row-model.hpp"
 #include "ui/windows/launcher-window-platform.hpp"
 #include "ui/qml-dev-loader.hpp"
 #include "ui/qml-engine-scope.hpp"
@@ -77,7 +79,8 @@ std::filesystem::path windowPositionPath() { return Omnicast::stateDir() / "laun
 LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
     : QObject(parent), m_ctx(ctx), m_actionPanel(new ActionPanelController(ctx, this)),
       m_footerPanel(new ActionPanelController(ctx, this)),
-      m_alertModel(new AlertModel(*ctx.navigation, this)), m_configBridge(new ConfigBridge(this)) {
+      m_alertModel(new AlertModel(*ctx.navigation, this)), m_widgets(new WidgetRowModel(*ctx.widgets, this)),
+      m_configBridge(new ConfigBridge(this)) {
 
 #ifndef Q_OS_MACOS
   // Ensure Wayland app_id / X11 WM_CLASS is "vicinae"
@@ -100,6 +103,8 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
   connect(services->rootItemManager(), &RootItemManager::itemsChanged, this,
           &LauncherWindow::refreshQuickAIAvailability);
   connect(this, &LauncherWindow::atRootChanged, this, [this] { updateCanAskAI(); });
+  connect(m_widgets, &WidgetRowModel::rowChanged, this, &LauncherWindow::updateWidgetRow);
+  connect(this, &LauncherWindow::overlayChanged, this, &LauncherWindow::updateWidgetRow);
   connect(this, &LauncherWindow::completerChanged, this, [this] { updateCanAskAI(); });
   refreshQuickAIAvailability();
 
@@ -385,6 +390,7 @@ bool LauncherWindow::eventFilter(QObject *obj, QEvent *event) {
     // that owns the keyboard (overlay, alert, action panel) is up.
     const bool viewOwnsInput =
         !m_hasOverlay && !m_alertModel->visible() && !m_actionPanel->isOpen() && !m_footerPanel->isOpen();
+    if (viewOwnsInput && handleWidgetKey(ke)) return true;
     if (viewOwnsInput) {
       auto *host = dynamic_cast<ViewHostBase *>(m_commandViewHost);
       if (host && host->inputFilter(ke)) return true;
@@ -411,6 +417,56 @@ bool LauncherWindow::eventFilter(QObject *obj, QEvent *event) {
   return QObject::eventFilter(obj, event);
 }
 
+bool LauncherWindow::handleWidgetKey(const QKeyEvent *event) {
+  if (!m_widgets->shown()) return false;
+
+  auto &widgets = *m_ctx.widgets;
+  const auto key = event->key();
+  const auto mods = event->modifiers();
+  const bool plain = mods == Qt::NoModifier;
+  const int selected = widgets.selectedIndex();
+  const int count = m_widgets->rowCount();
+
+  if (selected < 0) {
+    // in compact mode the first ↓ selects a card and the window stays compact
+    if (m_compacted && plain && key == Qt::Key_Down) {
+      widgets.select(0);
+      return true;
+    }
+    return false;
+  }
+
+  if (mods == Qt::ControlModifier && key >= Qt::Key_1 && key <= Qt::Key_9) {
+    widgets.activateItem(selected, key - Qt::Key_1);
+    return true;
+  }
+
+  // the card's shortcuts come before the view's own bindings, such as ↑ cycling the search history
+  if (!plain) return m_actionPanel->activateBoundAction(Keyboard::KeyPress(*event));
+
+  switch (key) {
+  case Qt::Key_Left:
+    if (selected > 0) widgets.select(selected - 1);
+    return true;
+  case Qt::Key_Right:
+    if (selected < count - 1) widgets.select(selected + 1);
+    return true;
+  case Qt::Key_Down:
+    widgets.clearSelection();
+    expand();
+    return true;
+  case Qt::Key_Up:
+    widgets.clearSelection();
+    tryCompaction();
+    return true;
+  case Qt::Key_Return:
+  case Qt::Key_Enter:
+    return m_actionPanel->activateBoundAction(Keyboard::KeyPress(Qt::Key_Return, Qt::NoModifier, 0));
+  default:
+    return false;
+  }
+}
+
 void LauncherWindow::handleVisibilityChanged(bool visible) {
   if (!m_window) return;
 
@@ -431,6 +487,7 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
     if (!isLayerShellActive()) { Wayland::XdgActivation::activateWindow(m_window); }
 #endif
   } else {
+    updateWidgetRow();
     setCommandHeld(false);
     LauncherWindowPlatform::suppressHeldKeyReleases();
     if (m_dragOverlayVisible) endWindowDrag();
@@ -755,6 +812,11 @@ void LauncherWindow::goBack() {
 }
 
 void LauncherWindow::handleEscape() {
+  if (m_ctx.widgets->selectedIndex() >= 0) {
+    m_ctx.widgets->clearSelection();
+    return;
+  }
+
   if (m_ctx.services->config()->value().escapeKeyBehavior == "close_window") {
     m_ctx.navigation->closeWindow();
     return;
@@ -981,7 +1043,15 @@ void LauncherWindow::setCompacted(bool value) {
   emit compactedChanged();
 }
 
+void LauncherWindow::updateWidgetRow() {
+  const bool shown = m_atRoot && !m_hasOverlay && m_ctx.navigation->isWindowOpened() &&
+                     m_ctx.navigation->searchText().isEmpty() && m_widgets->rowCount() > 0;
+  m_widgets->setShown(shown);
+  if (!shown) m_ctx.widgets->clearSelection();
+}
+
 void LauncherWindow::tryCompaction() {
+  updateWidgetRow();
   auto &value = m_ctx.services->config()->value();
   auto &cfg = value.launcherWindow.compactMode;
   bool const showsUpdate = value.updates.showNotice && m_ctx.services->updateService()->available();

@@ -247,6 +247,14 @@
 		"clipboard:history"
 	],
 
+	// Widgets shown in a row at the top of the root search when no search query is active.
+	// The row is 12 units wide: each widget takes 3, 4, 6, 8, 9 or 12 units.
+	// Each id is a serialized widget ID, such as "@author/extension:widget-name".
+	"widgets": {
+		"visible": true,
+		"row": []
+	},
+
 	// List of entrypoints to suggest as a fallback when no result matches the
 	// provided search query.
 	// Each value is a serialized entrypoint ID.

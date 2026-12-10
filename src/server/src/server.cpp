@@ -139,6 +139,7 @@
 #include <QtQuickControls2/QQuickStyle>
 #include "server.hpp"
 #include "app-platform.hpp"
+#include "widgets/widget-controller.hpp"
 
 #ifdef Q_OS_MACOS
 #include "ipc/ipc-command-handler.hpp"
@@ -531,6 +532,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   ctx.chat = std::make_unique<ChatWindowController>(ctx);
   ctx.aiCommands = std::make_unique<AiCommandRunner>(ctx);
   ctx.notes = std::make_unique<NotesWindowManager>(ctx);
+  ctx.widgets = std::make_unique<WidgetController>(ctx);
 
   IpcCommandServer commandServer(&ctx);
 

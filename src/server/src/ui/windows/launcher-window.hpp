@@ -12,6 +12,7 @@
 
 class ActionPanelController;
 class AlertModel;
+#include "widgets/widget-row-model.hpp"
 class NavigationController;
 class ConfigBridge;
 class GlobalShortcutBridge;
@@ -53,6 +54,7 @@ private:
   Q_PROPERTY(QString toastMessage READ toastMessage NOTIFY toastChanged)
   Q_PROPERTY(int toastStyle READ toastStyle NOTIFY toastChanged)
   Q_PROPERTY(AlertModel *alertModel READ alertModel CONSTANT)
+  Q_PROPERTY(WidgetRowModel *widgets READ widgets CONSTANT)
   Q_PROPERTY(NavigationController *nav READ nav CONSTANT)
   Q_PROPERTY(ActionPanelController *actionPanel READ actionPanel CONSTANT)
   Q_PROPERTY(ActionPanelController *footerPanel READ footerPanel CONSTANT)
@@ -102,6 +104,7 @@ public:
   QString toastMessage() const { return m_toastMessage; }
   int toastStyle() const { return m_toastStyle; }
   AlertModel *alertModel() const { return m_alertModel; }
+  WidgetRowModel *widgets() const { return m_widgets; }
   NavigationController *nav() const;
   ActionPanelController *actionPanel() const { return m_actionPanel; }
   ActionPanelController *footerPanel() const { return m_footerPanel; }
@@ -200,6 +203,8 @@ private:
   void applyPendingWindowTitle(int framesRemaining);
   void setCompacted(bool value);
   void tryCompaction();
+  void updateWidgetRow();
+  bool handleWidgetKey(const QKeyEvent *event);
   void applyWindowConfig();
   void applyShowPlacement();
   void saveWindowPosition();
@@ -216,6 +221,7 @@ private:
   ActionPanelController *m_actionPanel;
   ActionPanelController *m_footerPanel;
   AlertModel *m_alertModel = nullptr;
+  WidgetRowModel *m_widgets = nullptr;
   ConfigBridge *m_configBridge;
 
   QQmlApplicationEngine m_engine;

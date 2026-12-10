@@ -363,8 +363,24 @@ void Manager::prunePartial(Partial<ConfigValue> &user) {
         if (tools.empty()) v.tools.reset();
       }
 
+      if (v.widgets) {
+        auto &widgets = *v.widgets;
+        for (auto widget = widgets.begin(); widget != widgets.end();) {
+          auto &data = widget->second;
+          if (data.preferences) {
+            prunePreferences(*data.preferences);
+            if (data.preferences->empty()) data.preferences.reset();
+          }
+          if (!data.preferences)
+            widget = widgets.erase(widget);
+          else
+            ++widget;
+        }
+        if (widgets.empty()) v.widgets.reset();
+      }
+
       if (!v.enabled && v.preferences.value_or(glz::generic::object_t{}).empty() && !v.entrypoints &&
-          !v.tools) {
+          !v.tools && !v.widgets) {
         pvd.erase(currentIt);
       }
     }
