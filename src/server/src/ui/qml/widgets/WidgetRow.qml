@@ -12,21 +12,229 @@ Item {
     readonly property int gap: 8
     readonly property int cardHeight: 64
     readonly property real rowWidth: width - 2 * inset
+    readonly property real unitWidth: (rowWidth - gap * (rowModel.count - 1)) / 12
+    readonly property var cardSizes: [3, 4, 6, 8, 9, 12]
+    // the cards that make room for a dragged one slide as they do in Raycast (measured: about 350 ms, decelerating
+    // hard); keyboard moves are instant
+    readonly property int reflowDuration: 350
+
+    // a drag: the card being moved, the slot it would drop into, and where the pointer holds it
+    property int dragFrom: -1
+    property int dragTo: -1
+    property real dragX: 0
+    property real dragStartX: 0
+    // a resize from the edge between two cards: the sizes the row would take
+    property int resizeIndex: -1
+    property real resizeLeft: 0
+    property var previewSizes: []
+    // set for a moment by Escape, to drop the pointer's grab
+    property bool cancelling: false
+
+    readonly property var sizes: previewSizes.length > 0 ? previewSizes : rowModel.sizes
+    // the order the cards are drawn in: a dragged card leaves its place for the slot it would drop into
+    readonly property var order: {
+        const order = [...Array(sizes.length).keys()];
+        if (dragFrom >= 0 && dragTo >= 0 && dragFrom !== dragTo) {
+            order.splice(dragFrom, 1);
+            order.splice(dragTo, 0, dragFrom);
+        }
+        return order;
+    }
+    readonly property var slotX: {
+        const xs = [];
+        let x = inset;
+        for (const card of order) {
+            xs[card] = x;
+            x += sizes[card] * unitWidth + gap;
+        }
+        return xs;
+    }
 
     implicitHeight: cardHeight + 2 * inset
+
+    function startDrag(index: int, x: real) {
+        dragStartX = x;
+        dragX = x;
+        dragFrom = index;
+        dragTo = index;
+        rowModel.dragging = true;
+    }
+
+    function moveDrag(dx: real) {
+        const width = sizes[dragFrom] * unitWidth;
+        dragX = Math.max(inset, Math.min(dragStartX + dx, inset + rowWidth - width));
+        // the slot whose centre is closest to the dragged card's
+        const others = order.filter(card => card !== dragFrom);
+        let best = 0;
+        let bestDistance = Infinity;
+        let left = inset;
+        for (let slot = 0; slot <= others.length; ++slot) {
+            const distance = Math.abs(left - dragX);
+            if (distance < bestDistance) {
+                best = slot;
+                bestDistance = distance;
+            }
+            if (slot < others.length)
+                left += sizes[others[slot]] * unitWidth + gap;
+        }
+        dragTo = best;
+    }
+
+    function finishDrag() {
+        const from = dragFrom;
+        const to = dragTo;
+        dragFrom = -1;
+        dragTo = -1;
+        rowModel.dragging = false;
+        if (from !== to)
+            rowModel.moveTo(from, to);
+    }
+
+    function startResize(index: int) {
+        resizeIndex = index;
+        resizeLeft = slotX[index];
+        rowModel.dragging = true;
+    }
+
+    function moveResize(x: real) {
+        const units = (x - resizeLeft + gap / 2) / unitWidth;
+        let best = [];
+        let bestDistance = Infinity;
+        for (const size of cardSizes) {
+            const candidate = rowModel.sizesWith(resizeIndex, size);
+            if (candidate.length > 0 && Math.abs(size - units) < bestDistance) {
+                best = candidate;
+                bestDistance = Math.abs(size - units);
+            }
+        }
+        previewSizes = best;
+    }
+
+    function finishResize() {
+        const index = resizeIndex;
+        const sizes = previewSizes;
+        resizeIndex = -1;
+        previewSizes = [];
+        rowModel.dragging = false;
+        if (index >= 0 && sizes.length > 0)
+            rowModel.setSize(index, sizes[index]);
+    }
+
+    Connections {
+        target: root.rowModel
+
+        // Escape puts the row back as it was, and the rest of the gesture is ignored
+        function onDragCancelled() {
+            root.dragFrom = -1;
+            root.dragTo = -1;
+            root.resizeIndex = -1;
+            root.previewSizes = [];
+            root.rowModel.dragging = false;
+            root.cancelling = true;
+            Qt.callLater(() => root.cancelling = false);
+        }
+    }
 
     Repeater {
         model: root.rowModel
 
         WidgetCard {
-            required property int offset
+            id: card
+
+            readonly property bool dragged: root.dragFrom === index
+            property bool settling: false
 
             rowWidth: root.rowWidth - root.gap * (root.rowModel.count - 1)
+            width: (root.sizes[index] ?? units) * root.unitWidth
             interactive: root.interactive
+            blank: root.resizeIndex >= 0
             onActivated: root.rowModel.activate(index)
-            x: root.inset + rowWidth * offset / 12 + index * root.gap
+            onPageRequested: (page, direction) => {
+                card.slidePage(direction);
+                root.rowModel.setPage(index, page);
+            }
+            onContextRequested: {
+                root.rowModel.select(index);
+                if (!Launcher.actionPanel.open)
+                    Launcher.actionPanel.toggle(true);
+            }
+            x: dragged ? root.dragX : (root.slotX[index] ?? root.inset)
             y: root.inset
+            z: dragged ? 3 : settling ? 2 : 0
             height: root.cardHeight
+
+            Behavior on x {
+                enabled: card.settling || (root.dragFrom >= 0 && !card.dragged)
+                NumberAnimation {
+                    duration: root.reflowDuration
+                    easing.type: Easing.OutExpo
+                }
+            }
+
+            Timer {
+                id: settle
+                interval: root.reflowDuration
+                onTriggered: card.settling = false
+            }
+
+            DragHandler {
+                enabled: root.interactive && root.resizeIndex < 0 && !root.cancelling
+                target: null
+                yAxis.enabled: false
+                dragThreshold: 4
+                cursorShape: Qt.ClosedHandCursor
+                onActiveChanged: {
+                    if (active) {
+                        root.startDrag(card.index, card.x);
+                    } else if (root.dragFrom === card.index) {
+                        card.settling = true;
+                        settle.restart();
+                        root.finishDrag();
+                    }
+                }
+                onActiveTranslationChanged: {
+                    if (active && root.dragFrom === card.index)
+                        root.moveDrag(activeTranslation.x);
+                }
+            }
+        }
+    }
+
+    // the edges between cards resize them
+    Repeater {
+        model: root.interactive && root.dragFrom < 0 ? Math.max(0, root.rowModel.count - 1) : 0
+
+        Item {
+            id: edge
+            required property int index
+
+            x: (root.slotX[index] ?? 0) + (root.sizes[index] ?? 0) * root.unitWidth - 3
+            y: root.inset
+            z: 4
+            width: root.gap + 6
+            height: root.cardHeight
+
+            HoverHandler {
+                cursorShape: Qt.SizeHorCursor
+            }
+
+            DragHandler {
+                enabled: !root.cancelling
+                target: null
+                yAxis.enabled: false
+                dragThreshold: 1
+                cursorShape: Qt.SizeHorCursor
+                onActiveChanged: {
+                    if (active)
+                        root.startResize(edge.index);
+                    else if (root.resizeIndex === edge.index)
+                        root.finishResize();
+                }
+                onCentroidChanged: {
+                    if (active && root.resizeIndex === edge.index)
+                        root.moveResize(root.mapFromItem(null, centroid.scenePosition).x);
+                }
+            }
         }
     }
 }

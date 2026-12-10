@@ -17,11 +17,16 @@ class WidgetRowModel : public QAbstractListModel {
   Q_PROPERTY(int count READ rowCount NOTIFY rowChanged)
   Q_PROPERTY(bool shown READ shown NOTIFY shownChanged)
   Q_PROPERTY(int selectedIndex READ selectedIndex NOTIFY selectionChanged)
+  Q_PROPERTY(QVariantList sizes READ sizes NOTIFY rowChanged)
+  Q_PROPERTY(bool dragging READ dragging WRITE setDragging NOTIFY draggingChanged)
 
 signals:
   void rowChanged();
   void shownChanged();
   void selectionChanged();
+  void draggingChanged();
+  // Escape during a drag: the row goes back to how it was
+  void dragCancelled();
 
 public:
   enum Role {
@@ -36,7 +41,6 @@ public:
     SelectedRole,
     WidgetTitleRole,
     IconRole,
-    OffsetRole,
   };
 
   static constexpr int ROW_UNITS = 12;
@@ -50,12 +54,20 @@ public:
   bool shown() const { return m_shown; }
   void setShown(bool shown);
   int selectedIndex() const;
+  QVariantList sizes() const;
+  bool dragging() const { return m_dragging; }
+  void setDragging(bool dragging);
+  void cancelDrag();
 
   Q_INVOKABLE void select(int index);
   Q_INVOKABLE void activateItem(int index, int position);
   Q_INVOKABLE void activate(int index);
   Q_INVOKABLE void togglePlayback(int index);
   Q_INVOKABLE void setPage(int index, int page);
+  Q_INVOKABLE void moveTo(int from, int to);
+  // the sizes of the row if the card took `size`, empty if it can't
+  Q_INVOKABLE QVariantList sizesWith(int index, int size) const;
+  Q_INVOKABLE void setSize(int index, int size);
 
 private:
   const QVariantMap &content(int card) const;
@@ -69,4 +81,5 @@ private:
   // presenting a card computes its charts: done once per render
   mutable std::unordered_map<std::string, QVariantMap> m_content;
   bool m_shown = false;
+  bool m_dragging = false;
 };

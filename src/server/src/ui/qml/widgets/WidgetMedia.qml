@@ -7,7 +7,6 @@ Item {
 
     property var media: ({})
     property int units: 12
-    property int cardIndex: -1
     property bool canToggle: false
     property real now: Date.now()
 
@@ -49,11 +48,8 @@ Item {
         anchors.verticalCenter: root.compact ? undefined : parent.verticalCenter
         width: root.compact ? 16 : 22
         height: width
+        // a click goes to the card, as in Raycast: playback is Ctrl+P
         source: root.playing ? (root.media.pauseIcon ?? "") : (root.media.playIcon ?? "")
-
-        TapHandler {
-            onTapped: Launcher.widgets.togglePlayback(root.cardIndex)
-        }
     }
 
     Column {

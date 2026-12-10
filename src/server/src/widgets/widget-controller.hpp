@@ -87,6 +87,10 @@ public:
   bool move(int index, int offset);
   bool canMove(int index, int offset) const;
   bool resize(int index, bool larger);
+  // dragging with the mouse: a card goes straight to a position, or takes a size
+  bool moveTo(int from, int to);
+  std::optional<std::vector<int>> sizesWith(int index, int size) const;
+  bool setSize(int index, int size);
   bool canResize(int index, bool larger) const;
 
   // whether the row is on screen: widgets run while it is

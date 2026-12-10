@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Vicinae
 
 Item {
@@ -21,7 +22,21 @@ Item {
     // a preview in the settings: its own texts, and clicks go to whoever shows it
     property bool preview: false
     property bool interactive: true
+    // while the row is being resized: the cards show only their icon, and their content fades back after
+    property bool blank: false
+    property bool wheelLocked: false
+    property real pageBlur: 0
     signal activated
+    signal contextRequested
+    // the wheel asks for a page: `direction` is 1 for the next one
+    signal pageRequested(int page, int direction)
+
+    // the wheel's pages rise into place and come into focus, as in Raycast (measured: half a card, 300 ms, easing
+    // out); keyboard paging is instant
+    function slidePage(direction: int) {
+        slide.from = direction * root.height * 0.5;
+        pageIn.restart();
+    }
 
     readonly property string kind: root.content.kind ?? ""
     readonly property bool hasContent: root.kind !== ""
@@ -31,6 +46,8 @@ Item {
     readonly property bool showsMessage: root.cardState === "setup" || root.cardState === "failed" || root.loading || root.isEmpty || root.kind === "status"
 
     width: root.rowWidth * root.units / 12
+    // a page sliding in stays inside the card
+    clip: pageIn.running
 
     LauncherAppearance {
         id: appearance
@@ -51,10 +68,77 @@ Item {
         onTapped: root.activated()
     }
 
+    TapHandler {
+        enabled: root.interactive
+        acceptedButtons: Qt.RightButton
+        onTapped: root.contextRequested()
+    }
+
+    // one page per gesture, without wrapping
+    WheelHandler {
+        enabled: root.interactive && root.pageCount > 1 && !root.showsMessage
+        target: null
+        onWheel: event => {
+            wheelIdle.restart();
+            const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y;
+            if (root.wheelLocked || delta === 0)
+                return;
+            const direction = delta < 0 ? 1 : -1;
+            const next = root.page + direction;
+            if (next < 0 || next >= root.pageCount)
+                return;
+            root.wheelLocked = true;
+            root.pageRequested(next, direction);
+        }
+    }
+
+    Timer {
+        id: wheelIdle
+        interval: 250
+        onTriggered: root.wheelLocked = false
+    }
+
+    ParallelAnimation {
+        id: pageIn
+        NumberAnimation {
+            id: slide
+            target: bodySlide
+            property: "y"
+            to: 0
+            duration: 300
+            easing.type: Easing.OutQuad
+        }
+        NumberAnimation {
+            target: root
+            property: "pageBlur"
+            from: 1
+            to: 0
+            duration: 350
+            easing.type: Easing.OutCubic
+        }
+    }
+
     Loader {
         id: body
         anchors.fill: parent
         anchors.rightMargin: dots.visible ? 8 : 0
+        visible: !root.blank
+        opacity: root.blank ? 0 : 1
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 250
+            }
+        }
+        transform: Translate {
+            id: bodySlide
+        }
+        layer.enabled: pageIn.running
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blurMax: 16
+            blur: root.pageBlur
+        }
         sourceComponent: {
             if (root.showsMessage)
                 return messageComponent;
@@ -76,6 +160,14 @@ Item {
         }
     }
 
+    ViciImage {
+        visible: root.blank
+        anchors.centerIn: parent
+        width: 20
+        height: 20
+        source: root.icon
+    }
+
     WidgetPageDots {
         id: dots
         anchors.right: parent.right
@@ -83,7 +175,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         count: root.pageCount
         current: root.page
-        visible: root.pageCount > 1 && !root.showsMessage
+        visible: root.pageCount > 1 && !root.showsMessage && !root.blank
     }
 
     Component {
@@ -143,7 +235,6 @@ Item {
         WidgetMedia {
             media: root.content.media ?? ({})
             units: root.units
-            cardIndex: root.index
             canToggle: root.content.canTogglePlayback ?? false
         }
     }

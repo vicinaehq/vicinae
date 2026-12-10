@@ -812,6 +812,12 @@ void LauncherWindow::goBack() {
 }
 
 void LauncherWindow::handleEscape() {
+  // a card being dragged goes back to its place, and the window stays
+  if (m_widgets->dragging()) {
+    m_widgets->cancelDrag();
+    return;
+  }
+
   if (m_ctx.widgets->selectedIndex() >= 0) {
     m_ctx.widgets->clearSelection();
     return;

@@ -400,6 +400,39 @@ bool WidgetController::resize(int index, bool larger) {
   return true;
 }
 
+bool WidgetController::moveTo(int from, int to) {
+  const auto count = std::ssize(m_cards);
+  if (from == to || from < 0 || to < 0 || from >= count || to >= count) return false;
+
+  auto row = currentRow();
+  const auto first = row.begin();
+  if (from < to) {
+    std::rotate(first + from, first + from + 1, first + to + 1);
+  } else {
+    std::rotate(first + to, first + from, first + from + 1);
+  }
+  saveRow(row);
+  return true;
+}
+
+std::optional<std::vector<int>> WidgetController::sizesWith(int index, int size) const {
+  if (index < 0 || index >= std::ssize(m_cards)) return std::nullopt;
+  const auto sizes = m_cards | std::views::transform([](const auto &card) { return card->size; }) |
+                     std::ranges::to<std::vector>();
+  return widget_layout::resize(sizes, index, size);
+}
+
+bool WidgetController::setSize(int index, int size) {
+  const auto next = sizesWith(index, size);
+  if (!next) return false;
+
+  auto row = currentRow();
+  for (const auto &[slot, units] : std::views::zip(row, *next))
+    slot.second = units;
+  saveRow(row);
+  return true;
+}
+
 void WidgetController::setShown(bool shown) {
   if (m_shown == shown) return;
   m_shown = shown;

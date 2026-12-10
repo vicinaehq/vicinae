@@ -4,7 +4,6 @@
 #include "ui/views/view-utils.hpp"
 #include "widgets/widget-controller.hpp"
 #include "widgets/widget-presenter.hpp"
-#include <numeric>
 
 namespace {
 
@@ -139,12 +138,6 @@ QVariant WidgetRowModel::data(const QModelIndex &index, int role) const {
     return card.widget->name();
   case IconRole:
     return qml::imageSourceFor(card.widget->iconUrl());
-  case OffsetRole: {
-    // the units taken by the cards before this one
-    const auto &cards = m_controller.cards();
-    return std::accumulate(cards.begin(), cards.begin() + row, 0,
-                           [](int sum, const auto &before) { return sum + before->size; });
-  }
   default:
     return {};
   }
@@ -155,7 +148,7 @@ QHash<int, QByteArray> WidgetRowModel::roleNames() const {
       {CardIdRole, "cardId"},           {UnitsRole, "units"},         {CardStateRole, "cardState"},
       {ContentRole, "content"},         {PageItemsRole, "pageItems"}, {PageRole, "page"},
       {PageCountRole, "pageCount"},     {PerPageRole, "perPage"},     {SelectedRole, "selected"},
-      {WidgetTitleRole, "widgetTitle"}, {IconRole, "icon"},           {OffsetRole, "offset"},
+      {WidgetTitleRole, "widgetTitle"}, {IconRole, "icon"},
   };
 }
 
@@ -183,5 +176,35 @@ void WidgetRowModel::activate(int index) {
   m_controller.select(card);
   m_controller.activatePrimary(card);
 }
+
+QVariantList WidgetRowModel::sizes() const {
+  QVariantList sizes;
+  for (int row = 0; row < rowCount(); ++row)
+    sizes.append(data(index(row), UnitsRole));
+  return sizes;
+}
+
+void WidgetRowModel::setDragging(bool dragging) {
+  if (m_dragging == dragging) return;
+  m_dragging = dragging;
+  emit draggingChanged();
+}
+
+void WidgetRowModel::cancelDrag() {
+  if (m_dragging) emit dragCancelled();
+}
+
+void WidgetRowModel::moveTo(int from, int to) { m_controller.moveTo(cardIndex(from), cardIndex(to)); }
+
+QVariantList WidgetRowModel::sizesWith(int index, int size) const {
+  QVariantList result;
+  if (const auto sizes = m_controller.sizesWith(cardIndex(index), size)) {
+    for (const int units : *sizes)
+      result.append(units);
+  }
+  return result;
+}
+
+void WidgetRowModel::setSize(int index, int size) { m_controller.setSize(cardIndex(index), size); }
 
 void WidgetRowModel::togglePlayback(int index) { m_controller.togglePlayback(cardIndex(index)); }
