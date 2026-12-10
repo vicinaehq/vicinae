@@ -16,6 +16,7 @@ import { Logger } from "../../utils/logger.js";
 import {
 	extractTools,
 	toolEntryPoints,
+	widgetEntryPoints,
 	writeBuiltManifest,
 } from "../../utils/tools.js";
 import { typeCheck } from "../../utils/typecheck.js";
@@ -106,6 +107,21 @@ const build: CommandDef = {
 					esbuild.build({
 						...BUILD_OPTIONS,
 						entryPoints: toolEntryPoints(process.cwd(), tools),
+						outdir: outDir,
+						minify: true,
+					}),
+				);
+			}
+
+			const widgets = manifest.widgets ?? [];
+			if (widgets.length > 0) {
+				logger.logInfo(
+					`widgets [${widgets.map((widget) => widget.name).join(", ")}]`,
+				);
+				promises.push(
+					esbuild.build({
+						...BUILD_OPTIONS,
+						entryPoints: widgetEntryPoints(process.cwd(), widgets),
 						outdir: outDir,
 						minify: true,
 					}),

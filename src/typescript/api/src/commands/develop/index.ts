@@ -11,6 +11,7 @@ import { Tail } from "../../utils/tail.js";
 import {
 	extractTools,
 	toolEntryPoints,
+	widgetEntryPoints,
 	writeBuiltManifest,
 } from "../../utils/tools.js";
 import { typeCheck } from "../../utils/typecheck.js";
@@ -110,6 +111,17 @@ const develop: CommandDef = {
 					esbuild.build({
 						...BUILD_OPTIONS,
 						entryPoints: toolEntryPoints(process.cwd(), tools),
+						outdir: outDir,
+					}),
+				);
+			}
+
+			const widgets = manifest.widgets ?? [];
+			if (widgets.length > 0) {
+				promises.push(
+					esbuild.build({
+						...BUILD_OPTIONS,
+						entryPoints: widgetEntryPoints(process.cwd(), widgets),
 						outdir: outDir,
 					}),
 				);

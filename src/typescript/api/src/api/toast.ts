@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Keyboard } from "./keyboard";
 import type * as api from "./proto/api";
 import { getClient } from "./client";
+import { assertInteractive } from "./globals";
 
 /**
  * A Toast with a certain style, title, and message.
@@ -24,6 +25,7 @@ import { getClient } from "./client";
  * @category Toast
  */
 export class Toast {
+	private shown = false;
 	private options: {
 		title: string;
 		style: Toast.Style;
@@ -137,6 +139,8 @@ export class Toast {
 	 * @returns A Promise that resolves when the toast is shown.
 	 */
 	async show(): Promise<void> {
+		if (!this.shown) assertInteractive();
+		this.shown = true;
 		this.update();
 	}
 

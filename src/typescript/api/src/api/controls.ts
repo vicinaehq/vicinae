@@ -1,4 +1,5 @@
 import { getClient } from "./client";
+import { assertInteractive } from "./globals";
 import type * as api from "./proto/api";
 
 /**
@@ -40,6 +41,7 @@ export const showHUD = async (
 	title: string,
 	options?: { clearRootSearch?: boolean; popToRootType?: PopToRootType },
 ) => {
+	assertInteractive();
 	getClient().UI.showHud(
 		title,
 		options?.clearRootSearch ?? false,

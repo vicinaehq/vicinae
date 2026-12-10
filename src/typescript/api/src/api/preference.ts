@@ -1,6 +1,6 @@
 import { getClient } from "./client";
 import { closeMainWindow } from "./controls";
-import { getGlobal } from "./globals";
+import { assertInteractive, getGlobal } from "./globals";
 
 export const getPreferenceValues = <
 	T = { [preferenceName: string]: any },
@@ -12,6 +12,7 @@ export const getPreferenceValues = <
  * Opens the extension preferences in the vicinae settings window.
  */
 export const openExtensionPreferences = async (): Promise<void> => {
+	assertInteractive();
 	await getClient().Command.openExtensionPreferences();
 	await closeMainWindow();
 };
@@ -20,6 +21,7 @@ export const openExtensionPreferences = async (): Promise<void> => {
  * Open the command preferences in the vicinae settings window.
  */
 export const openCommandPreferences = async (): Promise<void> => {
+	assertInteractive();
 	await getClient().Command.openCommandPreferences();
 	await closeMainWindow();
 };
