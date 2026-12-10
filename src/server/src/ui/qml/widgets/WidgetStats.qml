@@ -70,7 +70,7 @@ Item {
                             id: valueText
                             width: Math.min(implicitWidth, parent.width - 14)
                             text: stat.modelData.value
-                            color: (stat.modelData.isStale ?? false) ? Theme.textMuted : Theme.foreground
+                            color: Theme.foreground
                             font.pointSize: Theme.regularFontSize * 1.3
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
@@ -121,7 +121,8 @@ Item {
             height: size
             fraction: modelData.fraction
             color: modelData.color
-            opacity: root.hoveredIndex >= 0 && root.hoveredIndex !== modelData.index ? 0.3 : 1
+            // hovering a stat with a ring brings that ring forward; a stat without one leaves them all
+            opacity: root.rings.some(ring => ring.index === root.hoveredIndex) && root.hoveredIndex !== modelData.index ? 0.3 : 1
 
             Behavior on opacity {
                 NumberAnimation {
