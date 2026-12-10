@@ -295,6 +295,7 @@ private:
     std::chrono::system_clock::time_point closedAt;
   };
 
+  PopToRootType resolvePopToRoot(const PendingPopToRoot &settings) const;
   void applyPopToRoot(const PendingPopToRoot &popToRoot);
   void schedulePopToRootWhileClosed();
   void popToRootWhileClosed();
