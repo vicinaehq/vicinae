@@ -38,9 +38,9 @@ signals:
 
 public:
   enum class CardState : std::uint8_t { Loading, Ready, Failed, Setup };
+  static QString stateName(CardState state);
 
   static constexpr std::chrono::seconds STOP_GRACE{5};
-  static constexpr int MAX_PAGES = 4;
 
   struct Card {
     std::string id;

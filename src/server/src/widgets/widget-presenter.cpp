@@ -117,59 +117,11 @@ QVariantMap item(const WidgetModel &model, const WidgetItemModel &item) {
 
 } // namespace
 
-QString templateName(WidgetTemplate kind) {
-  switch (kind) {
-  case WidgetTemplate::Charts:
-    return QStringLiteral("charts");
-  case WidgetTemplate::Gauges:
-    return QStringLiteral("gauges");
-  case WidgetTemplate::List:
-    return QStringLiteral("list");
-  case WidgetTemplate::Media:
-    return QStringLiteral("media");
-  case WidgetTemplate::Stats:
-    return QStringLiteral("stats");
-  case WidgetTemplate::Status:
-    return QStringLiteral("status");
-  case WidgetTemplate::Timer:
-    return QStringLiteral("timer");
-  }
-  return {};
-}
-
-std::optional<WidgetTemplate> templateFromName(QStringView name) {
-  for (const auto kind : {
-           WidgetTemplate::Charts,
-           WidgetTemplate::Gauges,
-           WidgetTemplate::List,
-           WidgetTemplate::Media,
-           WidgetTemplate::Stats,
-           WidgetTemplate::Status,
-           WidgetTemplate::Timer,
-       }) {
-    if (templateName(kind) == name) return kind;
-  }
-  return std::nullopt;
-}
-
-bool isEmpty(const WidgetModel &model) {
-  switch (model.kind) {
-  case WidgetTemplate::Status:
-    return false;
-  case WidgetTemplate::Media:
-    return !model.media.has_value();
-  case WidgetTemplate::Timer:
-    return !model.endsAt && !model.startedAt;
-  default:
-    return model.items.empty();
-  }
-}
-
 QVariantMap present(const WidgetModel &model) {
   QVariantMap m;
-  m.insert(QStringLiteral("kind"), templateName(model.kind));
+  m.insert(QStringLiteral("kind"), QString::fromLatin1(widgetTemplateName(model.kind)));
   m.insert(QStringLiteral("variant"), model.variant);
-  m.insert(QStringLiteral("isEmpty"), isEmpty(model));
+  m.insert(QStringLiteral("isEmpty"), model.isEmpty());
   m.insert(QStringLiteral("isLoading"), model.isLoading);
   m.insert(QStringLiteral("canTogglePlayback"), model.onTogglePlayback.has_value());
   m.insert(QStringLiteral("title"), model.title);
@@ -234,35 +186,6 @@ QVariantMap present(const WidgetModel &model) {
   m.insert(QStringLiteral("items"), items);
 
   return m;
-}
-
-int itemsPerPage(WidgetTemplate kind, const QString &variant, int units) {
-  switch (kind) {
-  case WidgetTemplate::Charts:
-  case WidgetTemplate::Stats:
-    if (kind == WidgetTemplate::Stats && units == 8) return 3;
-    if (units <= 4) return 1;
-    if (units <= 8) return 2;
-    if (units <= 9) return 3;
-    return 4;
-  case WidgetTemplate::Gauges:
-    if (units <= 3) return 1;
-    if (units <= 4) return 2;
-    if (units <= 6) return 3;
-    return 4;
-  case WidgetTemplate::List:
-    if (variant == QStringLiteral("rows")) {
-      if (units <= 4) return 3;
-      if (units <= 8) return 6;
-      return 9;
-    }
-    if (units <= 4) return 1;
-    if (units <= 8) return 2;
-    if (units <= 9) return 3;
-    return 4;
-  default:
-    return 1;
-  }
 }
 
 } // namespace widget_presenter

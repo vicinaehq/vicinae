@@ -54,3 +54,40 @@ TEST_CASE("resizing keeps the row full", "[widget-layout]") {
     }
   }
 }
+
+TEST_CASE("a size that isn't a card size, or leaves no room for the others, can't be taken",
+          "[widget-layout]") {
+  CHECK_FALSE(resize(Sizes{6, 6}, 0, 5));
+  CHECK_FALSE(resize(Sizes{3, 3, 3, 3}, 0, 12));
+  CHECK_FALSE(resize(Sizes{4, 4, 4}, 0, 9));
+  CHECK_FALSE(resize(Sizes{6, 6}, 2, 6));
+  CHECK(resize(Sizes{6, 6}, 0, 6) == Sizes{6, 6});
+}
+
+TEST_CASE("items per page follow the template and the card's width", "[widget-layout]") {
+  CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 3) == 1);
+  CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 6) == 2);
+  CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 9) == 3);
+  CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 12) == 4);
+  CHECK(itemsPerPage(WidgetTemplate::Stats, u"", 8) == 3);
+  CHECK(itemsPerPage(WidgetTemplate::Stats, u"", 6) == 2);
+  CHECK(itemsPerPage(WidgetTemplate::Gauges, u"ring", 3) == 1);
+  CHECK(itemsPerPage(WidgetTemplate::Gauges, u"dial", 4) == 2);
+  CHECK(itemsPerPage(WidgetTemplate::Gauges, u"ring", 6) == 3);
+  CHECK(itemsPerPage(WidgetTemplate::Gauges, u"ring", 8) == 4);
+  CHECK(itemsPerPage(WidgetTemplate::List, u"tiles", 4) == 1);
+  CHECK(itemsPerPage(WidgetTemplate::List, u"tiles", 12) == 4);
+  CHECK(itemsPerPage(WidgetTemplate::List, u"rows", 4) == 3);
+  CHECK(itemsPerPage(WidgetTemplate::List, u"rows", 8) == 6);
+  CHECK(itemsPerPage(WidgetTemplate::List, u"rows", 12) == 9);
+  for (const auto kind : {WidgetTemplate::Media, WidgetTemplate::Status, WidgetTemplate::Timer})
+    CHECK(itemsPerPage(kind, u"", 12) == 1);
+}
+
+TEST_CASE("a card has one page at least and four at most", "[widget-layout]") {
+  CHECK(pageCount(0, 2) == 1);
+  CHECK(pageCount(4, 2) == 2);
+  CHECK(pageCount(5, 2) == 3);
+  CHECK(pageCount(12, 1) == MAX_PAGES);
+  CHECK(pageCount(3, 0) == 3);
+}

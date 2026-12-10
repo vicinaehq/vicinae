@@ -1280,25 +1280,8 @@ template <> struct glz::meta<WidgetWire> {
 
 namespace widget_parsing {
 
-constexpr auto TEMPLATES = std::to_array<std::pair<std::string_view, WidgetTemplate>>({
-    {"charts", WidgetTemplate::Charts},
-    {"gauges", WidgetTemplate::Gauges},
-    {"list", WidgetTemplate::List},
-    {"media", WidgetTemplate::Media},
-    {"stats", WidgetTemplate::Stats},
-    {"status", WidgetTemplate::Status},
-    {"timer", WidgetTemplate::Timer},
-});
-
-constexpr std::string_view templateName(WidgetTemplate kind) {
-  for (const auto &[name, value] : TEMPLATES) {
-    if (value == kind) return name;
-  }
-  return {};
-}
-
 QString componentName(WidgetTemplate kind) {
-  auto name = QString::fromLatin1(templateName(kind));
+  auto name = QString::fromLatin1(widgetTemplateName(kind));
   if (!name.isEmpty()) name.front() = name.front().toUpper();
   return QStringLiteral("Widget.%1").arg(name);
 }
@@ -1394,13 +1377,11 @@ std::optional<QString> unsupportedAction(const ActionPannelModel &panel) {
 }
 
 std::expected<WidgetModel, QString> toWidget(WidgetWire wire) {
-  const auto kind =
-      std::ranges::find(TEMPLATES, std::string_view{wire.kind}, [](const auto &p) { return p.first; });
-  if (kind == TEMPLATES.end())
-    return std::unexpected(QStringLiteral("Unknown widget template \"%1\"").arg(toQStr(wire.kind)));
+  const auto kind = widgetTemplateFromName(wire.kind);
+  if (!kind) return std::unexpected(QStringLiteral("Unknown widget template \"%1\"").arg(toQStr(wire.kind)));
 
   WidgetModel m;
-  m.kind = kind->second;
+  m.kind = *kind;
   const auto name = componentName(m.kind);
 
   if (!wire.isLoading)

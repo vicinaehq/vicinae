@@ -1,7 +1,10 @@
 #pragma once
 #include <QString>
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include "extension/model/action-model.hpp"
@@ -9,6 +12,28 @@
 #include "theme/colors.hpp"
 
 enum class WidgetTemplate : std::uint8_t { Charts, Gauges, List, Media, Stats, Status, Timer };
+
+constexpr auto WIDGET_TEMPLATES = std::to_array<std::pair<std::string_view, WidgetTemplate>>({
+    {"charts", WidgetTemplate::Charts},
+    {"gauges", WidgetTemplate::Gauges},
+    {"list", WidgetTemplate::List},
+    {"media", WidgetTemplate::Media},
+    {"stats", WidgetTemplate::Stats},
+    {"status", WidgetTemplate::Status},
+    {"timer", WidgetTemplate::Timer},
+});
+
+constexpr std::string_view widgetTemplateName(WidgetTemplate kind) {
+  const auto it =
+      std::ranges::find(WIDGET_TEMPLATES, kind, &std::pair<std::string_view, WidgetTemplate>::second);
+  return it != WIDGET_TEMPLATES.end() ? it->first : std::string_view{};
+}
+
+constexpr std::optional<WidgetTemplate> widgetTemplateFromName(std::string_view name) {
+  const auto it =
+      std::ranges::find(WIDGET_TEMPLATES, name, &std::pair<std::string_view, WidgetTemplate>::first);
+  return it != WIDGET_TEMPLATES.end() ? std::optional(it->second) : std::nullopt;
+}
 
 struct WidgetTextModel {
   QString value;
@@ -98,4 +123,18 @@ struct WidgetModel {
 
   // mistakes that were fixed rather than failing the render, for the development console
   std::vector<QString> warnings;
+
+  // whether the card has nothing to show but its empty state
+  bool isEmpty() const {
+    switch (kind) {
+    case WidgetTemplate::Status:
+      return false;
+    case WidgetTemplate::Media:
+      return !media.has_value();
+    case WidgetTemplate::Timer:
+      return !endsAt && !startedAt;
+    default:
+      return items.empty();
+    }
+  }
 };

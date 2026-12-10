@@ -96,4 +96,38 @@ std::optional<std::vector<int>> smaller(std::span<const int> sizes, std::size_t 
   return std::nullopt;
 }
 
+int itemsPerPage(WidgetTemplate kind, QStringView variant, int units) {
+  switch (kind) {
+  case WidgetTemplate::Charts:
+  case WidgetTemplate::Stats:
+    if (kind == WidgetTemplate::Stats && units == 8) return 3;
+    if (units <= 4) return 1;
+    if (units <= 8) return 2;
+    if (units <= 9) return 3;
+    return 4;
+  case WidgetTemplate::Gauges:
+    if (units <= 3) return 1;
+    if (units <= 4) return 2;
+    if (units <= 6) return 3;
+    return 4;
+  case WidgetTemplate::List:
+    if (variant == u"rows") {
+      if (units <= 4) return 3;
+      if (units <= 8) return 6;
+      return 9;
+    }
+    if (units <= 4) return 1;
+    if (units <= 8) return 2;
+    if (units <= 9) return 3;
+    return 4;
+  default:
+    return 1;
+  }
+}
+
+int pageCount(std::size_t items, int perPage) {
+  const auto per = static_cast<std::size_t>(std::max(perPage, 1));
+  return std::clamp(static_cast<int>((items + per - 1) / per), 1, MAX_PAGES);
+}
+
 } // namespace widget_layout

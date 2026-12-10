@@ -1,7 +1,7 @@
 #include "widgets/widget-catalog-model.hpp"
 #include "extension/extension-widget.hpp"
 #include "ui/views/view-utils.hpp"
-#include "widgets/widget-controller.hpp"
+#include "widgets/widget-layout.hpp"
 #include "widgets/widget-presenter.hpp"
 #include "widgets/widget-session.hpp"
 #include "ui/settings/preference-form-model.hpp"
@@ -69,8 +69,8 @@ QVariant WidgetCatalogModel::data(const QModelIndex &index, int role) const {
 
   const auto perPage = [&] {
     const auto kind =
-        widget_presenter::templateFromName(entry.content.value(QStringLiteral("kind")).toString());
-    return kind ? widget_presenter::itemsPerPage(
+        widgetTemplateFromName(entry.content.value(QStringLiteral("kind")).toString().toStdString());
+    return kind ? widget_layout::itemsPerPage(
                       *kind, entry.content.value(QStringLiteral("variant")).toString(), PREVIEW_UNITS)
                 : 1;
   };
@@ -91,18 +91,16 @@ QVariant WidgetCatalogModel::data(const QModelIndex &index, int role) const {
   case UnitsRole:
     return PREVIEW_UNITS;
   case CardStateRole:
-    return entry.state;
+    return WidgetController::stateName(entry.state);
   case ContentRole:
     return entry.content;
   case PageItemsRole:
     return entry.content.value(QStringLiteral("items")).toList().mid(0, perPage());
   case PageRole:
     return 0;
-  case PageCountRole: {
-    const auto count = entry.content.value(QStringLiteral("items")).toList().size();
-    const auto per = perPage();
-    return std::clamp(static_cast<int>((count + per - 1) / per), 1, WidgetController::MAX_PAGES);
-  }
+  case PageCountRole:
+    return widget_layout::pageCount(
+        static_cast<std::size_t>(entry.content.value(QStringLiteral("items")).toList().size()), perPage());
   case PerPageRole:
     return perPage();
   case SelectedRole:
@@ -201,7 +199,7 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
   if (entry.session) return;
 
   if (m_controller.missingRequiredPreference(*entry.widget)) {
-    entry.state = QStringLiteral("setup");
+    entry.state = WidgetController::CardState::Setup;
     notify(entry);
     return;
   }
@@ -209,16 +207,16 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
   auto *session = m_controller.startPreview(entry.widget->uniqueId(), this);
   if (!session) return;
   entry.session = session;
-  entry.state = QStringLiteral("loading");
+  entry.state = WidgetController::CardState::Loading;
 
   auto *raw = &entry;
   connect(session, &WidgetSession::rendered, this, [this, raw](const WidgetModel &model) {
     raw->content = widget_presenter::present(model);
-    if (!model.isLoading) raw->state = QStringLiteral("ready");
+    if (!model.isLoading) raw->state = WidgetController::CardState::Ready;
     notify(*raw);
   });
   connect(session, &WidgetSession::failed, this, [this, raw](const QString &) {
-    raw->state = QStringLiteral("failed");
+    raw->state = WidgetController::CardState::Failed;
     raw->content.clear();
     notify(*raw);
   });

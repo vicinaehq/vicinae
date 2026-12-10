@@ -134,6 +134,20 @@ bool sameRow(const std::vector<config::WidgetSlot> &a, const std::vector<config:
 
 } // namespace
 
+QString WidgetController::stateName(CardState state) {
+  switch (state) {
+  case CardState::Loading:
+    return QStringLiteral("loading");
+  case CardState::Ready:
+    return QStringLiteral("ready");
+  case CardState::Failed:
+    return QStringLiteral("failed");
+  case CardState::Setup:
+    return QStringLiteral("setup");
+  }
+  return {};
+}
+
 std::filesystem::file_time_type WidgetController::builtAt(const ExtensionWidgetCommand &widget) {
   std::error_code ec;
   return std::filesystem::last_write_time(widget.manifest().entrypoint, ec);
@@ -663,15 +677,15 @@ namespace {
 std::optional<std::pair<WidgetTemplate, QString>> templateOf(const WidgetController::Card &card) {
   if (card.shown) return std::pair(card.shown->kind, card.shown->variant);
   if (const auto kind =
-          widget_presenter::templateFromName(card.saved.value(QStringLiteral("kind")).toString())) {
+          widgetTemplateFromName(card.saved.value(QStringLiteral("kind")).toString().toStdString())) {
     return std::pair(*kind, card.saved.value(QStringLiteral("variant")).toString());
   }
   return std::nullopt;
 }
 
-int itemCount(const WidgetController::Card &card) {
-  if (card.shown) return static_cast<int>(card.shown->items.size());
-  return static_cast<int>(card.saved.value(QStringLiteral("items")).toList().size());
+std::size_t itemCount(const WidgetController::Card &card) {
+  if (card.shown) return card.shown->items.size();
+  return static_cast<std::size_t>(card.saved.value(QStringLiteral("items")).toList().size());
 }
 
 } // namespace
@@ -681,14 +695,12 @@ int WidgetController::itemsPerPage(int index) const {
   const auto &card = *m_cards.at(index);
   const auto kind = templateOf(card);
   if (!kind) return 1;
-  return widget_presenter::itemsPerPage(kind->first, kind->second, card.size);
+  return widget_layout::itemsPerPage(kind->first, kind->second, card.size);
 }
 
 int WidgetController::pageCount(int index) const {
   if (index < 0 || index >= std::ssize(m_cards)) return 1;
-  const auto perPage = itemsPerPage(index);
-  const auto count = itemCount(*m_cards.at(index));
-  return std::clamp((count + perPage - 1) / perPage, 1, MAX_PAGES);
+  return widget_layout::pageCount(itemCount(*m_cards.at(index)), itemsPerPage(index));
 }
 
 void WidgetController::setPage(int index, int page) {

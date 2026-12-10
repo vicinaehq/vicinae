@@ -6,10 +6,10 @@
 #include <QtQml/qqmlregistration.h>
 #include <memory>
 #include <vector>
+#include "widgets/widget-controller.hpp"
 
 class ExtensionWidgetCommand;
 class PreferenceFormModel;
-class WidgetController;
 class WidgetSession;
 
 /**
@@ -81,7 +81,7 @@ private:
   struct Entry {
     std::shared_ptr<ExtensionWidgetCommand> widget;
     std::filesystem::file_time_type builtAt;
-    QString state = QStringLiteral("loading");
+    WidgetController::CardState state = WidgetController::CardState::Loading;
     QVariantMap content;
     QPointer<WidgetSession> session;
   };
