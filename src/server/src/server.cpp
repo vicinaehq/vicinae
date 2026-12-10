@@ -712,6 +712,16 @@ int startServer(const ServerLaunchOptions &launchOpts) {
 
   QIcon::setFallbackSearchPaths(Environment::fallbackIconSearchPaths());
 
+#ifdef Q_OS_LINUX
+  // Qt caches icon themes and their GTK icon caches on first lookup. Setting the search paths again
+  // drops that cache, so icons of apps installed while we run (e.g. flatpaks) resolve.
+  auto refreshIconThemes = [] {
+    QIcon::setThemeSearchPaths(Environment::withXdgIconDirs(QIcon::themeSearchPaths()));
+  };
+  refreshIconThemes();
+  QObject::connect(ctx.services->appDb(), &AppService::appsChanged, qApp, refreshIconThemes);
+#endif
+
   QGuiApplication::setFont(resolveAppFont(cfgService->value().font));
 
   configChanged(cfgService->value(), {});
