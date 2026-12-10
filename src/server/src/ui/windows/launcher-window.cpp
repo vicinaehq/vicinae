@@ -715,6 +715,16 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
     }
   }
 
+#ifdef Q_OS_MACOS
+  // Qt's keymapper reads the active input source, which has no key layout for input methods such as
+  // Squirrel or 2-Set Korean, so the ⌘ QML Shortcut never matches and the key press lands here.
+  if (!m_alertModel->visible() && press.matches(Keyboard::Shortcut(Keybind::ToggleActionPanel))) {
+    if (m_compacted) expand();
+    m_actionPanel->toggle();
+    return true;
+  }
+#endif
+
   if (m_actionPanel->activateBoundAction(press)) return true;
 
   if (press.matches(Keyboard::Shortcut(Keybind::OpenSettings))) {
