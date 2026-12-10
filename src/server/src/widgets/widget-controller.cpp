@@ -177,8 +177,18 @@ WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
           });
   connect(services->config(), &config::Manager::configChanged, this,
           [this](const config::ConfigValue &next, const config::ConfigValue &prev) {
-            if (next.widgets.visible != prev.widgets.visible) emit rowChanged();
             if (!sameRow(next.widgets.row, prev.widgets.row)) syncRow();
+            if (next.widgets.visible == prev.widgets.visible) return;
+            // hidden widgets don't run, not even in the background
+            for (const auto &card : m_cards) {
+              if (next.widgets.visible) {
+                start(*card, m_shown);
+              } else {
+                stop(*card);
+                if (card->refreshTimer) card->refreshTimer->stop();
+              }
+            }
+            emit rowChanged();
           });
   connect(manager, &ExtensionManager::started, this, [this] {
     m_started = true;
@@ -502,7 +512,7 @@ bool WidgetController::missingRequiredPreference(const ExtensionWidgetCommand &w
 }
 
 void WidgetController::start(Card &card, bool visible) {
-  if (!m_started || (card.session && card.session->isRunning())) return;
+  if (!m_started || !isVisible() || (card.session && card.session->isRunning())) return;
 
   if (card.refreshTimer) card.refreshTimer->stop();
 
@@ -540,12 +550,12 @@ void WidgetController::stop(Card &card) {
     persist(card);
     card.unsaved = false;
   }
+  std::erase_if(m_pending, [&](const auto &action) { return action.cardId == card.id; });
   if (!card.session) return;
 
   card.session->stop();
   card.session->deleteLater();
   card.session = nullptr;
-  std::erase_if(m_pending, [&](const auto &action) { return action.cardId == card.id; });
 }
 
 void WidgetController::restart(Card &card) {
@@ -562,7 +572,7 @@ void WidgetController::destroy(Card &card) {
 
 void WidgetController::scheduleRefresh(Card &card) {
   const auto &interval = card.widget->widget().interval;
-  if (!interval) return;
+  if (!interval || !isVisible()) return;
 
   if (!card.refreshTimer) {
     card.refreshTimer = makeTimer(card.id, [this](Card &card) {
@@ -798,12 +808,12 @@ std::unique_ptr<ActionPanelState> WidgetController::actionPanel(int index) {
                               [this, widget] { widget->openPreferences(*m_ctx.settings); });
     setup->setPrimary(true);
     section->addAction(setup);
-    section->addAction(
-        action(tr("Show Widget Error"), BuiltinIcon::Warning, [this, index] { showError(index); }));
+    section->addAction(action(tr("Show Widget Error"), BuiltinIcon::Warning,
+                              [this, cardId] { showError(indexOf(findCard(cardId))); }));
   } else if (card.state == CardState::Failed) {
     auto *section = panel->createSection();
-    const auto error =
-        action(tr("Show Widget Error"), BuiltinIcon::Warning, [this, index] { showError(index); });
+    const auto error = action(tr("Show Widget Error"), BuiltinIcon::Warning,
+                              [this, cardId] { showError(indexOf(findCard(cardId))); });
     error->setPrimary(true);
     section->addAction(error);
   } else if (const auto *model = card.live ? &*card.live : card.shown ? &*card.shown : nullptr) {
@@ -1025,8 +1035,9 @@ void WidgetController::runAction(const PendingAction &action) {
   }
 
   // the widget isn't running: its handlers are gone, the action runs once it has rendered again
-  m_pending.emplace_back(action);
   start(*card, true);
+  // a card that can't run, such as one waiting for setup, drops the action
+  if (card->session) m_pending.emplace_back(action);
 }
 
 void WidgetController::runPendingActions(Card &card) {
