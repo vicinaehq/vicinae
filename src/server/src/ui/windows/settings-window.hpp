@@ -7,6 +7,8 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "widgets/widget-catalog-model.hpp"
+#include "widgets/widget-row-model.hpp"
 
 class ConfigBridge;
 class ImageSource;
@@ -19,8 +21,6 @@ class KeybindSettingsModel;
 class ExtensionSettingsModel;
 class SettingsSidebarModel;
 class AISettingsModel;
-#include "widgets/widget-catalog-model.hpp"
-#include "widgets/widget-row-model.hpp"
 class QQuickWindow;
 
 class SettingsWindow : public QObject {

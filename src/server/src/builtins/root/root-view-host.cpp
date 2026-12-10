@@ -131,8 +131,6 @@ bool RootViewHost::inputFilter(QKeyEvent *event) {
   }
 
   const bool atFirstItem = m_model->selectedIndex() == m_model->nextSelectableIndex(-1, 1);
-  const bool isUp = event->key() == Qt::Key_Up || KeyBindingService::isUpKey(event, cfg.keybinding);
-
   const bool plainUp = (event->key() == Qt::Key_Up && event->modifiers() == Qt::NoModifier) ||
                        KeyBindingService::isUpKey(event, cfg.keybinding);
 

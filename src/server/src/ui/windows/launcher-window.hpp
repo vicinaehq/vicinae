@@ -9,10 +9,10 @@
 #include <QRect>
 #include <QVariantList>
 #include <qtmetamacros.h>
+#include "widgets/widget-row-model.hpp"
 
 class ActionPanelController;
 class AlertModel;
-#include "widgets/widget-row-model.hpp"
 class NavigationController;
 class ConfigBridge;
 class GlobalShortcutBridge;
