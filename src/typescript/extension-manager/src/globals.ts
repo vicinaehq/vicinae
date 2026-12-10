@@ -10,7 +10,7 @@ type VicinaGlobal = {
 	renderer?: ReturnType<typeof createRenderer>;
 	// read by @vicinae/api: feedback and setup UI that may only open from an action
 	interaction?: {
-		assertInteractive(): void;
+		assertInteractive(api?: string): void;
 		excludeFromActionTime<T>(task: Promise<T>): Promise<T>;
 		assertAvailable(api: string): void;
 	};

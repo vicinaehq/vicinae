@@ -361,7 +361,7 @@ export class PKCEClient {
 			return typeof (s as any).url === "string";
 		};
 
-		assertInteractive();
+		assertInteractive("OAuth.PKCEClient.authorize");
 		const { code } = await excludeFromActionTime<{ code: string }>(
 			getClient().OAuth.authorize({
 				client: {

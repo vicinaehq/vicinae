@@ -56,7 +56,7 @@ const styleMap: Record<Alert.ActionStyle, api.ConfirmAlertActionStyle> = {
 export const confirmAlert = async (
 	options: Alert.Options,
 ): Promise<boolean> => {
-	assertInteractive();
+	assertInteractive("confirmAlert");
 	return excludeFromActionTime(
 		new Promise<boolean>((resolve) => {
 			getClient()

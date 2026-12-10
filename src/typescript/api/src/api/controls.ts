@@ -41,7 +41,7 @@ export const showHUD = async (
 	title: string,
 	options?: { clearRootSearch?: boolean; popToRootType?: PopToRootType },
 ) => {
-	assertInteractive();
+	assertInteractive("showHUD");
 	getClient().UI.showHud(
 		title,
 		options?.clearRootSearch ?? false,

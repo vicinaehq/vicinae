@@ -14,6 +14,18 @@ class WidgetError extends Error {
 	override name = "WidgetError";
 }
 
+// feedback or setup UI asked for outside an action: the call fails, the widget keeps running
+class NotInteractiveError extends Error {
+	override name = "NotInteractiveError";
+
+	constructor(
+		readonly api: string,
+		message: string,
+	) {
+		super(message);
+	}
+}
+
 // thrown outside of any promise chain so that it stops the worker instead of being caught by the caller
 const stopWidget = (message: string) => {
 	setImmediate(() => {
@@ -137,9 +149,10 @@ export default async function (data: extensionServer.LaunchEventData) {
 
 	globalState.navigationContext = NavigationContext;
 	globalState.interaction = {
-		assertInteractive() {
+		assertInteractive(api = "This API") {
 			if (actionScope.getStore()) return;
-			throw new Error(
+			throw new NotInteractiveError(
+				api,
 				`${extension} cannot open feedback or setup UI automatically. Invoke it from a widget action, or launch a normal command to complete setup.`,
 			);
 		},
@@ -151,6 +164,14 @@ export default async function (data: extensionServer.LaunchEventData) {
 		},
 	};
 	callbackManager.setRunner(runAction);
+
+	// a widget that shows a toast while it loads, without awaiting it, would otherwise stop
+	process.on("unhandledRejection", (reason) => {
+		if (!(reason instanceof NotInteractiveError)) throw reason;
+		console.warn(
+			`${reason.api} was called outside a widget action and did nothing: ${reason.message}`,
+		);
+	});
 
 	const module = await import(pathToFileURL(data.entrypoint).href);
 	const Component: ComponentType = module.default.default;

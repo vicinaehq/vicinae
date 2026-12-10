@@ -139,7 +139,7 @@ export class Toast {
 	 * @returns A Promise that resolves when the toast is shown.
 	 */
 	async show(): Promise<void> {
-		if (!this.shown) assertInteractive();
+		if (!this.shown) assertInteractive("showToast");
 		this.shown = true;
 		this.update();
 	}

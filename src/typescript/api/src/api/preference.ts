@@ -12,7 +12,7 @@ export const getPreferenceValues = <
  * Opens the extension preferences in the vicinae settings window.
  */
 export const openExtensionPreferences = async (): Promise<void> => {
-	assertInteractive();
+	assertInteractive("openExtensionPreferences");
 	await getClient().Command.openExtensionPreferences();
 	await closeMainWindow();
 };
@@ -21,7 +21,7 @@ export const openExtensionPreferences = async (): Promise<void> => {
  * Open the command preferences in the vicinae settings window.
  */
 export const openCommandPreferences = async (): Promise<void> => {
-	assertInteractive();
+	assertInteractive("openCommandPreferences");
 	await getClient().Command.openCommandPreferences();
 	await closeMainWindow();
 };

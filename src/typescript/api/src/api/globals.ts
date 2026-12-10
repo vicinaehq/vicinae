@@ -6,8 +6,8 @@ import type { Environment } from "./environment";
  * where feedback and setup UI may only be opened from an action.
  */
 export interface InteractionPolicy {
-	/** Throws when called outside an action. */
-	assertInteractive(): void;
+	/** Throws when `api` is called outside an action. */
+	assertInteractive(api: string): void;
 	/** Time spent waiting on `task` (an alert, a sign-in) does not count towards the action's time limit. */
 	excludeFromActionTime<T>(task: Promise<T>): Promise<T>;
 	/** Throws when the API is not available at all. */
@@ -24,8 +24,8 @@ export interface VicinaGlobal {
 
 export const getGlobal = () => (globalThis as any).vicinae as VicinaGlobal;
 
-export const assertInteractive = () =>
-	getGlobal().interaction?.assertInteractive();
+export const assertInteractive = (api: string) =>
+	getGlobal().interaction?.assertInteractive(api);
 
 export const assertAvailable = (api: string) =>
 	getGlobal().interaction?.assertAvailable(api);
