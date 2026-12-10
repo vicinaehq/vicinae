@@ -1912,6 +1912,8 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
 		src/extension/render-tree.cpp
+		src/extension/model/model-deser.cpp
+		src/internal/glaze-qt.cpp
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
@@ -1924,6 +1926,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/deferred-actions-loader.cpp
 		tests/widget-layout.cpp
 		tests/widget-row.cpp
+		tests/widget-model.cpp
 		tests/widget-chart.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
