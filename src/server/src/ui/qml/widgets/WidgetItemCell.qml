@@ -8,10 +8,10 @@ Item {
 
     required property var modelData
     required property int index
-    property int cardIndex: -1
     property int count: 1
     property string tooltip: root.modelData.tooltip ?? ""
     readonly property bool hovered: hover.hovered
+    signal activated
     default property alias contents: inner.data
 
     Rectangle {
@@ -41,9 +41,11 @@ Item {
         id: hover
     }
 
+    // takes the click from the card, whose own action would run too
     TapHandler {
         enabled: root.modelData.hasActions ?? false
-        onTapped: Launcher.widgets.activateItem(root.cardIndex, root.index)
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: root.activated()
     }
 
     ViciToolTip {

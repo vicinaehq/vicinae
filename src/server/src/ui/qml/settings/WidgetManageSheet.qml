@@ -129,7 +129,7 @@ ViciModal {
                 WidgetCard {
                     x: 6
                     y: 26
-                    rowWidth: (cell.width - 12) * 12 / cell.units
+                    width: cell.width - 12
                     height: 64
                     index: cell.index
                     units: cell.units

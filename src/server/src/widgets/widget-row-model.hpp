@@ -25,13 +25,13 @@ signals:
   void shownChanged();
   void selectionChanged();
   void draggingChanged();
-  // Escape during a drag: the row goes back to how it was
+  // the row goes back to how it was before the drag: Escape, the launcher hiding, or the row changing
+  // underneath
   void dragCancelled();
 
 public:
   enum Role {
-    CardIdRole = Qt::UserRole + 1,
-    UnitsRole,
+    UnitsRole = Qt::UserRole + 1,
     CardStateRole,
     ContentRole,
     PageItemsRole,
@@ -43,9 +43,8 @@ public:
     IconRole,
   };
 
-  static constexpr int ROW_UNITS = 12;
-
-  explicit WidgetRowModel(WidgetController &controller, QObject *parent = nullptr);
+  // `listsHidden`: the cards stay listed when the user hides the widgets, as the settings show them
+  explicit WidgetRowModel(WidgetController &controller, QObject *parent = nullptr, bool listsHidden = false);
 
   int rowCount(const QModelIndex &parent = {}) const override;
   QVariant data(const QModelIndex &index, int role) const override;
@@ -65,8 +64,8 @@ public:
   Q_INVOKABLE void togglePlayback(int index);
   Q_INVOKABLE void setPage(int index, int page);
   Q_INVOKABLE void moveTo(int from, int to);
-  // the sizes of the row if the card took `size`, empty if it can't
-  Q_INVOKABLE QVariantList sizesWith(int index, int size) const;
+  // the sizes of the row with the card at the valid size closest to `units`
+  Q_INVOKABLE QVariantList nearestSizes(int index, double units) const;
   Q_INVOKABLE void setSize(int index, int size);
 
 private:
@@ -80,6 +79,7 @@ private:
   std::vector<std::string> m_ids;
   // presenting a card computes its charts: done once per render
   mutable std::unordered_map<std::string, QVariantMap> m_content;
+  bool m_listsHidden = false;
   bool m_shown = false;
   bool m_dragging = false;
 };

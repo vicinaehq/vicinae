@@ -3,6 +3,7 @@
 #include "extension/extension-widget.hpp"
 #include "ui/views/view-utils.hpp"
 #include "widgets/widget-controller.hpp"
+#include "widgets/widget-layout.hpp"
 #include "widgets/widget-presenter.hpp"
 
 namespace {
@@ -23,8 +24,8 @@ QString stateName(WidgetController::CardState state) {
 
 } // namespace
 
-WidgetRowModel::WidgetRowModel(WidgetController &controller, QObject *parent)
-    : QAbstractListModel(parent), m_controller(controller) {
+WidgetRowModel::WidgetRowModel(WidgetController &controller, QObject *parent, bool listsHidden)
+    : QAbstractListModel(parent), m_controller(controller), m_listsHidden(listsHidden) {
   connect(&controller, &WidgetController::rowChanged, this, &WidgetRowModel::sync);
   connect(&controller, &WidgetController::cardChanged, this, [this](int card) {
     if (card < 0 || card >= std::ssize(m_controller.cards())) return;
@@ -44,11 +45,13 @@ WidgetRowModel::WidgetRowModel(WidgetController &controller, QObject *parent)
 
 void WidgetRowModel::sync() {
   std::vector<std::string> next;
-  if (m_controller.isVisible()) {
+  if (m_listsHidden || m_controller.isVisible()) {
     next.reserve(m_controller.cards().size());
     for (const auto &card : m_controller.cards())
       next.emplace_back(card->id);
   }
+  // a gesture holds indexes into the row: they mean nothing once the cards change
+  if (next != m_ids) cancelDrag();
 
   for (int row = static_cast<int>(m_ids.size()) - 1; row >= 0; --row) {
     if (std::ranges::contains(next, m_ids.at(row))) continue;
@@ -112,8 +115,6 @@ QVariant WidgetRowModel::data(const QModelIndex &index, int role) const {
   const auto &card = *m_controller.cards().at(row);
 
   switch (role) {
-  case CardIdRole:
-    return QString::fromStdString(card.id);
   case UnitsRole:
     return card.size;
   case CardStateRole:
@@ -145,16 +146,17 @@ QVariant WidgetRowModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> WidgetRowModel::roleNames() const {
   return {
-      {CardIdRole, "cardId"},           {UnitsRole, "units"},         {CardStateRole, "cardState"},
-      {ContentRole, "content"},         {PageItemsRole, "pageItems"}, {PageRole, "page"},
-      {PageCountRole, "pageCount"},     {PerPageRole, "perPage"},     {SelectedRole, "selected"},
-      {WidgetTitleRole, "widgetTitle"}, {IconRole, "icon"},
+      {UnitsRole, "units"},         {CardStateRole, "cardState"}, {ContentRole, "content"},
+      {PageItemsRole, "pageItems"}, {PageRole, "page"},           {PageCountRole, "pageCount"},
+      {PerPageRole, "perPage"},     {SelectedRole, "selected"},   {WidgetTitleRole, "widgetTitle"},
+      {IconRole, "icon"},
   };
 }
 
 void WidgetRowModel::setShown(bool shown) {
   if (m_shown == shown) return;
   m_shown = shown;
+  if (!shown) cancelDrag();
   m_controller.setShown(shown);
   emit shownChanged();
 }
@@ -191,17 +193,28 @@ void WidgetRowModel::setDragging(bool dragging) {
 }
 
 void WidgetRowModel::cancelDrag() {
-  if (m_dragging) emit dragCancelled();
+  if (!m_dragging) return;
+  emit dragCancelled();
+  setDragging(false);
 }
 
 void WidgetRowModel::moveTo(int from, int to) { m_controller.moveTo(cardIndex(from), cardIndex(to)); }
 
-QVariantList WidgetRowModel::sizesWith(int index, int size) const {
-  QVariantList result;
-  if (const auto sizes = m_controller.sizesWith(cardIndex(index), size)) {
-    for (const int units : *sizes)
-      result.append(units);
+QVariantList WidgetRowModel::nearestSizes(int index, double units) const {
+  const int card = cardIndex(index);
+  std::optional<std::vector<int>> best;
+  double bestDistance = 0;
+  for (const int size : widget_layout::CARD_SIZES) {
+    const double distance = std::abs(size - units);
+    if (best && distance >= bestDistance) continue;
+    if (auto sizes = m_controller.sizesWith(card, size)) {
+      best = std::move(sizes);
+      bestDistance = distance;
+    }
   }
+  QVariantList result;
+  for (const int size : best.value_or(std::vector<int>{}))
+    result.append(size);
   return result;
 }
 

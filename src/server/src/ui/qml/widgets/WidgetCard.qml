@@ -18,7 +18,6 @@ Item {
     required property string widgetTitle
     required property string icon
 
-    property real rowWidth: 0
     // a preview in the settings: its own texts, and clicks go to whoever shows it
     property bool preview: false
     property bool interactive: true
@@ -27,6 +26,8 @@ Item {
     property bool wheelLocked: false
     property real pageBlur: 0
     signal activated
+    // an item of the current page was clicked
+    signal itemActivated(int position)
     signal contextRequested
     // the wheel asks for a page: `direction` is 1 for the next one
     signal pageRequested(int page, int direction)
@@ -45,26 +46,29 @@ Item {
     readonly property bool loading: !root.hasContent || (root.isEmpty && (root.content.isLoading ?? false))
     readonly property bool showsMessage: root.cardState === "setup" || root.cardState === "failed" || root.loading || root.isEmpty || root.kind === "status"
 
-    width: root.rowWidth * root.units / 12
-    // a page sliding in stays inside the card
-    clip: pageIn.running
+    // the content stays inside the card, also when a large font makes it taller than the card
+    clip: true
+
+    readonly property LauncherAppearance appearance: (root.Window.window as LauncherWindow)?.appearance ?? fallbackAppearance
 
     LauncherAppearance {
-        id: appearance
+        id: fallbackAppearance
     }
 
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: root.selected ? appearance.selectionFill : cardHover.hovered ? appearance.hoverFill : Config.withAlpha(Theme.foreground, 0.04)
+        color: root.selected ? root.appearance.selectionFill : cardHover.hovered ? root.appearance.hoverFill : Config.withAlpha(Theme.foreground, 0.04)
     }
 
     HoverHandler {
         id: cardHover
     }
 
+    // a press that turns into a drag of the card is not a click
     TapHandler {
         enabled: root.interactive
+        gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: root.activated()
     }
 
@@ -122,6 +126,8 @@ Item {
         id: body
         anchors.fill: parent
         anchors.rightMargin: dots.visible ? 8 : 0
+        // a preview's items neither highlight nor take clicks
+        enabled: root.interactive
         visible: !root.blank
         opacity: root.blank ? 0 : 1
         Behavior on opacity {
@@ -206,8 +212,7 @@ Item {
         id: chartsComponent
         WidgetCharts {
             items: root.pageItems
-            cardIndex: root.index
-            firstPosition: root.page * root.perPage
+            onItemActivated: position => root.itemActivated(position)
         }
     }
 
@@ -215,7 +220,7 @@ Item {
         id: gaugesComponent
         WidgetGauges {
             items: root.pageItems
-            cardIndex: root.index
+            onItemActivated: position => root.itemActivated(position)
             dial: root.content.variant === "dial"
         }
     }
@@ -224,7 +229,7 @@ Item {
         id: listComponent
         WidgetList {
             items: root.pageItems
-            cardIndex: root.index
+            onItemActivated: position => root.itemActivated(position)
             rows: root.content.variant === "rows"
             perPage: root.perPage
         }
@@ -243,7 +248,7 @@ Item {
         id: statsComponent
         WidgetStats {
             items: root.pageItems
-            cardIndex: root.index
+            onItemActivated: position => root.itemActivated(position)
             ringPalette: root.content.palette ?? []
             staleIcon: root.content.staleIcon ?? ""
         }

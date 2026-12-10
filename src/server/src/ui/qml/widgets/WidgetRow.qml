@@ -13,7 +13,6 @@ Item {
     readonly property int cardHeight: 64
     readonly property real rowWidth: width - 2 * inset
     readonly property real unitWidth: (rowWidth - gap * (rowModel.count - 1)) / 12
-    readonly property var cardSizes: [3, 4, 6, 8, 9, 12]
     // the cards that make room for a dragged one slide as they do in Raycast (measured: about 350 ms, decelerating
     // hard); keyboard moves are instant
     readonly property int reflowDuration: 350
@@ -40,14 +39,23 @@ Item {
         }
         return order;
     }
-    readonly property var slotX: {
-        const xs = [];
-        let x = inset;
+    // where each card's slot starts and how wide it is, on whole pixels so that edges stay sharp
+    readonly property var slotX: slots.x
+    readonly property var slotWidth: slots.width
+    readonly property var slots: {
+        const x = [];
+        const width = [];
+        let left = inset;
         for (const card of order) {
-            xs[card] = x;
-            x += sizes[card] * unitWidth + gap;
+            const right = left + sizes[card] * unitWidth;
+            x[card] = Math.round(left);
+            width[card] = Math.round(right) - Math.round(left);
+            left = right + gap;
         }
-        return xs;
+        return {
+            x,
+            width
+        };
     }
 
     implicitHeight: cardHeight + 2 * inset
@@ -62,8 +70,8 @@ Item {
 
     function moveDrag(dx: real) {
         const width = sizes[dragFrom] * unitWidth;
-        dragX = Math.max(inset, Math.min(dragStartX + dx, inset + rowWidth - width));
-        // the slot whose centre is closest to the dragged card's
+        dragX = Math.round(Math.max(inset, Math.min(dragStartX + dx, inset + rowWidth - width)));
+        // the slot whose left edge is closest to the dragged card's
         const others = order.filter(card => card !== dragFrom);
         let best = 0;
         let bestDistance = Infinity;
@@ -97,17 +105,7 @@ Item {
     }
 
     function moveResize(x: real) {
-        const units = (x - resizeLeft + gap / 2) / unitWidth;
-        let best = [];
-        let bestDistance = Infinity;
-        for (const size of cardSizes) {
-            const candidate = rowModel.sizesWith(resizeIndex, size);
-            if (candidate.length > 0 && Math.abs(size - units) < bestDistance) {
-                best = candidate;
-                bestDistance = Math.abs(size - units);
-            }
-        }
-        previewSizes = best;
+        previewSizes = rowModel.nearestSizes(resizeIndex, (x - resizeLeft + gap / 2) / unitWidth);
     }
 
     function finishResize() {
@@ -123,13 +121,12 @@ Item {
     Connections {
         target: root.rowModel
 
-        // Escape puts the row back as it was, and the rest of the gesture is ignored
+        // the row goes back as it was, and the rest of the gesture is ignored
         function onDragCancelled() {
             root.dragFrom = -1;
             root.dragTo = -1;
             root.resizeIndex = -1;
             root.previewSizes = [];
-            root.rowModel.dragging = false;
             root.cancelling = true;
             Qt.callLater(() => root.cancelling = false);
         }
@@ -144,11 +141,17 @@ Item {
             readonly property bool dragged: root.dragFrom === index
             property bool settling: false
 
-            rowWidth: root.rowWidth - root.gap * (root.rowModel.count - 1)
-            width: (root.sizes[index] ?? units) * root.unitWidth
+            width: root.slotWidth[index] ?? 0
             interactive: root.interactive
             blank: root.resizeIndex >= 0
-            onActivated: root.rowModel.activate(index)
+            onActivated: {
+                if (root.interactive)
+                    root.rowModel.activate(index);
+            }
+            onItemActivated: position => {
+                if (root.interactive)
+                    root.rowModel.activateItem(index, position);
+            }
             onPageRequested: (page, direction) => {
                 card.slidePage(direction);
                 root.rowModel.setPage(index, page);
@@ -164,7 +167,7 @@ Item {
             height: root.cardHeight
 
             Behavior on x {
-                enabled: card.settling || (root.dragFrom >= 0 && !card.dragged)
+                enabled: !card.dragged && (card.settling || root.dragFrom >= 0)
                 NumberAnimation {
                     duration: root.reflowDuration
                     easing.type: Easing.OutExpo
@@ -208,7 +211,7 @@ Item {
             id: edge
             required property int index
 
-            x: (root.slotX[index] ?? 0) + (root.sizes[index] ?? 0) * root.unitWidth - 3
+            x: (root.slotX[index] ?? 0) + (root.slotWidth[index] ?? 0) - 3
             y: root.inset
             z: 4
             width: root.gap + 6

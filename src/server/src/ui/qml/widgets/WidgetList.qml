@@ -6,7 +6,7 @@ Item {
     id: root
 
     property var items: []
-    property int cardIndex: -1
+    signal itemActivated(int position)
     property bool rows: false
     property int perPage: 1
 
@@ -24,7 +24,7 @@ Item {
                 id: tile
                 width: root.width / root.items.length
                 height: root.height
-                cardIndex: root.cardIndex
+                onActivated: root.itemActivated(index)
                 count: root.items.length
                 tooltip: tile.modelData.iconTooltip ?? ""
 
@@ -101,7 +101,7 @@ Item {
             y: 5 + (line.index % 3) * height
             width: line.columnWidth
             height: (root.height - 10) / 3
-            cardIndex: root.cardIndex
+            onActivated: root.itemActivated(index)
             count: root.items.length
             tooltip: line.modelData.iconTooltip ?? ""
 

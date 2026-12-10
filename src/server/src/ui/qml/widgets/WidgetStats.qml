@@ -6,10 +6,12 @@ Item {
     id: root
 
     property var items: []
-    property int cardIndex: -1
+    signal itemActivated(int position)
     property var ringPalette: []
     property string staleIcon: ""
     property int hoveredIndex: -1
+    // the cells are rebuilt with new items, and the one that was hovered may be gone
+    onItemsChanged: root.hoveredIndex = -1
 
     function hasFraction(item: var): bool {
         return item.fraction !== undefined && item.fraction !== null;
@@ -50,7 +52,7 @@ Item {
                 id: stat
                 width: parent.width / root.items.length
                 height: root.height
-                cardIndex: root.cardIndex
+                onActivated: root.itemActivated(index)
                 count: root.items.length
                 onHoveredChanged: root.hoveredIndex = stat.hovered ? stat.index : (root.hoveredIndex === stat.index ? -1 : root.hoveredIndex)
 

@@ -546,7 +546,6 @@ Item {
                                 id: widgetPreview
                                 Layout.preferredWidth: 180
                                 Layout.preferredHeight: 64
-                                rowWidth: 180 * 12 / widgetDelegate.units
                                 index: widgetDelegate.index
                                 units: widgetDelegate.units
                                 cardState: widgetDelegate.cardState

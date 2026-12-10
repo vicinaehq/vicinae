@@ -44,7 +44,7 @@ void SettingsWindow::ensureInitialized() {
   m_configBridge = new ConfigBridge(ConfigBridge::OpaqueSurfaces, this);
   m_generalModel = new GeneralSettingsModel(this);
   m_widgetCatalog = new WidgetCatalogModel(*m_ctx.widgets, false, this);
-  m_widgetRow = new WidgetRowModel(*m_ctx.widgets, this);
+  m_widgetRow = new WidgetRowModel(*m_ctx.widgets, this, true);
   m_keybindModel = new KeybindSettingsModel(this);
   m_extensionModel = new ExtensionSettingsModel(*m_ctx.services->tools(), this);
   m_extensionWidgets = new WidgetCatalogModel(*m_ctx.widgets, true, this);

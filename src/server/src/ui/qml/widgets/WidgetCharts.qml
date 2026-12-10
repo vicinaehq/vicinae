@@ -6,8 +6,7 @@ Item {
     id: root
 
     property var items: []
-    property int cardIndex: -1
-    property int firstPosition: 0
+    signal itemActivated(int position)
 
     Row {
         anchors.fill: parent
@@ -19,7 +18,7 @@ Item {
                 id: cell
                 width: root.width / root.items.length
                 height: root.height
-                cardIndex: root.cardIndex
+                onActivated: root.itemActivated(index)
                 count: root.items.length
 
                 Text {

@@ -6,7 +6,7 @@ Item {
     id: root
 
     property var items: []
-    property int cardIndex: -1
+    signal itemActivated(int position)
     property bool dial: false
 
     function valueOf(item: var): string {
@@ -25,7 +25,7 @@ Item {
                 id: cell
                 width: root.width / root.items.length
                 height: root.height
-                cardIndex: root.cardIndex
+                onActivated: root.itemActivated(index)
                 count: root.items.length
 
                 readonly property bool stale: cell.modelData.isStale ?? false
