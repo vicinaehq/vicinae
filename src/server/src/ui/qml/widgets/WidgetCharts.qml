@@ -22,8 +22,6 @@ Item {
                 cardIndex: root.cardIndex
                 count: root.items.length
 
-                readonly property bool alone: root.items.length === 1
-
                 Text {
                     anchors.left: parent.left
                     anchors.top: parent.top
@@ -52,8 +50,8 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.leftMargin: cell.alone ? 0 : 12
-                    anchors.rightMargin: cell.alone ? 0 : 12
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
                     anchors.bottomMargin: 6
                     height: 24
                     segments: cell.modelData.chart?.segments ?? []
