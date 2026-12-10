@@ -4,7 +4,8 @@
 enum CommandMode {
   View,
   NoView,
-  Tool
+  Tool,
+  Widget
 };
 
 enum CommandEnv {
@@ -27,6 +28,7 @@ struct Capabilities {
 
 struct LaunchEventData {
   extension_name: string;
+  extension_title?: string;
   command_name: string;
   mode: CommandMode;
   entrypoint: string;

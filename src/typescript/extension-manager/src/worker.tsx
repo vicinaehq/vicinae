@@ -13,6 +13,7 @@ import { globalState } from "./globals";
 import loadNoView from "./loaders/load-no-view-command";
 import loadTool from "./loaders/load-tool";
 import loadView from "./loaders/load-view-command";
+import loadWidget from "./loaders/load-widget";
 import { patchRequire } from "./patch-require";
 import * as api from "./proto/api";
 import * as extensionServer from "./proto/extension-manager";
@@ -35,7 +36,9 @@ class Lifecycle extends extensionServer.LifecycleService {
 			return result;
 		}
 
-		if (data.mode === "View") {
+		if (data.mode === "Widget") {
+			await loadWidget(data);
+		} else if (data.mode === "View") {
 			await loadView(data);
 		} else {
 			await loadNoView(data);
@@ -129,7 +132,8 @@ const loadEnviron = (
 		},
 		isDevelopment: environment === "development",
 		commandName: data.command_name,
-		commandMode: data.mode === "View" ? "view" : "no-view",
+		commandMode:
+			data.mode === "View" || data.mode === "Widget" ? "view" : "no-view",
 		supportPath: data.support_path,
 		assetsPath: data.asset_path,
 		raycastVersion: "1.0.0", // provided for compatibility only, not meaningful
