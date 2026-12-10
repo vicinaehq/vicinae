@@ -4,7 +4,10 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
+#include <string_view>
 #include <vector>
+#include "config/config.hpp"
 #include "extension/model/widget-model.hpp"
 
 /**
@@ -30,8 +33,27 @@ std::optional<std::vector<int>> smaller(std::span<const int> sizes, std::size_t 
 // the sizes once the card at `index` takes exactly `size`, giving or taking units from the others
 std::optional<std::vector<int>> resize(std::span<const int> sizes, std::size_t index, int size);
 
+// the sizes themselves when they fill the row, an equal share otherwise
+std::vector<int> fitted(std::span<const int> sizes);
+
 // items of each page, for the template and the card's width in units
 int itemsPerPage(WidgetTemplate kind, QStringView variant, int units);
 int pageCount(std::size_t items, int perPage);
+
+/**
+ * Editing the row as configured. It may name widgets that aren't installed at the moment: they keep their
+ * place, and the row is shown without them.
+ */
+using Row = std::vector<config::WidgetSlot>;
+
+// without duplicates, and without the widgets past the fourth
+Row normalized(Row row);
+// adding or removing widgets shares the row out equally
+Row add(Row row, const std::string &id);
+Row remove(Row row, std::span<const std::string> ids);
+// `from` takes the place of `to`, the widgets in between shift over, sizes go with their widgets
+Row moveTo(Row row, std::string_view from, std::string_view to);
+// the widgets of `sized` take their size from there
+Row withSizes(Row row, std::span<const config::WidgetSlot> sized);
 
 } // namespace widget_layout

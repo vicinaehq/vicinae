@@ -64,6 +64,14 @@ TEST_CASE("a size that isn't a card size, or leaves no room for the others, can'
   CHECK(resize(Sizes{6, 6}, 0, 6) == Sizes{6, 6});
 }
 
+TEST_CASE("sizes that don't fill the row are shared out equally", "[widget-layout]") {
+  CHECK(fitted(Sizes{8, 4}) == Sizes{8, 4});
+  CHECK(fitted(Sizes{6}) == Sizes{12});
+  CHECK(fitted(Sizes{5, 7}) == Sizes{6, 6});
+  CHECK(fitted(Sizes{6, 6, 6}) == Sizes{4, 4, 4});
+  CHECK(fitted(Sizes{}).empty());
+}
+
 TEST_CASE("items per page follow the template and the card's width", "[widget-layout]") {
   CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 3) == 1);
   CHECK(itemsPerPage(WidgetTemplate::Charts, u"", 6) == 2);

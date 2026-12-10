@@ -127,7 +127,13 @@ std::filesystem::path savedCardPath(const std::string &id) {
   return Omnicast::stateDir() / "widgets" / (hash.toStdString() + ".json");
 }
 
-bool sameRow(const std::vector<config::WidgetSlot> &a, const std::vector<config::WidgetSlot> &b) {
+// a card that leaves the row forgets what it showed
+void forget(const std::string &id) {
+  std::error_code ec;
+  std::filesystem::remove(savedCardPath(id), ec);
+}
+
+bool sameRow(std::span<const config::WidgetSlot> a, std::span<const config::WidgetSlot> b) {
   return std::ranges::equal(a, b,
                             [](const auto &x, const auto &y) { return x.id == y.id && x.size == y.size; });
 }
@@ -158,8 +164,7 @@ WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
   const auto *manager = services->extensionManager();
 
   connect(services->rootItemManager(), &RootItemManager::itemsChanged, this, [this] {
-    rebuildCatalog();
-    syncRow();
+    if (rebuildCatalog()) syncRow();
   });
   connect(services->extensionRegistry(), &ExtensionRegistry::extensionUninstalled, this,
           &WidgetController::removeExtension);
@@ -200,7 +205,7 @@ std::shared_ptr<ExtensionWidgetCommand> WidgetController::findWidget(const std::
   return it != m_catalog.end() ? *it : nullptr;
 }
 
-void WidgetController::rebuildCatalog() {
+bool WidgetController::rebuildCatalog() {
   std::vector<std::shared_ptr<ExtensionWidgetCommand>> catalog;
 
   for (const auto *provider : m_ctx.services->rootItemManager()->extensions()) {
@@ -213,19 +218,30 @@ void WidgetController::rebuildCatalog() {
     return QString::localeAwareCompare(a->name(), b->name()) < 0;
   });
 
+  // the root index rebuilds often, with the same commands
+  if (catalog == m_catalog) return false;
+
   auto builds = catalog | std::views::transform([](const auto &widget) {
                   return std::pair(static_cast<std::string>(widget->uniqueId()), builtAt(*widget));
                 }) |
                 std::ranges::to<std::vector>();
 
   m_catalog = std::move(catalog);
-  if (builds == m_catalogBuilds) return;
-  m_catalogBuilds = std::move(builds);
-  emit catalogChanged();
+  if (builds != m_catalogBuilds) {
+    m_catalogBuilds = std::move(builds);
+    emit catalogChanged();
+  }
+  return true;
 }
 
 void WidgetController::syncRow() {
-  const auto &configured = m_ctx.services->config()->value().widgets.row;
+  const auto shape = [this] {
+    return m_cards | std::views::transform([](const auto &card) {
+             return std::tuple(card->id, card->size, card->widget.get());
+           }) |
+           std::ranges::to<std::vector>();
+  };
+  const auto before = shape();
   const auto selectedId = m_selected >= 0 && m_selected < std::ssize(m_cards)
                               ? std::optional(m_cards.at(m_selected)->id)
                               : std::nullopt;
@@ -233,10 +249,7 @@ void WidgetController::syncRow() {
   std::vector<Card *> added;
   next.reserve(widget_layout::MAX_CARDS);
 
-  for (const auto &slot : configured) {
-    if (next.size() == widget_layout::MAX_CARDS) break;
-    if (std::ranges::any_of(next, [&](const auto &card) { return card->id == slot.id; })) continue;
-
+  for (const auto &slot : configuredRow()) {
     auto widget = findWidget(slot.id);
     if (!widget) continue;
 
@@ -275,14 +288,11 @@ void WidgetController::syncRow() {
     if (card) destroy(*card);
   }
 
-  // a widget of the saved row may be missing, the others share the row equally then
+  // a widget of the row may be missing, the others share the row equally then
   const auto sizes = next | std::views::transform([](const auto &card) { return card->size; }) |
                      std::ranges::to<std::vector>();
-  if (!widget_layout::isValid(sizes)) {
-    const auto equal = widget_layout::equal(next.size());
-    for (const auto &[card, size] : std::views::zip(next, equal))
-      card->size = size;
-  }
+  for (const auto &[card, size] : std::views::zip(next, widget_layout::fitted(sizes)))
+    card->size = size;
 
   m_cards = std::move(next);
 
@@ -296,6 +306,7 @@ void WidgetController::syncRow() {
   }
 
   if (m_selected >= 0) {
+    const auto previous = m_selected;
     const auto it =
         std::ranges::find(m_cards, selectedId, [](const auto &card) { return std::optional(card->id); });
     if (it != m_cards.end()) {
@@ -305,41 +316,50 @@ void WidgetController::syncRow() {
     } else {
       m_selected = std::min(m_selected, static_cast<int>(m_cards.size()) - 1);
     }
-    emit selectionChanged();
+    if (m_selected != previous || it == m_cards.end()) emit selectionChanged();
   }
 
-  emit rowChanged();
+  if (shape() != before) emit rowChanged();
 }
 
-std::vector<std::pair<std::string, int>> WidgetController::currentRow() const {
-  return m_cards | std::views::transform([](const auto &card) { return std::pair(card->id, card->size); }) |
-         std::ranges::to<std::vector>();
+widget_layout::Row WidgetController::configuredRow() const {
+  return widget_layout::normalized(m_ctx.services->config()->value().widgets.row);
 }
 
-void WidgetController::saveRow(const std::vector<std::pair<std::string, int>> &row) {
-  std::vector<config::WidgetSlot> entries;
-  entries.reserve(row.size());
-  for (const auto &[id, size] : row)
-    entries.emplace_back(config::WidgetSlot{.id = id, .size = size});
-
+void WidgetController::saveRow(widget_layout::Row row) {
   m_ctx.services->config()->mergeWithUser(
-      {.widgets = config::Partial<config::WidgetsConfig>{.row = entries}});
+      {.widgets = config::Partial<config::WidgetsConfig>{.row = std::move(row)}});
   // the configuration notifies only when the file changed
   syncRow();
 }
 
-void WidgetController::removeExtension(const QString &extensionId) {
-  auto row = currentRow();
-  const auto removed = std::erase_if(row, [&](const auto &slot) {
-    const auto card = std::ranges::find(m_cards, slot.first, [](const auto &card) { return card->id; });
-    return card != m_cards.end() && (*card)->widget->extensionId() == extensionId;
-  });
-  if (!removed) return;
+std::vector<int> WidgetController::sizes() const {
+  return m_cards | std::views::transform([](const auto &card) { return card->size; }) |
+         std::ranges::to<std::vector>();
+}
 
-  const auto sizes = widget_layout::equal(row.size());
-  for (const auto &[slot, size] : std::views::zip(row, sizes))
-    slot.second = size;
-  saveRow(row);
+void WidgetController::saveSizes(std::span<const int> sizes) {
+  widget_layout::Row sized;
+  sized.reserve(m_cards.size());
+  for (const auto &[card, size] : std::views::zip(m_cards, sizes))
+    sized.emplace_back(config::WidgetSlot{.id = card->id, .size = size});
+  saveRow(widget_layout::withSizes(configuredRow(), sized));
+}
+
+void WidgetController::removeExtension(const QString &extensionId) {
+  const auto ids =
+      m_catalog |
+      std::views::filter([&](const auto &widget) { return widget->extensionId() == extensionId; }) |
+      std::views::transform([](const auto &widget) { return static_cast<std::string>(widget->uniqueId()); }) |
+      std::ranges::to<std::vector>();
+  if (ids.empty()) return;
+
+  auto row = configuredRow();
+  const auto size = row.size();
+  row = widget_layout::remove(std::move(row), ids);
+  if (row.size() != size) saveRow(std::move(row));
+  for (const auto &id : ids)
+    forget(id);
 }
 
 bool WidgetController::isVisible() const { return m_ctx.services->config()->value().widgets.visible; }
@@ -359,23 +379,20 @@ bool WidgetController::contains(const std::string &id) const {
 bool WidgetController::add(const std::string &id) {
   if (isFull() || contains(id) || !findWidget(id)) return false;
 
-  auto row = currentRow();
-  row.emplace_back(id, widget_layout::ROW_UNITS);
-  const auto sizes = widget_layout::equal(row.size());
-  for (const auto &[slot, size] : std::views::zip(row, sizes))
-    slot.second = size;
-  saveRow(row);
+  auto row = configuredRow();
+  // widgets that aren't installed make room for one that is
+  if (row.size() >= widget_layout::MAX_CARDS)
+    std::erase_if(row, [this](const auto &slot) { return !findWidget(slot.id); });
+  saveRow(widget_layout::add(std::move(row), id));
   return true;
 }
 
 bool WidgetController::remove(const std::string &id) {
-  auto row = currentRow();
-  if (!std::erase_if(row, [&](const auto &slot) { return slot.first == id; })) return false;
+  auto row = configuredRow();
+  if (!std::ranges::contains(row, id, &config::WidgetSlot::id)) return false;
 
-  const auto sizes = widget_layout::equal(row.size());
-  for (const auto &[slot, size] : std::views::zip(row, sizes))
-    slot.second = size;
-  saveRow(row);
+  saveRow(widget_layout::remove(std::move(row), std::span(&id, 1)));
+  forget(id);
   return true;
 }
 
@@ -386,31 +403,24 @@ bool WidgetController::canMove(int index, int offset) const {
 
 bool WidgetController::move(int index, int offset) {
   if (!canMove(index, offset)) return false;
-
-  auto row = currentRow();
-  std::swap(row.at(index), row.at(index + offset));
-  saveRow(row);
-  return true;
+  return moveTo(index, index + offset);
 }
 
 bool WidgetController::canResize(int index, bool larger) const {
   if (index < 0 || index >= std::ssize(m_cards)) return false;
-  const auto sizes = m_cards | std::views::transform([](const auto &card) { return card->size; }) |
-                     std::ranges::to<std::vector>();
-  return (larger ? widget_layout::larger(sizes, index) : widget_layout::smaller(sizes, index)).has_value();
+  const auto current = sizes();
+  return (larger ? widget_layout::larger(current, index) : widget_layout::smaller(current, index))
+      .has_value();
 }
 
 bool WidgetController::resize(int index, bool larger) {
   if (index < 0 || index >= std::ssize(m_cards)) return false;
 
-  auto row = currentRow();
-  const auto sizes = row | std::views::values | std::ranges::to<std::vector>();
-  const auto next = larger ? widget_layout::larger(sizes, index) : widget_layout::smaller(sizes, index);
+  const auto current = sizes();
+  const auto next = larger ? widget_layout::larger(current, index) : widget_layout::smaller(current, index);
   if (!next) return false;
 
-  for (const auto &[slot, size] : std::views::zip(row, *next))
-    slot.second = size;
-  saveRow(row);
+  saveSizes(*next);
   return true;
 }
 
@@ -418,32 +428,20 @@ bool WidgetController::moveTo(int from, int to) {
   const auto count = std::ssize(m_cards);
   if (from == to || from < 0 || to < 0 || from >= count || to >= count) return false;
 
-  auto row = currentRow();
-  const auto first = row.begin();
-  if (from < to) {
-    std::rotate(first + from, first + from + 1, first + to + 1);
-  } else {
-    std::rotate(first + to, first + from, first + from + 1);
-  }
-  saveRow(row);
+  saveRow(widget_layout::moveTo(configuredRow(), m_cards.at(from)->id, m_cards.at(to)->id));
   return true;
 }
 
 std::optional<std::vector<int>> WidgetController::sizesWith(int index, int size) const {
   if (index < 0 || index >= std::ssize(m_cards)) return std::nullopt;
-  const auto sizes = m_cards | std::views::transform([](const auto &card) { return card->size; }) |
-                     std::ranges::to<std::vector>();
-  return widget_layout::resize(sizes, index, size);
+  return widget_layout::resize(sizes(), index, size);
 }
 
 bool WidgetController::setSize(int index, int size) {
   const auto next = sizesWith(index, size);
   if (!next) return false;
 
-  auto row = currentRow();
-  for (const auto &[slot, units] : std::views::zip(row, *next))
-    slot.second = units;
-  saveRow(row);
+  saveSizes(*next);
   return true;
 }
 

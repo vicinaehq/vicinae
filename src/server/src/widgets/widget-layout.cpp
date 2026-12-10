@@ -42,6 +42,12 @@ long long cost(std::span<const int> from, std::span<const int> to, std::size_t i
   return total;
 }
 
+Row shared(Row row) {
+  for (const auto &[slot, size] : std::views::zip(row, equal(row.size())))
+    slot.size = size;
+  return row;
+}
+
 } // namespace
 
 bool isValid(std::span<const int> sizes) {
@@ -96,6 +102,11 @@ std::optional<std::vector<int>> smaller(std::span<const int> sizes, std::size_t 
   return std::nullopt;
 }
 
+std::vector<int> fitted(std::span<const int> sizes) {
+  if (isValid(sizes)) return {sizes.begin(), sizes.end()};
+  return equal(sizes.size());
+}
+
 int itemsPerPage(WidgetTemplate kind, QStringView variant, int units) {
   switch (kind) {
   case WidgetTemplate::Charts:
@@ -128,6 +139,48 @@ int itemsPerPage(WidgetTemplate kind, QStringView variant, int units) {
 int pageCount(std::size_t items, int perPage) {
   const auto per = static_cast<std::size_t>(std::max(perPage, 1));
   return std::clamp(static_cast<int>((items + per - 1) / per), 1, MAX_PAGES);
+}
+
+Row normalized(Row row) {
+  Row out;
+  out.reserve(std::min(row.size(), MAX_CARDS));
+  for (auto &slot : row) {
+    if (out.size() == MAX_CARDS) break;
+    if (std::ranges::contains(out, slot.id, &config::WidgetSlot::id)) continue;
+    out.emplace_back(std::move(slot));
+  }
+  return out;
+}
+
+Row add(Row row, const std::string &id) {
+  if (row.size() >= MAX_CARDS || std::ranges::contains(row, id, &config::WidgetSlot::id)) return row;
+  row.emplace_back(config::WidgetSlot{.id = id, .size = ROW_UNITS});
+  return shared(std::move(row));
+}
+
+Row remove(Row row, std::span<const std::string> ids) {
+  if (!std::erase_if(row, [&](const auto &slot) { return std::ranges::contains(ids, slot.id); })) return row;
+  return shared(std::move(row));
+}
+
+Row moveTo(Row row, std::string_view from, std::string_view to) {
+  const auto source = std::ranges::find(row, from, &config::WidgetSlot::id);
+  const auto target = std::ranges::find(row, to, &config::WidgetSlot::id);
+  if (source == row.end() || target == row.end()) return row;
+  if (source < target) {
+    std::rotate(source, source + 1, target + 1);
+  } else {
+    std::rotate(target, source, source + 1);
+  }
+  return row;
+}
+
+Row withSizes(Row row, std::span<const config::WidgetSlot> sized) {
+  for (auto &slot : row) {
+    if (const auto it = std::ranges::find(sized, slot.id, &config::WidgetSlot::id); it != sized.end())
+      slot.size = it->size;
+  }
+  return row;
 }
 
 } // namespace widget_layout

@@ -1922,6 +1922,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 		tests/widget-layout.cpp
+		tests/widget-row.cpp
 		tests/widget-chart.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)

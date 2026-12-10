@@ -9,9 +9,11 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 #include "extension/model/widget-model.hpp"
+#include "widgets/widget-layout.hpp"
 
 struct ApplicationContext;
 class ActionPanelState;
@@ -123,9 +125,13 @@ public:
 
 private:
   void syncRow();
-  void saveRow(const std::vector<std::pair<std::string, int>> &row);
-  std::vector<std::pair<std::string, int>> currentRow() const;
-  void rebuildCatalog();
+  // the row as configured, with the widgets that aren't installed at the moment
+  widget_layout::Row configuredRow() const;
+  void saveRow(widget_layout::Row row);
+  std::vector<int> sizes() const;
+  void saveSizes(std::span<const int> sizes);
+  // whether the widgets of the catalog changed
+  bool rebuildCatalog();
   void removeExtension(const QString &extensionId);
   void destroy(Card &card);
   Card *findCard(const std::string &id);
