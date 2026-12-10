@@ -741,6 +741,7 @@ set(SRCS
 	src/ui/bridges/keybind-bridge.hpp
 	src/ui/windows/launcher-window.hpp
 	src/ui/windows/launcher-window.cpp
+	src/ui/windows/launcher-placement.hpp
 	src/services/permissions/macos-permission-service.hpp
 	src/ui/qml-dev-loader.hpp
 	src/ui/qml-dev-loader.cpp
@@ -1410,6 +1411,7 @@ endif()
 set(VICINAE_QML_FILES
 	src/ui/qml/launcher/LauncherWindow.qml
 	src/ui/qml/launcher/LauncherWindowBase.qml
+	src/ui/qml/launcher/DragGuides.qml
 	src/ui/qml/launcher/LauncherAppearance.qml
 	src/ui/qml/launcher/LauncherStatusBar.qml
 	src/ui/qml/controls/PopupMaterial.qml

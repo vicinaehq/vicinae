@@ -72,6 +72,35 @@ constexpr int COMMAND_HOLD_DELAY = 250;
 
 std::filesystem::path windowPositionPath() { return Omnicast::stateDir() / "launcher-window.json"; }
 
+// the launcher is its own window, moved in global coordinates
+class WindowPlacement : public LauncherPlacement {
+public:
+  explicit WindowPlacement(QWindow *window) : m_window(window) {}
+
+  QPoint pointer() const override { return QCursor::pos(); }
+  QScreen *pointerScreen() const override { return QGuiApplication::screenAt(QCursor::pos()); }
+  QRect screenRect(QScreen *screen) const override { return screen->geometry(); }
+  QRect availableRect(QScreen *screen) const override { return screen->availableGeometry(); }
+  QRect reachableRect(QScreen *screen) const override { return screen->virtualGeometry(); }
+
+  // as if fully expanded so compact mode keeps the same top edge
+  QPoint defaultPosition(QScreen *screen, int expandedHeight) const override {
+    const QRect avail = screen->availableGeometry();
+    return {avail.left() + (avail.width() - m_window->width()) / 2,
+            avail.top() + (avail.height() - expandedHeight) / 3};
+  }
+
+  QPoint position() const override { return m_window->position(); }
+  QSize size() const override { return m_window->size(); }
+  QPoint setPosition(QPoint pos) override {
+    m_window->setPosition(pos);
+    return pos;
+  }
+
+private:
+  QWindow *m_window;
+};
+
 } // namespace
 
 LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
@@ -458,6 +487,8 @@ void LauncherWindow::loadRoot() {
   }
   if (!m_window) { qWarning() << "launcher window did not load synchronously: no root window"; }
 
+  if (m_window && canPositionWindow()) m_placement = std::make_unique<WindowPlacement>(m_window);
+
   applyWindowConfig();
 
   if (m_hudBridge) {
@@ -498,6 +529,7 @@ bool LauncherWindow::foregroundLent() { return LauncherWindowPlatform::foregroun
 void LauncherWindow::unloadRoot() {
   if (m_dragOverlayVisible) endWindowDrag();
   m_ctx.navigation->setWindow(nullptr);
+  m_placement.reset();
   m_window = nullptr;
   m_dragOverlayWindow = nullptr;
   const auto roots = m_engine.rootObjects();
@@ -783,24 +815,21 @@ QRect LauncherWindow::cursorScreenGeometry() const {
   return screen ? screen->geometry() : QRect();
 }
 
-bool LauncherWindow::canPositionWindow() { return Environment::supportsArbitraryWindowPlacement(); }
+bool LauncherWindow::canPositionWindow() const { return Environment::supportsArbitraryWindowPlacement(); }
 
 void LauncherWindow::positionOnCursorScreen() {
-  if (!m_window || !canPositionWindow()) return;
-  auto *screen = QGuiApplication::screenAt(QCursor::pos());
+  if (!m_placement) return;
+  auto *screen = m_placement->pointerScreen();
   if (!screen) screen = QGuiApplication::primaryScreen();
   if (!screen) return;
 
-  // place as if fully expanded so compact mode keeps the same top edge
-  const QRect avail = screen->availableGeometry();
   const int refHeight =
       m_overrideHeight ? m_overrideHeight : m_ctx.services->config()->value().launcherWindow.size.height;
-  m_window->setPosition(avail.left() + (avail.width() - m_window->width()) / 2,
-                        avail.top() + (avail.height() - refHeight) / 3);
+  m_placement->setPosition(m_placement->defaultPosition(screen, refHeight));
 }
 
 bool LauncherWindow::restoreWindowPosition() {
-  if (!m_window || !canPositionWindow()) return false;
+  if (!m_placement) return false;
 
   SavedWindowPosition saved;
   std::string buf;
@@ -811,12 +840,12 @@ bool LauncherWindow::restoreWindowPosition() {
   if (it == screens.end()) return false;
 
   // exact restore, deliberately unclamped: partial-offscreen placements are legitimate
-  const QPoint pos = (*it)->geometry().topLeft() + QPoint(saved.x, saved.y);
-  const QRect winRect(pos, m_window->size());
-  const QRect visible = winRect & (*it)->virtualGeometry();
+  const QPoint pos = m_placement->screenRect(*it).topLeft() + QPoint(saved.x, saved.y);
+  const QRect winRect(pos, m_placement->size());
+  const QRect visible = winRect & m_placement->reachableRect(*it);
   if (visible.width() < MIN_VISIBLE_ON_RESTORE || visible.height() < MIN_VISIBLE_ON_RESTORE) return false;
 
-  m_window->setPosition(pos);
+  m_placement->setPosition(pos);
   return true;
 }
 
@@ -829,13 +858,13 @@ void LauncherWindow::prepareShow() {
 }
 
 void LauncherWindow::beginWindowDrag() {
-  if (!m_window || !canPositionWindow() || m_dragOverlayVisible) return;
+  if (!m_placement || m_dragOverlayVisible) return;
 
-  m_dragOffset = QCursor::pos() - m_window->position();
-  auto *screen = QGuiApplication::screenAt(QCursor::pos());
+  m_dragOffset = m_placement->pointer() - m_placement->position();
+  auto *screen = m_placement->pointerScreen();
   if (!screen) screen = m_window->screen();
   computeDragAnchors(screen);
-  updateActiveDragAnchor(m_window->position());
+  updateActiveDragAnchor(m_placement->position());
   m_dragOverlayVisible = true;
   emit dragOverlayChanged();
   LauncherWindowPlatform::prepareOverlayWindow(m_dragOverlayWindow);
@@ -844,20 +873,19 @@ void LauncherWindow::beginWindowDrag() {
 void LauncherWindow::registerDragOverlay(QQuickWindow *window) { m_dragOverlayWindow = window; }
 
 void LauncherWindow::updateWindowDrag() {
-  if (!m_window || !m_dragOverlayVisible) return;
+  if (!m_placement || !m_dragOverlayVisible) return;
 
-  const QPoint cursor = QCursor::pos();
-  const QPoint pos = cursor - m_dragOffset;
-  auto *screen = QGuiApplication::screenAt(cursor);
+  const QPoint pos = m_placement->pointer() - m_dragOffset;
+  auto *screen = m_placement->pointerScreen();
   if (screen && screen != m_dragScreen) computeDragAnchors(screen);
-  m_window->setPosition(pos);
-  updateActiveDragAnchor(pos);
+  updateActiveDragAnchor(m_placement->setPosition(pos));
 }
 
 void LauncherWindow::endWindowDrag() {
   if (!m_dragOverlayVisible) return;
 
-  if (m_dragActiveAnchor >= 0) m_window->setPosition(m_dragAnchorTargets[m_dragActiveAnchor]);
+  if (m_dragActiveAnchor >= 0 && m_placement)
+    m_placement->setPosition(m_dragAnchorTargets[m_dragActiveAnchor]);
   saveWindowPosition();
   m_dragOverlayVisible = false;
   emit dragOverlayChanged();
@@ -873,18 +901,19 @@ void LauncherWindow::computeDragAnchors(QScreen *screen) {
   m_dragAnchors.clear();
   m_dragGuideXs.clear();
   m_dragGuideYs.clear();
-  if (!screen || !m_window) return;
+  if (!screen || !m_placement) return;
 
-  const QRect avail = screen->availableGeometry();
-  const int w = m_window->width();
-  const int h = m_window->height();
+  const QRect avail = m_placement->availableRect(screen);
+  const QRect bounds = m_placement->screenRect(screen);
+  const int w = m_placement->size().width();
+  const int h = m_placement->size().height();
   const int xs[] = {avail.left(), avail.left() + (avail.width() - w) / 2, avail.left() + avail.width() - w};
   const int ys[] = {avail.top(), avail.top() + (avail.height() - h) / 2, avail.top() + avail.height() - h};
 
   for (int y : ys) {
     for (int x : xs) {
       m_dragAnchorTargets.push_back(QPoint(x, y));
-      const QPoint center = QPoint(x, y) - screen->geometry().topLeft() + QPoint(w / 2, h / 2);
+      const QPoint center = QPoint(x, y) - bounds.topLeft() + QPoint(w / 2, h / 2);
       m_dragAnchors.push_back(
           QVariantMap{{QStringLiteral("x"), center.x()}, {QStringLiteral("y"), center.y()}});
       if (!m_dragGuideXs.contains(center.x())) m_dragGuideXs.push_back(center.x());
@@ -892,7 +921,7 @@ void LauncherWindow::computeDragAnchors(QScreen *screen) {
     }
   }
 
-  m_dragOverlayGeometry = screen->geometry();
+  m_dragOverlayGeometry = bounds;
   emit dragOverlayChanged();
 }
 
@@ -914,11 +943,11 @@ void LauncherWindow::updateActiveDragAnchor(QPoint windowPos) {
 }
 
 void LauncherWindow::saveWindowPosition() {
-  if (!m_window) return;
+  if (!m_placement) return;
   QScreen *screen = m_window->screen();
   if (!screen) return;
 
-  const QPoint rel = m_window->position() - screen->geometry().topLeft();
+  const QPoint rel = m_placement->position() - m_placement->screenRect(screen).topLeft();
   const SavedWindowPosition saved{.screen = screen->name().toStdString(), .x = rel.x(), .y = rel.y()};
   std::string buf;
   if (auto const error = glz::write_file_json(saved, windowPositionPath().string(), buf)) {

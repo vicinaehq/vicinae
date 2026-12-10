@@ -13,6 +13,8 @@ class WindowMaterialAttached : public QObject {
   Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
   Q_PROPERTY(int radius READ radius WRITE setRadius NOTIFY radiusChanged)
   Q_PROPERTY(QRect region READ region WRITE setRegion NOTIFY regionChanged)
+  Q_PROPERTY(QList<QRect> extraRegions READ extraRegions WRITE setExtraRegions NOTIFY extraRegionsChanged)
+  Q_PROPERTY(int extraRadius READ extraRadius WRITE setExtraRadius NOTIFY extraRegionsChanged)
   Q_PROPERTY(bool supportsRegionalBlur READ supportsRegionalBlur CONSTANT)
 
 public:
@@ -27,12 +29,19 @@ public:
   QRect region() const { return m_region; }
   void setRegion(const QRect &value);
 
+  QList<QRect> extraRegions() const { return m_extraRegions; }
+  void setExtraRegions(const QList<QRect> &value);
+
+  int extraRadius() const { return m_extraRadius; }
+  void setExtraRadius(int value);
+
   static bool supportsRegionalBlur();
 
 signals:
   void enabledChanged();
   void radiusChanged();
   void regionChanged();
+  void extraRegionsChanged();
 
 private:
   void apply();
@@ -47,6 +56,8 @@ private:
   bool m_enabled = false;
   int m_radius = 0;
   QRect m_region;
+  QList<QRect> m_extraRegions;
+  int m_extraRadius = 0;
   bool m_hasExplicitRegion = false;
   bool m_surfaceReady = false;
   bool m_applied = false;
