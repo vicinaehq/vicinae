@@ -67,6 +67,9 @@ ScrollViewport {
             bottomPadding: 12
             leftPadding: 15
             rightPadding: 15
+            ContextMenu.menu: TextEditMenu {
+                editor: textArea
+            }
             onLinkActivated: link => Qt.openUrlExternally(link)
         }
     }
