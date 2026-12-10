@@ -5,6 +5,9 @@
 #ifdef Q_OS_LINUX
 #include "internal/wayland/xdg-activation.hpp"
 #endif
+#ifdef WAYLAND_LAYER_SHELL
+#include "ui/windows/launcher-zone.hpp"
+#endif
 #include "ui/bridges/global-shortcut-bridge.hpp"
 #include "ui/windows/hud-bridge.hpp"
 #include "ui/bridges/keybind-bridge.hpp"
@@ -487,7 +490,13 @@ void LauncherWindow::loadRoot() {
   }
   if (!m_window) { qWarning() << "launcher window did not load synchronously: no root window"; }
 
-  if (m_window && canPositionWindow()) m_placement = std::make_unique<WindowPlacement>(m_window);
+  if (m_window && isLayerShellActive()) {
+#ifdef WAYLAND_LAYER_SHELL
+    m_placement = std::make_unique<LauncherZonePlacement>(m_window);
+#endif
+  } else if (m_window && canPositionWindow()) {
+    m_placement = std::make_unique<WindowPlacement>(m_window);
+  }
 
   applyWindowConfig();
 
@@ -815,7 +824,9 @@ QRect LauncherWindow::cursorScreenGeometry() const {
   return screen ? screen->geometry() : QRect();
 }
 
-bool LauncherWindow::canPositionWindow() const { return Environment::supportsArbitraryWindowPlacement(); }
+bool LauncherWindow::canPositionWindow() const {
+  return Environment::supportsArbitraryWindowPlacement() || isLayerShellActive();
+}
 
 void LauncherWindow::positionOnCursorScreen() {
   if (!m_placement) return;

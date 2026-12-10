@@ -1284,6 +1284,7 @@ if (UNIX AND NOT APPLE)
 	list(APPEND SRCS
 		src/internal/wayland/output-tracker.cpp
 		src/internal/wayland/layer-shell.cpp
+		src/ui/windows/launcher-zone.cpp
 		src/internal/wayland/xdg-activation.cpp
 		src/services/window-material/ext-background-effect-v1-manager.cpp
 		src/services/shortcut-inhibit/wayland-shortcut-inhibit-manager.cpp
@@ -1713,6 +1714,13 @@ if(APPLE)
 	set_source_files_properties(src/ui/quick/macos-notes-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-chat-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-settings-navigation.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
+if(WAYLAND_LAYER_SHELL)
+	list(APPEND VICINAE_QML_SOURCES
+		src/ui/quick/input-region-attached.hpp
+		src/ui/quick/input-region-attached.cpp
+	)
 endif()
 
 if(WIN32)
