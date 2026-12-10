@@ -35,6 +35,7 @@ Item {
         interval: 1000
         repeat: true
         running: root.playing && root.visible
+        triggeredOnStart: true
         onTriggered: root.now = Date.now()
     }
 
@@ -133,7 +134,7 @@ Item {
             anchors.fill: parent
             source: root.media.artwork ?? ""
             fillMode: Image.PreserveAspectCrop
-            visible: (root.media.artwork ?? "") !== "" && status !== Image.Error
+            visible: (root.media.artwork ?? "") !== "" && status !== ViciImage.Error
         }
 
         ViciImage {

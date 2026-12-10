@@ -29,12 +29,19 @@ Item {
         return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
     }
 
+    readonly property bool ended: root.countdown && root.milliseconds === 0
+
+    // ticks when the shown second changes, and stops once a countdown is over
     Timer {
-        interval: 250
+        id: tick
         repeat: true
-        running: !root.paused && root.visible
+        running: !root.paused && !root.ended && root.visible
         triggeredOnStart: true
-        onTriggered: root.now = Date.now()
+        onTriggered: {
+            root.now = Date.now();
+            const into = root.milliseconds % 1000;
+            tick.interval = root.countdown ? (into || 1000) : 1000 - into;
+        }
     }
 
     Text {

@@ -6,7 +6,6 @@ Row {
     id: root
 
     property var accessories: []
-    property real fontSize: Theme.smallerFontSize
 
     spacing: 6
 
@@ -31,7 +30,16 @@ Row {
                 anchors.verticalCenter: parent.verticalCenter
                 text: accessory.modelData.text ?? ""
                 color: accessory.modelData.color || Theme.textMuted
-                font.pointSize: root.fontSize
+                font.pointSize: Theme.smallerFontSize
+            }
+
+            HoverHandler {
+                id: hover
+            }
+
+            ViciToolTip {
+                visible: hover.hovered && HoverActivation.active && text !== ""
+                text: accessory.modelData.tooltip ?? ""
             }
         }
     }
