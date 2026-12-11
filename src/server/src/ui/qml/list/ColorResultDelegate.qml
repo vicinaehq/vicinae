@@ -90,19 +90,10 @@ SelectableDelegate {
             anchors.bottom: parent.bottom
 
             ColorSwatch {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -10
+                width: 64
+                height: 64
+                anchors.centerIn: parent
                 swatchColor: root.colorValue
-            }
-
-            TextBadge {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 16
-                width: Math.min(implicitWidth, parent.width)
-                text: qsTr("Color")
-                contentColor: root.selected ? root.appearance.selectedText : Theme.foreground
             }
         }
     }
