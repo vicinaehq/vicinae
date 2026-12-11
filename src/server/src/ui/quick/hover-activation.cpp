@@ -16,7 +16,16 @@ void HoverActivation::setActive(bool active) {
 
 void HoverActivation::reset() {
   m_anchor = QCursor::pos();
+  m_hasPointer = false;
   setActive(false);
+}
+
+bool HoverActivation::pointerMoved(double x, double y) {
+  const QPointF pos(x, y);
+  const bool moved = m_hasPointer && (pos - m_lastPointer).manhattanLength() > 0.5;
+  m_lastPointer = pos;
+  m_hasPointer = true;
+  return moved;
 }
 
 bool HoverActivation::eventFilter(QObject *watched, QEvent *event) {

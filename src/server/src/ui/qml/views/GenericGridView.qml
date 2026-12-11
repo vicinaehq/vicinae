@@ -233,7 +233,7 @@ Item {
                                     readonly property int cellItem: delegateLoader.rowStartItem + index
                                     readonly property var cell: delegateLoader.rowCells[index]
                                     readonly property bool cellSelected: root.cmdModel && root.cmdModel.selectedSection === cellSection && root.cmdModel.selectedItem === cellItem
-                                    readonly property bool cellHovered: cellMouseArea.containsMouse && HoverActivation.active
+                                    readonly property bool cellHovered: cellMouseArea.containsMouse && HoverActivation.active && cellSelected
 
                                     Accessible.role: Accessible.Cell
                                     Accessible.name: root.showCellTitle ? (cellWrapper.cell?.title ?? "") : ""
@@ -337,6 +337,10 @@ Item {
                                                 root.cmdModel.select(cellWrapper.cellSection, cellWrapper.cellItem);
                                                 root.cmdModel.activateSelected();
                                             }
+                                        }
+                                        onPointerMoved: (x, y) => {
+                                            if (HoverActivation.pointerMoved(x, y) && !cellWrapper.cellSelected && root.cmdModel)
+                                                root.cmdModel.select(cellWrapper.cellSection, cellWrapper.cellItem);
                                         }
                                         onDragRequested: {
                                             if (root.cmdModel) {

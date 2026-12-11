@@ -158,6 +158,7 @@ Item {
                             selected: listView.currentIndex === delegateLoader.index
                             draggable: delegateLoader.isDraggable
                             onClicked: listView.currentIndex = delegateLoader.index
+                            onHoverSelected: listView.currentIndex = delegateLoader.index
                             onActivated: listView.itemActivated(delegateLoader.index)
                             onDragRequested: function (source) {
                                 listView.currentIndex = delegateLoader.index;
