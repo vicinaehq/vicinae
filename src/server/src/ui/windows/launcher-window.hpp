@@ -2,12 +2,14 @@
 #include "ui/qml-engine-scope.hpp"
 #include "common/context.hpp"
 #include "ui/image/image-url.hpp"
+#include "ui/windows/launcher-placement.hpp"
 #include <QObject>
 #include <QQmlApplicationEngine>
 #include <QTimer>
 #include <QPoint>
 #include <QRect>
 #include <QVariantList>
+#include <memory>
 #include <qtmetamacros.h>
 #include "widgets/widget-row-model.hpp"
 
@@ -129,7 +131,7 @@ public:
   bool filePicking() const { return m_pendingLauncherFileChoice; }
   int lsLayer() const { return m_lsLayer; }
   int lsKeyboardInteractivity() const { return m_lsKeyboardInteractivity; }
-  static bool canPositionWindow();
+  bool canPositionWindow() const;
   bool commandHeld() const { return m_commandHeld; }
   bool rowNumbersHeld() const { return m_rowNumbersHeld; }
 
@@ -231,6 +233,7 @@ private:
 
   QQmlApplicationEngine m_engine;
   QQuickWindow *m_window = nullptr;
+  std::unique_ptr<LauncherPlacement> m_placement;
   QString m_defaultWindowTitle;
   QString m_pendingWindowTitle;
   bool m_compacted = false;
