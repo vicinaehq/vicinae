@@ -309,6 +309,8 @@ private:
   bool m_popToRootOnClose = false;
   std::optional<std::chrono::seconds> m_popToRootTimeout;
   QTimer m_popToRootTimer;
+  QTimer m_deferredCloseTimer;
+  CloseWindowOptions m_deferredCloseOptions;
   bool m_instantDismiss = false;
   bool m_closeOnFocusLoss = false;
   QWindow *m_window = nullptr;
