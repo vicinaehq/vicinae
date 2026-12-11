@@ -7,6 +7,7 @@
 #include "services/input-server/linux-input-server.hpp"
 #endif
 #include "services/audio-control/audio-control-service.hpp"
+#include "services/drives/drive-service.hpp"
 #include "services/media-control/media-control-service.hpp"
 #include "extension/manager/extension-manager.hpp"
 #include "services/font-service/font-service.hpp"
@@ -148,6 +149,7 @@ void ServiceRegistry::setAiCommands(std::unique_ptr<AiCommandStore> store) {
 UpdateService *ServiceRegistry::updateService() const { return m_updateService.get(); }
 
 AudioControlService *ServiceRegistry::audioControl() const { return m_audioControl.get(); }
+DriveService *ServiceRegistry::drives() const { return m_drives.get(); }
 
 MediaControlService *ServiceRegistry::mediaControl() const { return m_mediaControl.get(); }
 
@@ -280,6 +282,8 @@ void ServiceRegistry::setUpdateService(std::unique_ptr<UpdateService> service) {
 void ServiceRegistry::setAudioControl(std::unique_ptr<AudioControlService> service) {
   m_audioControl = std::move(service);
 }
+
+void ServiceRegistry::setDrives(std::unique_ptr<DriveService> service) { m_drives = std::move(service); }
 
 void ServiceRegistry::setMediaControl(std::unique_ptr<MediaControlService> service) {
   m_mediaControl = std::move(service);

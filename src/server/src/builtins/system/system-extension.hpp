@@ -8,10 +8,12 @@
 #include "builtins/system/system-run-model.hpp"
 #include "builtins/system/system-run-view-host.hpp"
 #include "builtins/system/bash-tool.hpp"
+#include "builtins/system/manage-drives-view-host.hpp"
 #include "builtins/system/open-tool.hpp"
 #include "theme/colors.hpp"
 #include "utils.hpp"
 #include "services/app-service/app-service.hpp"
+#include "services/drives/drive-service.hpp"
 #include "services/toast/toast-service.hpp"
 #include "services/trash/abstract-trash.hpp"
 #include "ui/alert/alert.hpp"
@@ -181,6 +183,54 @@ class OpenTrashCommand : public BuiltinCallbackCommand {
   }
 };
 
+class ManageDrivesCommand : public BuiltinViewCommand<ManageDrivesViewHost> {
+  Q_DECLARE_TR_FUNCTIONS(ManageDrivesCommand)
+
+  QString id() const override { return "manage-drives"; }
+  QString name() const override { return tr("Manage Drives"); }
+  QString description() const override { return tr("List connected drives, open or eject them"); }
+  std::vector<QString> keywords() const override { return {"disk", "volume", "usb", "eject", "mount"}; }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::HardDrive).setBackgroundTint(SYSTEM_COMMAND_TINT);
+  }
+};
+
+class EjectAllDrivesCommand : public BuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(EjectAllDrivesCommand)
+
+  QString id() const override { return "eject-all-drives"; }
+  QString name() const override { return tr("Eject All Drives"); }
+  QString description() const override { return tr("Eject every removable drive and disk image"); }
+  std::vector<QString> keywords() const override { return {"disk", "volume", "usb", "unmount"}; }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::Eject).setBackgroundTint(SYSTEM_COMMAND_TINT);
+  }
+
+  void execute(CommandController &controller) const override {
+    auto *ctx = controller.context();
+    auto *toast = ctx->services->toastService();
+
+    ctx->services->drives()->provider()->ejectAll().then(toast, [ctx, toast](const EjectAllResult &result) {
+      const auto icon = ImageURL::builtin(BuiltinIcon::Eject);
+
+      if (result.failed.empty()) {
+        const auto count = static_cast<int>(result.ejected.size());
+        ctx->navigation->showHud(count ? tr("Ejected %n drive(s)", nullptr, count) : tr("No drives to eject"),
+                                 icon);
+        return;
+      }
+
+      QStringList names;
+      names.reserve(static_cast<qsizetype>(result.failed.size()));
+      for (const auto &[volume, error] : result.failed) {
+        names.append(Drives::displayName(volume));
+      }
+      toast->failure(tr("Failed to eject %1").arg(names.join(QStringLiteral(", "))),
+                     QString::fromStdString(result.failed.front().second));
+    });
+  }
+};
+
 #ifdef Q_OS_LINUX
 class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost> {
   Q_DECLARE_TR_FUNCTIONS(SetDefaultTerminal)
@@ -219,6 +269,10 @@ class SystemExtension : public BuiltinCommandRepository {
 
 public:
   SystemExtension() {
+    registerCommand<ManageDrivesCommand>();
+    registerCommand<EjectAllDrivesCommand>();
+
+#ifdef Q_OS_UNIX
     registerCommand<SystemRunCommand>();
     registerCommand<SystemBrowseApps>();
     registerCommand<EmptyTrashCommand>();
@@ -239,6 +293,7 @@ public:
          .icon = ImageURL::builtin(BuiltinIcon::ArrowNe),
          .annotations = {.destructive = false, .openWorld = true},
          .create = [] { return std::make_unique<OpenTool>(*ServiceRegistry::instance()->appDb()); }});
+#endif
 
 #ifdef Q_OS_LINUX
     // set default terminal using xdg-terminal-exec

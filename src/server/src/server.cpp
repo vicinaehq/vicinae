@@ -100,6 +100,7 @@
 #include "services/snippet/null-snippet-server.hpp"
 #endif
 #include "services/audio-control/audio-control-service.hpp"
+#include "services/drives/drive-service.hpp"
 #include "services/media-control/media-control-service.hpp"
 #include "services/paste/paste-service.hpp"
 #include "services/paste/dummy-paste-service.hpp"
@@ -407,6 +408,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     registry->setTrash(createTrash(*registry->appDb()));
     registry->setGlobalShortcuts(std::move(globalShortcutService));
     registry->setAudioControl(std::make_unique<AudioControlService>());
+    registry->setDrives(std::make_unique<DriveService>());
     registry->setMediaControl(std::make_unique<MediaControlService>(*registry->audioControl()));
     registry->setScriptDb(std::make_unique<ScriptCommandService>());
     registry->setBrowserExtension(std::make_unique<BrowserExtensionService>());

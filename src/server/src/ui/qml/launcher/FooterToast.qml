@@ -6,7 +6,7 @@ import Vicinae
 RowLayout {
     id: root
     property bool constrained: false
-    readonly property real naturalWidth: 18 + title.implicitWidth + (message.visible ? spacing + message.implicitWidth : 0)
+    readonly property real naturalWidth: 12 + spacing + title.implicitWidth + (message.visible ? spacing + message.implicitWidth : 0) + spacing
     spacing: 6
 
     Rectangle {
