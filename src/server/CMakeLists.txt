@@ -731,6 +731,7 @@ set(SRCS
 	src/services/ai/audiocpp/audiocpp-provider.cpp
 	src/services/ai/openrouter/openrouter-provider.hpp
 	src/services/ai/openrouter/openrouter-provider.cpp
+	src/services/ai/fish-audio/fish-audio-transcript.cpp
 	src/services/local-model-registry/local-model-catalogue.hpp
 	src/services/local-model-registry/model-download.hpp
 	src/services/local-model-registry/model-download.cpp
@@ -1889,7 +1890,9 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
+		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <optional>
 #include <ranges>
+#include "services/ai/fish-audio/fish-audio-transcript.hpp"
 
 namespace AI {
 
@@ -56,6 +57,22 @@ QFuture<Result<ModelList>> OpenRouterProvider::fetchModels() {
         }
         return models;
       });
+}
+
+QFuture<TranscriptionResult> OpenRouterProvider::transcribe(Audio::Recording recording,
+                                                            const TranscriptionOptions &opts) {
+  auto resolved = opts;
+  if (!resolved.model) {
+    if (auto best = findBestModel(Capability::Transcription)) resolved.model = best->id;
+  }
+
+  auto future = OpenAICompatibleProvider::transcribe(std::move(recording), resolved);
+  if (!resolved.model || !resolved.model->starts_with("fish-audio/")) return future;
+
+  return future.then([](TranscriptionResult res) -> TranscriptionResult {
+    if (res) res->text = fish::stripAnnotations(res->text);
+    return res;
+  });
 }
 
 } // namespace AI
