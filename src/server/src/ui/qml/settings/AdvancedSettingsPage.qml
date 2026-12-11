@@ -126,7 +126,7 @@ Flickable {
             SettingsRow {
                 visible: Platform.supports("inputServer")
                 label: qsTr("Input server")
-                description: qsTr("Whether to spawn the input server at startup. This needs to be enabled in order to support snippets, paste to active window, and other features that require input monitoring or injection.")
+                description: qsTr("Whether to spawn the input server at startup. Required for snippets and other features that monitor or inject input.")
                 SettingsToggle {
                     checked: root.model.inputServerEnabled
                     onToggled: checked => root.model.inputServerEnabled = checked

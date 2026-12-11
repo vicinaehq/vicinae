@@ -1215,6 +1215,8 @@ if (UNIX AND NOT APPLE)
 		src/services/media-control/mpris/mpris-metadata.cpp
 
 		src/services/paste/linux-paste-service.cpp
+		src/services/paste/wayland-paste.hpp
+		src/services/paste/wayland-paste.cpp
 		src/services/selection/linux-selection-service.cpp
 
 		src/services/input-server/linux-input-server.hpp
@@ -1383,6 +1385,8 @@ if (UNIX AND NOT APPLE)
 			${XDG_ACTIVATION_XML}
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/vicinae-hotkey-v1.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/xx-hotkey-v1.xml
+			${CMAKE_SOURCE_DIR}/src/wayland-protocols/virtual-keyboard-unstable-v1.xml
+			${CMAKE_SOURCE_DIR}/src/wayland-protocols/fake-input.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/wlr-layer-shell-unstable-v1.xml
 	)
