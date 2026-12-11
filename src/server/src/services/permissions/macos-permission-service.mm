@@ -20,6 +20,12 @@ constexpr const char *FULL_DISK_PANE_URL =
 constexpr const char *MICROPHONE_PANE_URL =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
 
+void openPane(const char *url) { [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@(url)]]; }
+
+} // namespace
+
+namespace vicinae::permissions {
+
 // FDA has no query API; readability of a TCC-protected file is the standard probe
 bool probeFullDiskAccess() {
   NSArray<NSString *> *probes = @[
@@ -37,12 +43,6 @@ bool probeFullDiskAccess() {
 
   return false;
 }
-
-void openPane(const char *url) { [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@(url)]]; }
-
-} // namespace
-
-namespace vicinae::permissions {
 
 MicrophoneStatus microphoneStatus() {
   switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
@@ -71,7 +71,7 @@ void openMicrophoneSettings() { openPane(MICROPHONE_PANE_URL); }
 
 MacosPermissionService::MacosPermissionService(QObject *parent) : QObject(parent) {
   m_accessibilityGranted = AXIsProcessTrusted();
-  m_fullDiskAccessGranted = probeFullDiskAccess();
+  m_fullDiskAccessGranted = vicinae::permissions::probeFullDiskAccess();
   m_notificationsSupported = NSBundle.mainBundle.bundleIdentifier != nil;
   m_pollTimer.setInterval(POLL_INTERVAL_MS);
   connect(&m_pollTimer, &QTimer::timeout, this, &MacosPermissionService::refresh);
@@ -152,7 +152,7 @@ void MacosPermissionService::refresh() {
     emit accessibilityGrantedChanged();
   }
 
-  const bool fullDisk = probeFullDiskAccess();
+  const bool fullDisk = vicinae::permissions::probeFullDiskAccess();
   if (fullDisk != m_fullDiskAccessGranted) {
     m_fullDiskAccessGranted = fullDisk;
     emit fullDiskAccessGrantedChanged();

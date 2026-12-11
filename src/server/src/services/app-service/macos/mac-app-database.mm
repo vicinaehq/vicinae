@@ -1,5 +1,7 @@
 #include "mac-app-database.hpp"
 #include "services/app-service/abstract-app-db.hpp"
+#include "services/app-service/app-data.hpp"
+#include "services/permissions/macos-permission-service.hpp"
 
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
@@ -9,6 +11,7 @@
 #include <QDebug>
 #include <QUrl>
 
+#include <algorithm>
 #include <fstream>
 #include <set>
 #include <sys/stat.h>
@@ -526,4 +529,56 @@ bool MacAppDatabase::uninstall(const AbstractApplication &app) {
   }
 
   return true;
+}
+
+std::vector<fs::path> MacAppDatabase::appData(const AbstractApplication &app) const {
+  if (!canUninstall(app)) return {};
+
+  app_data::Identity identity;
+  fs::path library;
+
+  @autoreleasepool {
+    NSURL *bundleUrl = [NSURL fileURLWithPath:toNSString(app.path())];
+    NSDictionary *info =
+        CFBridgingRelease(CFBundleCopyInfoDictionaryInDirectory((__bridge CFURLRef)bundleUrl));
+    id bundleId = info[@"CFBundleIdentifier"];
+    if (![bundleId isKindOfClass:NSString.class] || [bundleId length] == 0) return {};
+
+    std::string const bundleIdStr = [bundleId UTF8String];
+    identity.ids = {bundleIdStr, "group." + bundleIdStr};
+
+    auto addName = [&](id name) {
+      if (![name isKindOfClass:NSString.class] || [name length] == 0) return;
+      std::string str = [name UTF8String];
+      if (std::ranges::find(identity.names, str) == identity.names.end())
+        identity.names.emplace_back(std::move(str));
+    };
+    addName(info[@"CFBundleName"]);
+    addName(info[@"CFBundleDisplayName"]);
+    addName(bundleUrl.URLByDeletingPathExtension.lastPathComponent);
+
+    NSString *userLibrary =
+        NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
+    if (!userLibrary) return {};
+    library = userLibrary.fileSystemRepresentation;
+  }
+
+  std::vector<std::string_view> dirs = {
+      "Application Support",
+      "Application Scripts",
+      "Caches",
+      "Cookies",
+      "Group Containers",
+      "HTTPStorages",
+      "LaunchAgents",
+      "Logs",
+      "Preferences",
+      "Preferences/ByHost",
+      "Saved Application State",
+      "WebKit",
+  };
+  // listing other apps' containers without FDA triggers a consent prompt
+  if (vicinae::permissions::probeFullDiskAccess()) dirs.emplace_back("Containers");
+
+  return app_data::find(library, dirs, identity);
 }

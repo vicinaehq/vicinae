@@ -125,6 +125,10 @@ bool AppService::uninstall(const AbstractApplication &app) {
   return true;
 }
 
+std::vector<std::filesystem::path> AppService::appData(const AbstractApplication &app) const {
+  return m_provider->appData(app);
+}
+
 void AppService::handleDirectoryChanged(const QString &path) {
   (void)path;
   m_rescanDebounce->start();
