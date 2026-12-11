@@ -2,6 +2,7 @@
 #include "abstract-snippet-server.hpp"
 #include <QTimer>
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -25,14 +26,15 @@ public:
   void injectUndo(unsigned backspaceCount, const std::string &trigger) override;
   void setKeyDelay(int us) override;
   bool supportsKeyInjection() const override;
-  bool usesClipboard(std::size_t) const override { return false; }
+  bool usesClipboard(std::size_t) const override { return true; }
 
   bool isRunning() const override;
 
   void ensureTapRunning();
 
   // called from the CGEventTap thread
-  void onKey(int keycode, const std::string &utf8, bool blockingMods);
+  void onKey(int keycode, const std::string &utf8, std::uint64_t flags);
+  void onFlagsChanged(std::uint64_t flags);
   void reenableTap();
 
 private:
@@ -43,11 +45,15 @@ private:
 
   void startTapThread();
   void runTap();
-  void emitExpansionLocked(const Snippet &snippet);
+  void emitExpansionLocked(const Snippet &snippet, std::uint64_t flags);
+  void dispatchTriggerLocked(const std::string &trigger);
+  void flushPendingIfMatching(std::uint64_t generation);
 
   std::vector<Snippet> m_snippets;
   std::string m_text;
   std::optional<std::string> m_undoTrigger;
+  std::optional<std::string> m_pendingTrigger;
+  std::uint64_t m_pendingGeneration = 0;
   std::mutex m_mutex;
 
   QTimer m_permissionRetryTimer;
@@ -57,5 +63,5 @@ private:
   void *m_tap = nullptr;
   void *m_source = nullptr;
   std::atomic_bool m_running{false};
-  std::atomic_int m_keyDelayUs{5000};
+  std::atomic_int m_keyDelayUs{2000};
 };

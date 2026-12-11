@@ -15,6 +15,9 @@ public:
   bool isActivatable() const override;
   bool isAlive() const override;
   QString id() const override;
+  bool snapshotClipboard() override;
+  bool hasSnapshot() const override;
+  bool restoreSnapshot() override;
 
 private:
   static constexpr int POLL_INTERVAL_MS = 500;
@@ -22,6 +25,16 @@ private:
   struct PasteboardInfo {
     bool drop = false;
     std::optional<QString> sourceApp;
+  };
+
+  struct PasteboardFlavor {
+    QString type;
+    QByteArray data;
+  };
+
+  struct PasteboardSnapshot {
+    std::vector<std::vector<PasteboardFlavor>> items;
+    long long writtenChangeCount = -1;
   };
 
   bool writeClipboard(QMimeData *data, const Clipboard::CopyOptions &options) override;
@@ -35,4 +48,5 @@ private:
   QTimer m_timer;
   long long m_lastChangeCount = -1;
   void *m_appNapActivity = nullptr;
+  std::optional<PasteboardSnapshot> m_snapshot;
 };

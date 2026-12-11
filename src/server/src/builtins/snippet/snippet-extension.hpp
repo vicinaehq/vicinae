@@ -13,6 +13,8 @@ struct SnippetPreferences {
   bool undo = true;
 #ifdef Q_OS_LINUX
   std::string layout;
+#endif
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
   int prePasteDelay = SnippetService::DEFAULT_PRE_PASTE_DELAY_MS;
   int keyDelay = SnippetService::DEFAULT_KEY_DELAY_US / 1000;
 #endif
@@ -36,18 +38,18 @@ public:
           tr(R"(XKB layout used for trigger detection (e.g. "us", "fr"). Leave empty for system default.)"),
       .required = false,
   };
+#endif
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
   PreferenceMeta prePasteDelay{
       .title = tr("Pre-paste delay (ms)"),
-      .description =
-          tr("Delay between setting clipboard and injecting paste shortcut. Increase if expansions "
-             "paste empty on slow compositors."),
+      .description = tr("Delay between deleting the trigger and injecting paste. Increase if expansions "
+                        "paste empty or out of order in slow apps."),
       .required = false,
   };
   PreferenceMeta keyDelay{
       .title = tr("Key injection delay (ms)"),
-      .description =
-          tr("Delay between injected key events. Increase if expansions produce missing or garbled "
-             "characters on slow compositors."),
+      .description = tr("Delay between injected key events. Increase if expansions drop characters "
+                        "when deleting triggers or moving the cursor."),
       .required = false,
   };
 #endif
