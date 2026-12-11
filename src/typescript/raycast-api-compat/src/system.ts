@@ -38,6 +38,31 @@ export const getFrontmostApplication =
 		return transformApp(await vicinae.getFrontmostApplication());
 	};
 
+// Raycast accepts an application object, or the name, bundle id or path of one
+const resolveAppId = async (
+	application?: RaycastApplication | string,
+): Promise<string | undefined> => {
+	if (!application) return undefined;
+	if (typeof application !== "string") return application.bundleId;
+
+	const apps = await vicinae.getApplications();
+	const app = apps.find(
+		(app) =>
+			app.id === application ||
+			app.path === application ||
+			app.name === application,
+	);
+
+	return app?.id ?? application;
+};
+
+export const open = async (
+	target: string,
+	application?: RaycastApplication | string,
+): Promise<void> => {
+	await vicinae.open(target, await resolveAppId(application));
+};
+
 export const captureException = (exception: unknown): void => {
 	// maybe one day, if we have a developer hub...
 	console.error("captureException called on", exception);
