@@ -945,7 +945,11 @@ bool ClipboardService::copySelectionRecord(const QString &id, const Clipboard::C
   // we don't want subscribers to block before the actual copy happens
   QMetaObject::invokeMethod(this, [this]() { emit selectionUpdated(); }, Qt::QueuedConnection);
 
-  return copySelection(*std::move(selection), options);
+  if (!copySelection(*selection, options)) return false;
+
+  // the monitor never sees our concealed write, so a post-paste restore would bring back the previous entry
+  m_lastSelection = std::move(selection);
+  return true;
 }
 
 QString ClipboardService::readText() { return QGuiApplication::clipboard()->text(); }
