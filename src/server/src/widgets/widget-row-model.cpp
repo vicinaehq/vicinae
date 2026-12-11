@@ -211,7 +211,7 @@ QVariantList WidgetRowModel::numbers() {
     if (position < 0)
       cards.at(row) = number;
     else
-      items.at(row)[position] = number;
+      items.at(row).replace(position, number);
   }
 
   QVariantList result;

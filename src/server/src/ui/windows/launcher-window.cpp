@@ -152,7 +152,7 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
   connect(&m_commandHoldTimer, &QTimer::timeout, this, [this]() { setCommandHeld(true); });
   m_rowNumbersHoldTimer.setSingleShot(true);
   m_rowNumbersHoldTimer.setInterval(ROW_NUMBERS_HOLD_DELAY);
-  connect(&m_rowNumbersHoldTimer, &QTimer::timeout, this, [this]() { setRowNumbersHeld(true); });
+  connect(&m_rowNumbersHoldTimer, &QTimer::timeout, this, [this] { setRowNumbersHeld(true); });
   connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *focus) {
     if (focus != m_window) {
       setCommandHeld(false);
