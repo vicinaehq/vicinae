@@ -9,6 +9,11 @@
 #ifndef Arch
   #define Arch "x64"
 #endif
+#if Arch == "arm64"
+  #define ArchAllowed "arm64"
+#else
+  #define ArchAllowed "x64compatible"
+#endif
 
 [Setup]
 AppId={{C698C8E4-B6C9-4C86-A9AA-520A6D2E45A1}
@@ -23,8 +28,8 @@ DefaultDirName={autopf}\Vicinae
 DefaultGroupName=Vicinae
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#ArchAllowed}
+ArchitecturesInstallIn64BitMode={#ArchAllowed}
 OutputBaseFilename=vicinae-{#Arch}-setup
 Compression=lzma2
 SolidCompression=yes
