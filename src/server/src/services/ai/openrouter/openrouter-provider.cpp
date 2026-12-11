@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <optional>
 #include <ranges>
-#include "services/ai/openrouter/speaker-markers.hpp"
+#include "services/ai/fish-audio/fish-audio-transcript.hpp"
 
 namespace AI {
 
@@ -61,11 +61,18 @@ QFuture<Result<ModelList>> OpenRouterProvider::fetchModels() {
 
 QFuture<TranscriptionResult> OpenRouterProvider::transcribe(Audio::Recording recording,
                                                             const TranscriptionOptions &opts) {
-  return OpenAICompatibleProvider::transcribe(std::move(recording), opts)
-      .then([](TranscriptionResult res) -> TranscriptionResult {
-        if (res) res->text = openrouter::stripSpeakerMarkers(res->text);
-        return res;
-      });
+  auto resolved = opts;
+  if (!resolved.model) {
+    if (auto best = findBestModel(Capability::Transcription)) resolved.model = best->id;
+  }
+
+  auto future = OpenAICompatibleProvider::transcribe(std::move(recording), resolved);
+  if (!resolved.model || !resolved.model->starts_with("fish-audio/")) return future;
+
+  return future.then([](TranscriptionResult res) -> TranscriptionResult {
+    if (res) res->text = fish::stripAnnotations(res->text);
+    return res;
+  });
 }
 
 } // namespace AI
