@@ -185,7 +185,8 @@ Item {
                 enabled: root.interactive && root.resizeIndex < 0 && !root.cancelling
                 target: null
                 yAxis.enabled: false
-                dragThreshold: 4
+                // as in Raycast: up to 3 pt of movement is still a click
+                dragThreshold: 3
                 cursorShape: Qt.ClosedHandCursor
                 onActiveChanged: {
                     if (active) {

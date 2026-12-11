@@ -103,7 +103,8 @@ Item {
             height: (root.height - 10) / 3
             onActivated: root.itemActivated(index)
             count: root.items.length
-            tooltip: line.modelData.iconTooltip ?? ""
+            // as in Raycast, a title cut short shows in full on hover
+            tooltip: line.modelData.iconTooltip || (lineTitle.truncated ? line.modelData.title : "")
 
             Row {
                 anchors.left: parent.left

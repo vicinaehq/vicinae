@@ -50,7 +50,7 @@ Item {
 
             WidgetItemCell {
                 id: stat
-                width: parent.width / root.items.length
+                width: (root.width - root.ringsWidth) / root.items.length
                 height: root.height
                 onActivated: root.itemActivated(index)
                 count: root.items.length
@@ -117,7 +117,7 @@ Item {
             required property var modelData
             required property int index
             readonly property real size: 43 - index * 10
-            anchors.verticalCenter: parent.verticalCenter
+            y: Math.round((root.height - height) / 2)
             x: root.width - 12 - 43 + index * 5
             width: size
             height: size
