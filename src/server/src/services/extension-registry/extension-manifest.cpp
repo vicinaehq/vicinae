@@ -5,6 +5,7 @@
 #include <glaze/json/minify.hpp>
 #include <glaze/json/raw_string.hpp>
 #include <map>
+#include "utils/capabilities.hpp"
 #include "utils.hpp"
 #include "vicinae.hpp"
 
@@ -96,6 +97,25 @@ using namespace manifest_json;
 
 QString qstr(const std::string &str) { return QString::fromStdString(str); }
 
+// A default is either one value or one per platform, spelled `{ "Linux": ..., "macOS": ... }`.
+// An object that names no value for the platform we run on leaves the preference without a default.
+std::optional<glz::generic> platformDefault(glz::generic value) {
+  if (!value.is_object()) return value;
+
+  for (auto &[key, entry] : value.get_object()) {
+    if (qstr(key).toLower() == platform::extensionPlatform()) return std::move(entry);
+  }
+
+  return std::nullopt;
+}
+
+// defaults that name a file, a directory, or an application use `~` for the home directory
+glz::generic expandDefaultPath(glz::generic value) {
+  if (!value.is_string()) return value;
+
+  return expandPath(value.get_string()).string();
+}
+
 std::expected<std::chrono::seconds, QString> parseInterval(std::string_view str) {
   if (str.empty()) return std::unexpected(QString("interval is empty"));
 
@@ -141,9 +161,15 @@ Preference parsePreference(RawPreference &raw) {
   base.setName(qstr(raw.name));
   base.setPlaceholder(qstr(raw.placeholder));
   base.setRequired(raw.required);
-  if (raw.defaultValue) base.setDefaultValue(std::move(*raw.defaultValue));
 
   const auto &type = raw.type;
+  const bool isPath = type == "file" || type == "directory" || type == "appPicker";
+
+  if (raw.defaultValue) {
+    if (auto value = platformDefault(std::move(*raw.defaultValue))) {
+      base.setDefaultValue(isPath ? expandDefaultPath(std::move(*value)) : std::move(*value));
+    }
+  }
 
   if (type == "textfield") {
     base.setData(Preference::TextData());
