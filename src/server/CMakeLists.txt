@@ -225,6 +225,8 @@ set(SRCS
 
 	src/actions/calculator-actions.hpp
 	src/actions/calculator-actions.cpp
+	src/actions/color-actions.hpp
+	src/actions/color-actions.cpp
 
 	src/actions/root-search-actions.hpp
 	src/actions/root-search-actions.cpp
@@ -1446,9 +1448,11 @@ set(VICINAE_QML_FILES
 	src/ui/qml/launcher/FooterToast.qml
 	src/ui/qml/controls/ShortcutBadge.qml
 	src/ui/qml/controls/TextBadge.qml
+	src/ui/qml/controls/ColorSwatch.qml
 	src/ui/qml/views/CommandListView.qml
 	src/ui/qml/views/CalcHistoryListView.qml
 	src/ui/qml/list/CalculatorResultDelegate.qml
+	src/ui/qml/list/ColorResultDelegate.qml
 	src/ui/qml/views/ThemeListView.qml
 	src/ui/qml/list/ThemeItemDelegate.qml
 	src/ui/qml/views/GenericGridView.qml

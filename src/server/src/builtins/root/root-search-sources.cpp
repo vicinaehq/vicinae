@@ -1,6 +1,7 @@
 #include "builtins/root/root-search-sources.hpp"
 #include "actions/app-actions.hpp"
 #include "actions/calculator-actions.hpp"
+#include "actions/color-actions.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "actions/clipboard-actions.hpp"
 #include "theme/colors.hpp"
@@ -30,6 +31,9 @@ const QHash<int, QByteArray> &customRoleNames() {
       {CalcAnswer, "calcAnswer"},
       {CalcAnswerUnit, "calcAnswerUnit"},
       {IsFile, "isFile"},
+      {IsColor, "isColor"},
+      {ColorValue, "colorValue"},
+      {ColorNotation, "colorNotation"},
   };
   return roles;
 }
@@ -46,6 +50,9 @@ const QHash<int, QVariant> &customRoleDefaults() {
       {CalcAnswer, QString()},
       {CalcAnswerUnit, QString()},
       {IsFile, false},
+      {IsColor, false},
+      {ColorValue, QString()},
+      {ColorNotation, QString()},
   };
   return defaults;
 }
@@ -180,6 +187,50 @@ std::unique_ptr<ActionPanelState> RootCalculatorSection::actionPanel(int) const 
   section->addAction(new PutCalculatorAnswerInSearchBar(*m_result));
   section->addAction(new OpenCalculatorHistoryAction());
 
+  return panel;
+}
+
+void RootColorSection::setResult(std::optional<ColorResult> result) { m_result = std::move(result); }
+
+QString RootColorSection::itemId(int) const {
+  return m_result ? QStringLiteral("color:") + m_result->input : QString();
+}
+
+QString RootColorSection::itemTitle(int) const { return m_result ? m_result->input : QString(); }
+
+std::optional<ImageURL> RootColorSection::itemIcon(int) const {
+  return ImageURL::builtin(BuiltinIcon::Swatch);
+}
+
+QVariant RootColorSection::customData(int, int role) const {
+  if (role == IsColor) return true;
+  if (!m_result) return {};
+  switch (role) {
+  case ColorValue: {
+    const auto &c = m_result->parsed.color;
+    return QColor::fromRgbF(std::clamp(c.r, 0.0, 1.0), std::clamp(c.g, 0.0, 1.0), std::clamp(c.b, 0.0, 1.0),
+                            std::clamp(c.alpha, 0.0, 1.0))
+        .name(QColor::HexArgb);
+  }
+  case ColorNotation:
+    return QString::fromUtf8(color::notationName(m_result->parsed.notation));
+  default:
+    return {};
+  }
+}
+
+QHash<int, QByteArray> RootColorSection::customRoleNames() const { return root_search::customRoleNames(); }
+QHash<int, QVariant> RootColorSection::customRoleDefaults() const {
+  return root_search::customRoleDefaults();
+}
+
+std::unique_ptr<ActionPanelState> RootColorSection::actionPanel(int) const {
+  if (!m_result) return nullptr;
+  auto panel = std::make_unique<ListActionPanelState>();
+  auto *section = panel->createSection();
+  auto *copy = new CopyColorAsAction(m_result->parsed.color);
+  copy->setPrimary(true);
+  section->addAction(copy);
   return panel;
 }
 

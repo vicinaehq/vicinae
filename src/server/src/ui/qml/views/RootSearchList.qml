@@ -34,6 +34,9 @@ GenericListView {
         required property string calcAnswer
         required property string calcAnswerUnit
         required property bool isFile
+        required property bool isColor
+        required property string colorValue
+        required property string colorNotation
         required property bool isDraggable
 
         sourceComponent: {
@@ -41,6 +44,8 @@ GenericListView {
                 return sectionComponent;
             if (isCalculator)
                 return calculatorComponent;
+            if (isColor)
+                return colorComponent;
             return itemComponent;
         }
 
@@ -60,6 +65,20 @@ GenericListView {
                 calcQuestionUnit: delegateLoader.calcQuestionUnit
                 calcAnswer: delegateLoader.calcAnswer
                 calcAnswerUnit: delegateLoader.calcAnswerUnit
+                quickAccessIndex: delegateLoader.quickAccessIndex
+                selected: searchListView.currentIndex === delegateLoader.index
+                onClicked: searchListView.currentIndex = delegateLoader.index
+                onActivated: searchListView.itemActivated(delegateLoader.index)
+            }
+        }
+
+        Component {
+            id: colorComponent
+            ColorResultDelegate {
+                width: delegateLoader.width
+                colorInput: delegateLoader.title
+                colorValue: delegateLoader.colorValue
+                colorNotation: delegateLoader.colorNotation
                 quickAccessIndex: delegateLoader.quickAccessIndex
                 selected: searchListView.currentIndex === delegateLoader.index
                 onClicked: searchListView.currentIndex = delegateLoader.index

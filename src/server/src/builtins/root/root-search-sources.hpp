@@ -5,6 +5,7 @@
 #include "services/files-service/abstract-file-indexer.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include "services/update/update-service.hpp"
+#include "utils/color.hpp"
 #include <QCoreApplication>
 #include <memory>
 #include <optional>
@@ -26,6 +27,9 @@ enum RootSearchRole {
   CalcAnswer,
   CalcAnswerUnit,
   IsFile,
+  IsColor,
+  ColorValue,
+  ColorNotation,
 };
 
 struct OwnedResult {
@@ -102,6 +106,30 @@ public:
 
 private:
   std::optional<AbstractCalculatorBackend::CalculatorResult> m_result;
+};
+
+struct ColorResult {
+  QString input;
+  color::Parsed parsed;
+};
+
+class RootColorSection : public SectionSource {
+  Q_DECLARE_TR_FUNCTIONS(RootColorSection)
+public:
+  QString sectionName() const override { return tr("Color"); }
+  int count() const override { return m_result ? 1 : 0; }
+  QString itemId(int) const override;
+  QString itemTitle(int) const override;
+  std::optional<ImageURL> itemIcon(int) const override;
+  QVariant customData(int i, int role) const override;
+  QHash<int, QByteArray> customRoleNames() const override;
+  QHash<int, QVariant> customRoleDefaults() const override;
+  std::unique_ptr<ActionPanelState> actionPanel(int) const override;
+
+  void setResult(std::optional<ColorResult> result);
+
+private:
+  std::optional<ColorResult> m_result;
 };
 
 class RootUpdateSection : public SectionSource {
