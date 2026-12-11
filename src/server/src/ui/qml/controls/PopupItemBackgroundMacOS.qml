@@ -3,14 +3,15 @@ import QtQuick
 import Vicinae
 
 SourceBlendRect {
-    readonly property PopupItemBackground control: parent as PopupItemBackground
-    radius: control?.radius ?? 0
-    backgroundColor: Config.blurEnabled ? "transparent" : Config.withAlpha(Theme.popoverBackground, control?.backgroundOpacity ?? 0)
+    property bool selected: false
+    property bool hovered: false
+    property real backgroundOpacity: 0
+    backgroundColor: Config.blurEnabled ? "transparent" : Config.withAlpha(Theme.popoverBackground, backgroundOpacity)
     color: {
         if (Config.blurEnabled)
-            return control?.selected ? MaterialColorsMacOS.selection(true) : control?.hovered ? MaterialColorsMacOS.hover : "transparent";
-        const fill = control?.selected ? Theme.listItemSelectionBg : control?.hovered ? Theme.listItemHoverBg : Theme.popoverBackground;
-        const alpha = control?.selected || control?.hovered ? Config.popupSurfaceOpacity : control?.backgroundOpacity ?? 0;
+            return selected ? MaterialColorsMacOS.selection(true) : hovered ? MaterialColorsMacOS.hover : "transparent";
+        const fill = selected ? Theme.listItemSelectionBg : hovered ? Theme.listItemHoverBg : Theme.popoverBackground;
+        const alpha = selected || hovered ? Config.popupSurfaceOpacity : backgroundOpacity;
         return Config.withAlpha(fill, alpha);
     }
 }
