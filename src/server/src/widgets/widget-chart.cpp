@@ -54,12 +54,13 @@ thin(std::vector<std::pair<double, std::optional<double>>> timed, double start, 
     }
 
     std::vector<std::size_t> keep;
-    if (low) keep.push_back(*low);
-    if (high && high != low) keep.push_back(*high);
-    if (gap) keep.push_back(gapIndex);
+    keep.reserve(3);
+    if (low) keep.emplace_back(*low);
+    if (high && high != low) keep.emplace_back(*high);
+    if (gap) keep.emplace_back(gapIndex);
     std::ranges::sort(keep);
     for (const auto index : keep)
-      out.push_back(timed.at(index));
+      out.emplace_back(timed.at(index));
   }
 
   return out;
@@ -102,7 +103,7 @@ Geometry compute(const Input &input) {
 
     readings.reserve(timed.size());
     for (const auto &[time, value] : timed) {
-      readings.push_back({.x = to > from ? (time - from) / (to - from) : 0.0, .value = value});
+      readings.emplace_back(Reading{.x = to > from ? (time - from) / (to - from) : 0.0, .value = value});
     }
   } else {
     if (input.start || input.end) geometry.warnings.emplace_back("start and end only apply to timed points");
@@ -124,7 +125,7 @@ Geometry compute(const Input &input) {
     readings.reserve(count);
     for (std::size_t i = 0; i < count; ++i) {
       const double x = count > 1 ? static_cast<double>(i) / static_cast<double>(count - 1) : 0.5;
-      readings.push_back({.x = x, .value = values.at(i)});
+      readings.emplace_back(Reading{.x = x, .value = values.at(i)});
     }
   }
 
@@ -165,15 +166,16 @@ Geometry compute(const Input &input) {
   }
 
   std::vector<Point> current;
+  current.reserve(readings.size());
   for (const auto &reading : readings) {
     if (!reading.value) {
-      if (!current.empty()) geometry.segments.push_back(std::move(current));
+      if (!current.empty()) geometry.segments.emplace_back(std::move(current));
       current.clear();
       continue;
     }
-    current.push_back({.x = reading.x, .y = project(*reading.value)});
+    current.emplace_back(Point{.x = reading.x, .y = project(*reading.value)});
   }
-  if (!current.empty()) geometry.segments.push_back(std::move(current));
+  if (!current.empty()) geometry.segments.emplace_back(std::move(current));
 
   return geometry;
 }

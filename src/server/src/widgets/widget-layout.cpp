@@ -15,12 +15,12 @@ bool isCardSize(int size) { return std::ranges::contains(CARD_SIZES, size); }
 void compositions(std::size_t count, int remaining, std::vector<int> &current,
                   std::vector<std::vector<int>> &out) {
   if (current.size() == count) {
-    if (remaining == 0) out.push_back(current);
+    if (remaining == 0) out.emplace_back(current);
     return;
   }
   for (const int size : CARD_SIZES) {
     if (size > remaining) break;
-    current.push_back(size);
+    current.emplace_back(size);
     compositions(count, remaining - size, current, out);
     current.pop_back();
   }
@@ -67,6 +67,7 @@ std::optional<std::vector<int>> resize(std::span<const int> sizes, std::size_t i
 
   std::vector<std::vector<int>> candidates;
   std::vector<int> current;
+  current.reserve(sizes.size());
   compositions(sizes.size(), ROW_UNITS, current, candidates);
 
   std::optional<std::vector<int>> best;
