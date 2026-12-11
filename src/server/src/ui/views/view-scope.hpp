@@ -1,42 +1,45 @@
 #pragma once
-#include "common/context.hpp"
-#include "navigation-controller.hpp"
-#include "service-registry.hpp"
+#include "command/argument.hpp"
+#include <QString>
+#include <functional>
+#include <memory>
+#include <optional>
+
+class ActionPanelState;
+class BaseView;
+class ImageURL;
+class NavigationController;
+class ServiceRegistry;
+struct ApplicationContext;
+struct CloseWindowOptions;
 
 class ViewScope {
 public:
   ViewScope() = default;
   ViewScope(ApplicationContext *ctx, const BaseView *owner) : m_ctx(ctx), m_owner(owner) {}
 
-  void setActions(std::unique_ptr<ActionPanelState> panel) const {
-    nav()->setActions(std::move(panel), m_owner);
-  }
-  void clearActions() const { nav()->clearActions(m_owner); }
-  void setNavigationTitle(const QString &title) const { nav()->setNavigationTitle(title, m_owner); }
-  void setLoading(bool value) const { nav()->setLoading(value, m_owner); }
+  void setActions(std::unique_ptr<ActionPanelState> panel) const;
+  void clearActions() const;
+  void setNavigationTitle(const QString &title) const;
+  void setLoading(bool value) const;
 
-  bool executePrimaryAction() const { return nav()->executePrimaryAction(); }
-  void closeWindow(const CloseWindowOptions &opts = {}) const { nav()->closeWindow(opts); }
-  void pushView(BaseView *view) const { nav()->pushView(view); }
-  template <typename T> void pushView() const { nav()->pushView<T>(); }
-  void showHud(const QString &title, const std::optional<ImageURL> &icon = std::nullopt) const {
-    nav()->showHud(title, icon);
-  }
-  void confirmAlert(const QString &title, const QString &desc, const std::function<void()> &onConfirm) const {
-    nav()->confirmAlert(title, desc, onConfirm);
-  }
-  const NavigationController::ViewState *topState() const { return nav()->topState(); }
-  ArgumentValues completionValues() const { return nav()->completionValues(); }
-  void createCompletion(const ArgumentList &args, const ImageURL &icon) const {
-    nav()->createCompletion(args, icon);
-  }
-  void destroyCurrentCompletion() const { nav()->destroyCurrentCompletion(); }
+  bool executePrimaryAction() const;
+  void closeWindow() const;
+  void closeWindow(const CloseWindowOptions &opts) const;
+  void pushView(BaseView *view) const;
+  template <typename T> void pushView() const { pushView(new T); }
+  void showHud(const QString &title) const;
+  void showHud(const QString &title, const std::optional<ImageURL> &icon) const;
+  void confirmAlert(const QString &title, const QString &desc, const std::function<void()> &onConfirm) const;
+  ArgumentValues completionValues() const;
+  void createCompletion(const ArgumentList &args, const ImageURL &icon) const;
+  void destroyCurrentCompletion() const;
 
-  ServiceRegistry *services() const { return m_ctx->services; }
+  ServiceRegistry *services() const;
   ApplicationContext *appContext() const { return m_ctx; }
 
 private:
-  NavigationController *nav() const { return m_ctx->navigation.get(); }
+  NavigationController *nav() const;
 
   ApplicationContext *m_ctx = nullptr;
   const BaseView *m_owner = nullptr;

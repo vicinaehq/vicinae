@@ -1,5 +1,6 @@
 #include "builtins/vicinae/local-storage-view-host.hpp"
 #include "service-registry.hpp"
+#include "services/local-storage/local-storage-service.hpp"
 
 void LocalStorageViewHost::initialize() {
   BaseView::initialize();

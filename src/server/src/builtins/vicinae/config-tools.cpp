@@ -4,6 +4,7 @@
 #include <QFile>
 #include "config-tools.hpp"
 #include "config/config.hpp"
+#include <glaze/json/prettify.hpp>
 
 // not anonymous: glaze can't reflect types with internal linkage
 namespace config_tools {

@@ -2,6 +2,7 @@
 #include "environment.hpp"
 #include "internal/wayland/xdg-activation.hpp"
 #include "services/app-service/abstract-app-db.hpp"
+#include "services/app-service/app-preferences.hpp"
 #include "services/app-service/xdg/xdg-app.hpp"
 #include "utils.hpp"
 #include "xdgpp/desktop-entry/entry.hpp"

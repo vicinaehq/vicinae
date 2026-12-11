@@ -8,6 +8,8 @@
 #include "ui/views/view-scope.hpp"
 #include <algorithm>
 #include <qevent.h>
+#include "config/config.hpp"
+#include "navigation-controller.hpp"
 
 void RootViewHost::initialize() {
   using namespace std::chrono_literals;

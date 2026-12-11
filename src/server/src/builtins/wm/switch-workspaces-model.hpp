@@ -11,6 +11,8 @@
 #include "ui/views/list-accessory.hpp"
 #include <QCoreApplication>
 #include <ranges>
+#include "navigation-controller.hpp"
+#include "service-registry.hpp"
 
 struct WorkspaceInfo {
   std::optional<AbstractWindowManager::Screen> screen;

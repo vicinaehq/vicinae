@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <fstream>
 #include <glaze/core/common.hpp>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include <ranges>
 
 struct NewsState {

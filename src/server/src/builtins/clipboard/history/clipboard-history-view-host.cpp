@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QUrl>
+#include "command/command-controller.hpp"
 
 static QString kindLabel(ClipboardOfferKind kind) {
   switch (kind) {

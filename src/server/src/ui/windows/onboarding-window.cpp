@@ -18,7 +18,7 @@
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <filesystem>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 
 #ifdef Q_OS_MACOS
 #include "ui/quick/macos-chrome-attached.hpp"

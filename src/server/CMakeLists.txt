@@ -498,6 +498,7 @@ set(SRCS
 	src/services/root-item-manager/visit-tracker.cpp
 	
 	src/services/app-service/app-service.hpp
+	src/services/app-service/abstract-app-db.cpp
 	src/services/app-service/app-service.cpp
 
 	src/services/glyph-service/glyph-service.hpp
@@ -783,6 +784,7 @@ set(SRCS
 	src/builtins/vicinae/emoji-grid-model.cpp
 	src/builtins/vicinae/emoji-grid-view-host.hpp
 	src/ui/views/view-utils.cpp
+	src/ui/views/view-scope.cpp
 	src/extension/views/extension-view-host.hpp
 	src/extension/views/extension-view-host.cpp
 	src/extension/views/extension-error-view-host.hpp

@@ -9,6 +9,7 @@
 #include <vector>
 #include <qnamespace.h>
 #include <qstring.h>
+#include "command/preference-fwd.hpp"
 #include "ui/image/url.hpp"
 
 using PreferenceValues = glz::generic::object_t;
@@ -145,8 +146,6 @@ public:
 
   Preference() = default;
 };
-
-using PreferenceList = std::vector<Preference>;
 
 namespace preferences {
 

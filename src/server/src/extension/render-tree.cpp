@@ -1,6 +1,6 @@
 #include <QDebug>
 #include <algorithm>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include <tuple>
 #include "extension/render-tree.hpp"
 

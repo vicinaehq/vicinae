@@ -1,4 +1,5 @@
 #include "win-app-database.hpp"
+#include "services/app-service/app-preferences.hpp"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

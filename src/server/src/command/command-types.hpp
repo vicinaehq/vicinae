@@ -1,12 +1,13 @@
 #pragma once
 #include <QString>
 #include <cstdint>
-#include <glaze/glaze.hpp>
-#include <qjsonobject.h>
+#include <memory>
+#include <optional>
+#include <utility>
+#include <vector>
 
 class CommandContext;
-
-using LaunchContext = glz::generic;
+struct LaunchContext;
 
 /**
  * Who asked for a command to run. Launcher means the user is interacting with the launcher, the others
@@ -17,7 +18,8 @@ enum class LaunchSource : std::uint8_t { Launcher, Shortcut, External };
 struct LaunchProps {
   QString query;
   std::vector<std::pair<QString, QString>> arguments;
-  std::optional<LaunchContext> launchContext;
+  /// Defined in command/launch-context.hpp
+  std::shared_ptr<const LaunchContext> launchContext;
   std::optional<QString> fallbackText;
   std::optional<QString> cwd;
   LaunchSource source = LaunchSource::Launcher;

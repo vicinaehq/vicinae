@@ -6,6 +6,7 @@
 #include <common/file-category.hpp>
 #include <QFileInfo>
 #include <ranges>
+#include "command/command-controller.hpp"
 
 using namespace std::chrono_literals;
 
