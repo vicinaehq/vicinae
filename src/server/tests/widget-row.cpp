@@ -51,6 +51,13 @@ TEST_CASE("adding a widget shares the row out equally", "[widget-row]") {
   CHECK(entries(add(row({{"a", 3}, {"b", 3}, {"c", 3}, {"d", 3}}), "e")).size() == 4);
 }
 
+TEST_CASE("a widget dropped before another takes its place", "[widget-row]") {
+  CHECK(entries(add(row({{"a", 6}, {"b", 6}}), "c", "a")) == Slots{{"c", 4}, {"a", 4}, {"b", 4}});
+  CHECK(entries(add(row({{"a", 6}, {"b", 6}}), "c", "b")) == Slots{{"a", 4}, {"c", 4}, {"b", 4}});
+  // before a widget that isn't there: at the end
+  CHECK(entries(add(row({{"a", 6}, {"b", 6}}), "c", "x")) == Slots{{"a", 4}, {"b", 4}, {"c", 4}});
+}
+
 TEST_CASE("removing a widget shares the row out equally again", "[widget-row]") {
   const std::array b{std::string("b")};
   CHECK(entries(remove(row({{"a", 3}, {"b", 3}, {"c", 6}}), b)) == Slots{{"a", 6}, {"c", 6}});

@@ -48,8 +48,8 @@ using Row = std::vector<config::WidgetSlot>;
 
 // without duplicates, and without the widgets past the fourth
 Row normalized(Row row);
-// adding or removing widgets shares the row out equally
-Row add(Row row, const std::string &id);
+// adding or removing widgets shares the row out equally; a widget added `before` another takes its place
+Row add(Row row, const std::string &id, std::string_view before = {});
 Row remove(Row row, std::span<const std::string> ids);
 // `from` takes the place of `to`, the widgets in between shift over, sizes go with their widgets
 Row moveTo(Row row, std::string_view from, std::string_view to);

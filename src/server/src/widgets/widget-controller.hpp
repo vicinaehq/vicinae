@@ -88,7 +88,8 @@ public:
   bool isFull() const;
   bool contains(const std::string &id) const;
 
-  bool add(const std::string &id);
+  // `position` is where it goes among the cards shown, the end when past them
+  bool add(const std::string &id, int position = -1);
   bool remove(const std::string &id);
   bool move(int index, int offset);
   bool canMove(int index, int offset) const;

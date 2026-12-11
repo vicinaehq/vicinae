@@ -413,14 +413,16 @@ bool WidgetController::contains(const std::string &id) const {
   return std::ranges::any_of(m_cards, [&](const auto &card) { return card->id == id; });
 }
 
-bool WidgetController::add(const std::string &id) {
+bool WidgetController::add(const std::string &id, int position) {
   if (isFull() || contains(id) || !findWidget(id)) return false;
+
+  const std::string before = position >= 0 && position < std::ssize(m_cards) ? m_cards.at(position)->id : "";
 
   auto row = configuredRow();
   // widgets that aren't installed make room for one that is
   if (row.size() >= widget_layout::MAX_CARDS)
     std::erase_if(row, [this](const auto &slot) { return !findWidget(slot.id); });
-  saveRow(widget_layout::add(std::move(row), id));
+  saveRow(widget_layout::add(std::move(row), id, before));
   return true;
 }
 

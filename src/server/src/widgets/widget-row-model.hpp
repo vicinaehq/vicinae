@@ -56,7 +56,7 @@ public:
   QVariantList sizes() const;
   bool dragging() const { return m_dragging; }
   void setDragging(bool dragging);
-  void cancelDrag();
+  Q_INVOKABLE void cancelDrag();
 
   Q_INVOKABLE void select(int index);
   Q_INVOKABLE void clearSelection();
@@ -65,6 +65,9 @@ public:
   Q_INVOKABLE void togglePlayback(int index);
   Q_INVOKABLE void setPage(int index, int page);
   Q_INVOKABLE void moveTo(int from, int to);
+  // a widget dropped at `position`, before the card there or after the last
+  Q_INVOKABLE void insert(const QString &widgetId, int position);
+  Q_INVOKABLE void remove(int index);
   // the sizes of the row with the card at the valid size closest to `units`
   Q_INVOKABLE QVariantList nearestSizes(int index, double units) const;
   Q_INVOKABLE void setSize(int index, int size);

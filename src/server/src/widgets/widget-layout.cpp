@@ -153,9 +153,10 @@ Row normalized(Row row) {
   return out;
 }
 
-Row add(Row row, const std::string &id) {
+Row add(Row row, const std::string &id, std::string_view before) {
   if (row.size() >= MAX_CARDS || std::ranges::contains(row, id, &config::WidgetSlot::id)) return row;
-  row.emplace_back(config::WidgetSlot{.id = id, .size = ROW_UNITS});
+  row.emplace(std::ranges::find(row, before, &config::WidgetSlot::id),
+              config::WidgetSlot{.id = id, .size = ROW_UNITS});
   return shared(std::move(row));
 }
 

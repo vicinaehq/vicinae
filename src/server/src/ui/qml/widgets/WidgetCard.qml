@@ -73,9 +73,8 @@ Item {
         id: cardHover
     }
 
-    // a press that turns into a drag of the card is not a click
+    // a press that turns into a drag of the card is not a click; a preview takes clicks as a whole
     TapHandler {
-        enabled: root.interactive
         gesturePolicy: TapHandler.ReleaseWithinBounds
         onTapped: root.activated()
     }
@@ -276,12 +275,5 @@ Item {
         WidgetTimer {
             content: root.content
         }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        visible: !root.interactive
-        hoverEnabled: false
-        onClicked: root.activated()
     }
 }

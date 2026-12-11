@@ -184,6 +184,18 @@ void WidgetRowModel::cancelDrag() {
 
 void WidgetRowModel::moveTo(int from, int to) { m_controller.moveTo(cardIndex(from), cardIndex(to)); }
 
+void WidgetRowModel::insert(const QString &widgetId, int position) {
+  m_controller.add(widgetId.toStdString(), cardIndex(position));
+}
+
+void WidgetRowModel::remove(int index) {
+  const int card = cardIndex(index);
+  if (card < 0) return;
+  // a copy: removing the card destroys it
+  const auto id = m_controller.cards().at(card)->id;
+  m_controller.remove(id);
+}
+
 QVariantList WidgetRowModel::nearestSizes(int index, double units) const {
   const int card = cardIndex(index);
   std::optional<std::vector<int>> best;
