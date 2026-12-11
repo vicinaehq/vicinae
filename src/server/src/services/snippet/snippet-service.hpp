@@ -86,7 +86,11 @@ public:
     return res;
   }
 
+#ifdef Q_OS_MACOS
+  static constexpr int DEFAULT_PRE_PASTE_DELAY_MS = 25;
+#else
   static constexpr int DEFAULT_PRE_PASTE_DELAY_MS = 0;
+#endif
   static constexpr int DEFAULT_KEY_DELAY_US = 2000;
 
   bool isServerRunning() { return m_server.isRunning(); }
@@ -150,10 +154,24 @@ private:
     if (m_keyDelayUs != DEFAULT_KEY_DELAY_US) { m_server.setKeyDelay(m_keyDelayUs); }
   }
 
+  static int utf8CodepointCount(std::string_view text) {
+    return static_cast<int>(
+        std::ranges::count_if(text, [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }));
+  }
+
+  static int utf16CodepointCount(QStringView text) {
+    int count = 0;
+    for (qsizetype i = 0; i < text.size(); ++i) {
+      if (text[i].isHighSurrogate() && i + 1 < text.size() && text[i + 1].isLowSurrogate()) { ++i; }
+      ++count;
+    }
+    return count;
+  }
+
   void handleUndo(const std::string &trigger) {
     if (!m_undoEnabled || !m_undoRecord || m_undoRecord->trigger != trigger) return;
 
-    const int backspaceCount = static_cast<int>(m_undoRecord->expandedText.size()) - 1;
+    const int backspaceCount = std::max(0, utf16CodepointCount(m_undoRecord->expandedText) - 1);
     m_undoRecord.reset();
     m_server.injectUndo(backspaceCount, trigger);
   }
@@ -179,7 +197,7 @@ private:
     qInfo().nospace() << "Snippet expansion: keyword=\"" << keyword
                       << "\" app=" << (frontmost ? frontmost->id() : "<unknown>") << " terminal=" << terminal;
 
-    const int charsToDelete = static_cast<int>(keyword.size()) + (snippet->expansion->word ? 1 : 0);
+    const int charsToDelete = utf8CodepointCount(keyword) + (snippet->expansion->word ? 1 : 0);
 
     const auto *text = std::get_if<snippet::TextSnippet>(&snippet->data);
     if (!text) return;
@@ -194,7 +212,10 @@ private:
 
     const bool usesClipboard = m_server.usesClipboard(expanded.size());
 
-    if (usesClipboard) { m_clipboard.copyText(expanded, {.concealed = true}); }
+    if (usesClipboard) {
+      m_clipboard.snapshotClipboard();
+      m_clipboard.copyText(expanded, {.concealed = true, .transient = true});
+    }
 
     if (!result.cursorPos) {
       m_undoRecord = UndoRecord{.trigger = keyword, .expandedText = expanded};
@@ -203,9 +224,8 @@ private:
     }
 
     int cursorLeftMoves = 0;
-    if (result.cursorPos) {
-      int moves = static_cast<int>(expanded.size()) - *result.cursorPos;
-      if (moves > 0) { cursorLeftMoves = moves; }
+    if (result.cursorPos && *result.cursorPos < expanded.size()) {
+      cursorLeftMoves = utf16CodepointCount(QStringView(expanded).sliced(*result.cursorPos));
     }
 
     m_server.injectExpand(expanded.toStdString(), charsToDelete, m_prePasteDelay * 1000, terminal,
