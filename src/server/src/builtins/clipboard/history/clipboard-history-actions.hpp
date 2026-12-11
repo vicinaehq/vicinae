@@ -41,6 +41,50 @@ public:
       : AbstractAction(tr("Copy to clipboard"), BuiltinIcon::CopyClipboard), m_id(id) {}
 };
 
+class PasteClipboardSelectionAsPlainText : public PasteToFocusedWindowAction {
+  Q_DECLARE_TR_FUNCTIONS(PasteClipboardSelectionAsPlainText)
+  QString m_id;
+  void execute(ApplicationContext *ctx) override {
+    auto clipman = ctx->services->clipman();
+    auto text = clipman->selectionPlainText(m_id);
+
+    if (!text) {
+      ctx->services->toastService()->failure(tr("Failed to read clipboard data"));
+      return;
+    }
+
+    clipman->bubbleUpSelection(m_id);
+    setConcealed();
+    loadClipboardData(Clipboard::Text{*std::move(text)});
+    PasteToFocusedWindowAction::execute(ctx);
+  }
+
+public:
+  QString title() const override { return tr("Paste as plain text"); }
+  PasteClipboardSelectionAsPlainText(const QString &id) : m_id(id) {}
+};
+
+class CopyClipboardSelectionAsPlainText : public AbstractAction {
+  Q_DECLARE_TR_FUNCTIONS(CopyClipboardSelectionAsPlainText)
+  QString m_id;
+  void execute(ApplicationContext *ctx) override {
+    auto clipman = ctx->services->clipman();
+    auto text = clipman->selectionPlainText(m_id);
+
+    if (text && clipman->bubbleUpSelection(m_id) &&
+        clipman->copyContent(Clipboard::Text{*std::move(text)}, {.concealed = true})) {
+      ctx->navigation->showHud(tr("Copied as plain text"));
+      return;
+    }
+
+    ctx->services->toastService()->failure(tr("Failed to copy to clipboard"));
+  }
+
+public:
+  CopyClipboardSelectionAsPlainText(const QString &id)
+      : AbstractAction(tr("Copy as plain text"), BuiltinIcon::CopyClipboard), m_id(id) {}
+};
+
 /**
  * Opens the selection's main offer with the given application.
  * The offer is only exported to a file when the action is executed.
