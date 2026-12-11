@@ -24,8 +24,10 @@ std::unique_ptr<ActionPanelState> CopyColorAsAction::buildState(ApplicationConte
       {Format::Lch, QStringLiteral("LCH")},
       {Format::Oklab, QStringLiteral("Oklab")},
       {Format::Oklch, QStringLiteral("Oklch")},
+#ifdef Q_OS_MACOS
       {Format::NSColor, QStringLiteral("NSColor (macOS)")},
       {Format::UIColor, QStringLiteral("UIColor (iOS)")},
+#endif
   });
 
   auto panel = std::make_unique<ActionPanelState>();
