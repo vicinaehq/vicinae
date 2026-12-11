@@ -8,6 +8,12 @@ type VicinaGlobal = {
 	preferences: any;
 	navigationContext: any;
 	renderer?: ReturnType<typeof createRenderer>;
+	// read by @vicinae/api: feedback and setup UI that may only open from an action
+	interaction?: {
+		assertInteractive(api?: string): void;
+		excludeFromActionTime<T>(task: Promise<T>): Promise<T>;
+		assertAvailable(api: string): void;
+	};
 };
 
 type Global = typeof globalThis & {

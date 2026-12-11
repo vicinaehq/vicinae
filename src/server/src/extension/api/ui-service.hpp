@@ -36,6 +36,9 @@ class ExtUIService : public tsapi::AbstractUI {
   };
 
 public:
+  // receives what a widget renders: widgets don't push views
+  using RenderSink = std::function<void(const RenderModel &)>;
+
   ExtUIService(tsapi::RpcTransport &transport, NavigationController *navigation,
                const std::shared_ptr<ExtensionCommand> &command, tsapi::AbstractEventCore *eventCore,
                ToastService &toast, AbstractSelectionService &selection, QObject *parent = nullptr)
@@ -44,6 +47,8 @@ public:
     connect(&m_modelWatcher, &QFutureWatcher<ParsedRenderData>::finished, this, &ExtUIService::modelCreated);
     connect(navigation, &NavigationController::viewPoped, this, &ExtUIService::handleViewPoped);
   }
+
+  void setRenderSink(RenderSink sink) { m_renderSink = std::move(sink); }
 
   void setSubtitleOverride(const std::optional<QString> &subtitle) {
     m_command->setSubtitleOverride(subtitle);
@@ -116,6 +121,8 @@ public:
   }
 
   Void::Future pushView() override {
+    if (m_renderSink) return Void::ok();
+
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
     connect(host, &ExtensionViewHost::deferredRequested, this,
@@ -188,6 +195,12 @@ private slots:
   void modelCreated() {
     m_renderInFlight = false;
     auto models = m_modelWatcher.result();
+
+    if (m_renderSink) {
+      if (!models.items.empty() && models.items.front().dirty) m_renderSink(models.items.front().root);
+      processNextRender();
+      return;
+    }
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
       const auto &model = models.items[i];
@@ -295,6 +308,7 @@ private:
   }
 
   std::vector<ViewEntry> m_views;
+  RenderSink m_renderSink;
   std::queue<std::string> m_renderQueue;
   // only touched by the task that parses a render, and a single one of those runs at a time
   std::shared_ptr<RenderTree> m_renderTree = std::make_shared<RenderTree>();

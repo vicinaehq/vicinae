@@ -34,6 +34,56 @@
 #include "vicinae.hpp"
 #include "generated/manager.hpp"
 
+ExtensionServer createExtensionServer(ApplicationContext &ctx, tsapi::RpcTransport &transport,
+                                      const std::shared_ptr<ExtensionCommand> &command) {
+  const auto *services = ctx.services;
+  const QString storageNamespace = QString("%1:data").arg(command->uniqueId().provider.c_str());
+
+  auto *eventCore = new ExtEventCoreService(transport);
+  auto *app = new ExtApplicationService(transport, *services->appDb(), *services->trash());
+  auto *ui = new ExtUIService(transport, ctx.navigation.get(), command, eventCore, *services->toastService(),
+                              *services->selectionService());
+  auto *wm = new ExtWindowManagementService(transport, *services->windowManager(), *services->appDb(),
+                                            *services->appRuntime(), *ctx.navigation);
+  auto *clipboard = new ExtClipboardService(transport, *services->clipman(), *services->pasteService());
+  auto *storage = new ExtStorageService(transport, *services->localStorage(), storageNamespace);
+  auto *fileSearch = new ExtFileSearchService(transport, *services->fileService());
+  auto *commands =
+      new ExtCommandService(transport, command, services->rootItemManager(), *ctx.settings, *ctx.navigation);
+  auto *oauth = new ExtOAuthService(transport, command->extensionId(), ctx);
+  auto *wallpaper = new ExtWallpaperService(transport, *services->wallpaperManager());
+  auto *browserExtension = new ExtBrowserExtensionService(transport, *services->browserExtension());
+  auto *ai = new ExtensionAIRouter(transport, *services->ai(), *services->config());
+
+  return {
+      .server = new tsapi::Server(transport, app, ui, wm, clipboard, storage, fileSearch, commands, oauth,
+                                  wallpaper, browserExtension, eventCore, ai),
+      .ui = ui,
+      .eventCore = eventCore,
+  };
+}
+
+manager::LoadOptions loadOptions(const ApplicationContext &ctx, const ExtensionCommand &command) {
+  const auto *services = ctx.services;
+  manager::LoadOptions opts;
+  opts.env = services->extensionManager()->hasDevelopmentSession(command.extensionId())
+                 ? manager::CommandEnv::Development
+                 : manager::CommandEnv::Production;
+  opts.entrypoint = command.manifest().entrypoint.string();
+  opts.extension_id = command.extensionId().toStdString();
+  opts.vicinae_path = Omnicast::dataDir().string();
+  opts.command_name = command.commandId().toStdString();
+  opts.extension_name = command.repositoryName().toStdString();
+  opts.extension_title = command.repositoryDisplayName().toStdString();
+  opts.owner_or_author_name = command.author().toStdString();
+  opts.is_raycast = command.isRaycast();
+  opts.capabilities.browserExtension = !services->browserExtension()->browsers().empty();
+  opts.capabilities.windowManagement = services->windowManager()->isCapable();
+  opts.capabilities.wallpaper = services->wallpaperManager()->canSetWallpaper();
+  opts.capabilities.fileSearch = services->fileService()->isAvailable();
+  return opts;
+}
+
 void ExtensionCommandRuntime::initialize() {
   auto manager = context()->services->extensionManager();
 
@@ -45,15 +95,12 @@ void ExtensionCommandRuntime::initialize() {
 
   m_isDevMode = manager->hasDevelopmentSession(m_command->extensionId());
 
-  QString const storageNamespace = QString("%1:data").arg(m_command->uniqueId().provider.c_str());
+  const auto server = createExtensionServer(*context(), *m_transport, m_command);
+  m_ui = server.ui;
+  m_server = server.server;
+  m_server->setLogger(m_logger.get());
+  m_server->setParent(this);
 
-  auto services = context()->services;
-  auto &ctx = *context();
-
-  auto *eventCore = new ExtEventCoreService(*m_transport);
-  auto *app = new ExtApplicationService(*m_transport, *services->appDb(), *services->trash());
-  m_ui = new ExtUIService(*m_transport, context()->navigation.get(), m_command, eventCore,
-                          *services->toastService(), *services->selectionService());
   if (m_headless) {
     m_timeout.setSingleShot(true);
     m_timeout.setInterval(HEADLESS_TIMEOUT);
@@ -62,71 +109,27 @@ void ExtensionCommandRuntime::initialize() {
     });
     m_timeout.start();
   }
-  auto *wm = new ExtWindowManagementService(*m_transport, *services->windowManager(), *services->appDb(),
-                                            *services->appRuntime(), *ctx.navigation);
-  auto *clipboard = new ExtClipboardService(*m_transport, *services->clipman(), *services->pasteService());
-  auto *storage = new ExtStorageService(*m_transport, *services->localStorage(), storageNamespace);
-  auto *fileSearch = new ExtFileSearchService(*m_transport, *services->fileService());
-  auto *command = new ExtCommandService(*m_transport, m_command, services->rootItemManager(), *ctx.settings,
-                                        *ctx.navigation);
-  auto *oauth = new ExtOAuthService(*m_transport, m_command->extensionId(), ctx);
-  auto wallpaper = new ExtWallpaperService(*m_transport, *services->wallpaperManager());
-  auto browserExtension = new ExtBrowserExtensionService(*m_transport, *services->browserExtension());
-  auto *ai = new ExtensionAIRouter(*m_transport, *services->ai(), *services->config());
-
-  m_server = new tsapi::Server(*m_transport, app, m_ui, wm, clipboard, storage, fileSearch, command, oauth,
-                               wallpaper, browserExtension, eventCore, ai);
-  m_server->setLogger(m_logger.get());
-  m_server->setParent(this);
-}
-
-// app pickers are stored as app ids, but extensions expect the `Application` shape of the applications API
-PreferenceValues ExtensionCommandRuntime::resolvePreferenceValues(PreferenceValues values) const {
-  auto *appDb = context()->services->appDb();
-
-  const auto resolve = [&](const std::string &id) -> glz::generic {
-    auto app = appDb->findById(QString::fromStdString(id));
-    if (!app) return {};
-    return glz::generic::object_t{
-        {"id", app->id().toStdString()},
-        {"name", app->displayName().toStdString()},
-        {"icon", app->iconUrl().toString().toStdString()},
-        {"path", app->path().string()},
-    };
-  };
-
-  auto resolved =
-      preferences::resolveApplications(std::move(values), m_command->mergedPreferences(), resolve);
-
-  // An unset preference is left out rather than sent as null, because an extension reads it as
-  // `const { pref = fallback } = getPreferenceValues()` and a default only applies to a missing key.
-  for (auto it = resolved.begin(); it != resolved.end();) {
-    if (it->second.is_null()) {
-      it = resolved.erase(it);
-    } else {
-      ++it;
-    }
-  }
-
-  return resolved;
 }
 
 void ExtensionCommandRuntime::load(const LaunchProps &props) {
   initialize();
 
-  const auto preferenceValues =
-      resolvePreferenceValues(m_command->preferenceValues(*context()->services->rootItemManager()));
+  const auto *services = context()->services;
+  const auto definitions = m_command->mergedPreferences();
+  auto preferenceValues = preferences::forLaunch(m_command->preferenceValues(*services->rootItemManager()),
+                                                 definitions, *services->appDb());
 
-  if (const auto missing = missingRequiredPreference(preferenceValues); m_headless && missing) {
+  if (const auto *missing = preferences::missingRequired(definitions, preferenceValues);
+      m_headless && missing) {
     cancel(QCoreApplication::translate("ExtensionCommandRuntime",
                                        "Set the \"%1\" preference in extension settings first.")
-               .arg(QString::fromStdString(*missing))
+               .arg(missing->title())
                .toStdString());
     return;
   }
 
-  auto manager = context()->services->extensionManager();
-  manager::LoadOptions opts;
+  auto manager = services->extensionManager();
+  auto opts = loadOptions(*context(), *m_command);
 
   if (m_command->mode() == CommandModeView) {
     // We push the first view immediately, waiting for the initial render to come
@@ -134,16 +137,10 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
     m_server->UI()->pushView();
   }
 
-  if (m_isDevMode) {
-    if (!m_headless)
-      context()->navigation->setNavigationSuffixIcon(
-          ImageURL::builtin(BuiltinIcon::Hammer).setFill(SemanticColor::Green));
-    opts.env = manager::CommandEnv::Development;
-  } else {
-    opts.env = manager::CommandEnv::Production;
+  if (m_isDevMode && !m_headless) {
+    context()->navigation->setNavigationSuffixIcon(
+        ImageURL::builtin(BuiltinIcon::Hammer).setFill(SemanticColor::Green));
   }
-
-  opts.entrypoint = m_command->manifest().entrypoint.string();
 
   if (m_toolCall) {
     opts.mode = manager::CommandMode::Tool;
@@ -155,13 +152,7 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
 
   opts.cwd = props.cwd.transform([](const QString &s) { return s.toStdString(); });
   opts.fallbackText = props.fallbackText.transform([](const QString &s) { return s.toStdString(); });
-  opts.extension_id = m_command->extensionId().toStdString();
-  opts.vicinae_path = Omnicast::dataDir().string();
-  opts.command_name = m_command->commandId().toStdString();
-  opts.extension_name = m_command->repositoryName().toStdString();
-  opts.owner_or_author_name = m_command->author().toStdString();
-  opts.is_raycast = m_command->isRaycast();
-  opts.preferences = preferenceValues;
+  opts.preferences = std::move(preferenceValues);
   opts.launch_context = props.launchContext;
 
   if (m_toolCall) {
@@ -173,11 +164,6 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
                      }) |
                      std::ranges::to<std::unordered_map<std::string, std::string>>();
   }
-
-  opts.capabilities.browserExtension = !context()->services->browserExtension()->browsers().empty();
-  opts.capabilities.windowManagement = context()->services->windowManager()->isCapable();
-  opts.capabilities.wallpaper = context()->services->wallpaperManager()->canSetWallpaper();
-  opts.capabilities.fileSearch = context()->services->fileService()->isAvailable();
 
   // FIXME: relying on the presence of props.cwd to infer CommandLine mode is not
   // very accurate and could break in the future, we probably want to pass the activation
@@ -244,16 +230,6 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
   });
 
   watcher->setFuture(manager->client().manager()->load(opts));
-}
-
-std::optional<std::string>
-ExtensionCommandRuntime::missingRequiredPreference(const PreferenceValues &values) const {
-  for (const auto &pref : m_command->mergedPreferences()) {
-    if (!pref.required()) continue;
-    const auto *value = preferences::find(values, pref.name().toStdString());
-    if (!value || preferences::isEmpty(*value)) return pref.title().toStdString();
-  }
-  return std::nullopt;
 }
 
 void ExtensionCommandRuntime::finish(RunResult result) {

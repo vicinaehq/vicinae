@@ -11,6 +11,7 @@
 #include <QVariantList>
 #include <memory>
 #include <qtmetamacros.h>
+#include "widgets/widget-row-model.hpp"
 
 class ActionPanelController;
 class AlertModel;
@@ -55,6 +56,7 @@ private:
   Q_PROPERTY(QString toastMessage READ toastMessage NOTIFY toastChanged)
   Q_PROPERTY(int toastStyle READ toastStyle NOTIFY toastChanged)
   Q_PROPERTY(AlertModel *alertModel READ alertModel CONSTANT)
+  Q_PROPERTY(WidgetRowModel *widgets READ widgets CONSTANT)
   Q_PROPERTY(NavigationController *nav READ nav CONSTANT)
   Q_PROPERTY(ActionPanelController *actionPanel READ actionPanel CONSTANT)
   Q_PROPERTY(ActionPanelController *footerPanel READ footerPanel CONSTANT)
@@ -78,6 +80,8 @@ private:
   Q_PROPERTY(int lsKeyboardInteractivity READ lsKeyboardInteractivity NOTIFY lsChanged)
   Q_PROPERTY(bool canPositionWindow READ canPositionWindow CONSTANT)
   Q_PROPERTY(bool commandHeld READ commandHeld NOTIFY commandHeldChanged)
+  // the modifiers of the widget row's numbers are held: ⌥⌘ on macOS, Ctrl+Shift elsewhere
+  Q_PROPERTY(bool rowNumbersHeld READ rowNumbersHeld NOTIFY rowNumbersHeldChanged)
   Q_PROPERTY(bool dragOverlayVisible READ dragOverlayVisible NOTIFY dragOverlayChanged)
   Q_PROPERTY(QRect dragOverlayGeometry READ dragOverlayGeometry NOTIFY dragOverlayChanged)
   Q_PROPERTY(QVariantList dragAnchors READ dragAnchors NOTIFY dragOverlayChanged)
@@ -104,6 +108,7 @@ public:
   QString toastMessage() const { return m_toastMessage; }
   int toastStyle() const { return m_toastStyle; }
   AlertModel *alertModel() const { return m_alertModel; }
+  WidgetRowModel *widgets() const { return m_widgets; }
   NavigationController *nav() const;
   ActionPanelController *actionPanel() const { return m_actionPanel; }
   ActionPanelController *footerPanel() const { return m_footerPanel; }
@@ -128,6 +133,7 @@ public:
   int lsKeyboardInteractivity() const { return m_lsKeyboardInteractivity; }
   bool canPositionWindow() const;
   bool commandHeld() const { return m_commandHeld; }
+  bool rowNumbersHeld() const { return m_rowNumbersHeld; }
 
   Q_INVOKABLE void expand();
   Q_INVOKABLE static bool foregroundLent();
@@ -184,6 +190,7 @@ signals:
   void overlayChanged();
   void lsChanged();
   void commandHeldChanged();
+  void rowNumbersHeldChanged();
   void dragOverlayChanged();
   void dragActiveAnchorChanged();
   void filePickingChanged();
@@ -202,6 +209,8 @@ private:
   void applyPendingWindowTitle(int framesRemaining);
   void setCompacted(bool value);
   void tryCompaction();
+  void updateWidgetRow();
+  bool handleWidgetKey(QKeyEvent *event);
   void applyWindowConfig();
   void applyShowPlacement();
   void saveWindowPosition();
@@ -212,12 +221,14 @@ private:
   void updateLayerShellProps();
   void buildFooterMenu();
   void setCommandHeld(bool held);
+  void setRowNumbersHeld(bool held);
   void syncCommandHeld(const QKeyEvent *event);
 
   ApplicationContext &m_ctx;
   ActionPanelController *m_actionPanel;
   ActionPanelController *m_footerPanel;
   AlertModel *m_alertModel = nullptr;
+  WidgetRowModel *m_widgets = nullptr;
   ConfigBridge *m_configBridge;
 
   QQmlApplicationEngine m_engine;
@@ -280,6 +291,8 @@ private:
   bool m_hasCompleter = false;
   bool m_commandHeld = false;
   QTimer m_commandHoldTimer;
+  bool m_rowNumbersHeld = false;
+  QTimer m_rowNumbersHoldTimer;
   QVariantList m_completerArgs;
   QString m_completerIcon;
   QVariantList m_completerValues;

@@ -474,6 +474,59 @@ export default z.object({
 			"List of all tools that the AI can use to interact with this extension.",
 		)
 		.optional(),
+	widgets: z
+		.array(
+			z
+				.object({
+					name: z
+						.string()
+						.regex(new RegExp("^[a-z0-9-][a-zA-Z0-9-_]*$"))
+						.min(2)
+						.max(64)
+						.describe(
+							"A unique id for the widget. It maps to the widget's entry point in the `src/widgets` folder, so a widget named 'top-stories' maps to 'src/widgets/top-stories.tsx' (or .ts, .js, .jsx).",
+						),
+					title: z
+						.string()
+						.regex(new RegExp("^[^\\s]+(?: [^\\s]+)*$"))
+						.min(2)
+						.max(255)
+						.describe(
+							"The display name of the widget, shown in Manage Widgets and the extension's settings.",
+						),
+					description: z
+						.string()
+						.regex(new RegExp("^[^\\s]+(\\s+[^\\s]+)*$"))
+						.min(12)
+						.max(2048)
+						.describe(
+							"Helps users understand what the widget shows. Displayed in Manage Widgets and the extension's settings.",
+						),
+					icon: z
+						.string()
+						.describe(
+							"An optional icon in the assets folder. If a widget doesn't have an icon, it inherits the extension's icon.",
+						)
+						.optional(),
+					interval: z
+						.string()
+						.regex(new RegExp("^\\d+[smhd]$"))
+						.describe(
+							"Refreshes the widget in the background every X seconds (s), minutes (m), hours (h) or days (d) while Vicinae is hidden. The shortest interval is 10 seconds.",
+						)
+						.optional(),
+					preferences: z
+						.array(preferenceSchema)
+						.describe(
+							"Widgets can contribute preferences. They inherit extension preferences and can override entries with the same `name`.",
+						)
+						.optional(),
+				})
+				.catchall(z.any()),
+		)
+		.max(100)
+		.describe("Widgets shown in the root search's widget row.")
+		.optional(),
 	ai: z
 		.object({
 			instructions: z

@@ -1,4 +1,6 @@
 #include "ui/windows/launcher-window.hpp"
+#include "widgets/widget-controller.hpp"
+#include "widgets/widget-row-model.hpp"
 #include "ui/windows/launcher-window-platform.hpp"
 #include "ui/qml-dev-loader.hpp"
 #include "ui/qml-engine-scope.hpp"
@@ -38,6 +40,7 @@
 #include "services/toast/toast-service.hpp"
 #include "services/update/update-service.hpp"
 #include "config/config.hpp"
+#include "services/keybinding/keybinding-service.hpp"
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
@@ -72,6 +75,13 @@ namespace {
 constexpr int DRAG_SNAP_DISTANCE = 32;
 constexpr int MIN_VISIBLE_ON_RESTORE = 40;
 constexpr int COMMAND_HOLD_DELAY = 250;
+// as in Raycast, the row's numbers show once the modifiers are held for about 430 ms
+constexpr int ROW_NUMBERS_HOLD_DELAY = 430;
+#ifdef Q_OS_MACOS
+constexpr Qt::KeyboardModifiers ROW_NUMBER_MODIFIERS = Qt::ControlModifier | Qt::AltModifier;
+#else
+constexpr Qt::KeyboardModifiers ROW_NUMBER_MODIFIERS = Qt::ControlModifier | Qt::ShiftModifier;
+#endif
 
 std::filesystem::path windowPositionPath() { return Omnicast::stateDir() / "launcher-window.json"; }
 
@@ -108,7 +118,8 @@ private:
 LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
     : QObject(parent), m_ctx(ctx), m_actionPanel(new ActionPanelController(ctx, this)),
       m_footerPanel(new ActionPanelController(ctx, this)),
-      m_alertModel(new AlertModel(*ctx.navigation, this)), m_configBridge(new ConfigBridge(this)) {
+      m_alertModel(new AlertModel(*ctx.navigation, this)), m_widgets(new WidgetRowModel(*ctx.widgets, this)),
+      m_configBridge(new ConfigBridge(this)) {
 
 #ifndef Q_OS_MACOS
   // Ensure Wayland app_id / X11 WM_CLASS is "vicinae"
@@ -131,14 +142,22 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
   connect(services->rootItemManager(), &RootItemManager::itemsChanged, this,
           &LauncherWindow::refreshQuickAIAvailability);
   connect(this, &LauncherWindow::atRootChanged, this, [this] { updateCanAskAI(); });
+  connect(m_widgets, &WidgetRowModel::rowChanged, this, &LauncherWindow::updateWidgetRow);
+  connect(this, &LauncherWindow::overlayChanged, this, &LauncherWindow::updateWidgetRow);
   connect(this, &LauncherWindow::completerChanged, this, [this] { updateCanAskAI(); });
   refreshQuickAIAvailability();
 
   m_commandHoldTimer.setSingleShot(true);
   m_commandHoldTimer.setInterval(COMMAND_HOLD_DELAY);
   connect(&m_commandHoldTimer, &QTimer::timeout, this, [this]() { setCommandHeld(true); });
+  m_rowNumbersHoldTimer.setSingleShot(true);
+  m_rowNumbersHoldTimer.setInterval(ROW_NUMBERS_HOLD_DELAY);
+  connect(&m_rowNumbersHoldTimer, &QTimer::timeout, this, [this] { setRowNumbersHeld(true); });
   connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *focus) {
-    if (focus != m_window) setCommandHeld(false);
+    if (focus != m_window) {
+      setCommandHeld(false);
+      setRowNumbersHeld(false);
+    }
   });
 
   if (!Environment::isHudDisabled()) {
@@ -416,6 +435,7 @@ bool LauncherWindow::eventFilter(QObject *obj, QEvent *event) {
     // that owns the keyboard (overlay, alert, action panel) is up.
     const bool viewOwnsInput =
         !m_hasOverlay && !m_alertModel->visible() && !m_actionPanel->isOpen() && !m_footerPanel->isOpen();
+    if (viewOwnsInput && handleWidgetKey(ke)) return true;
     if (viewOwnsInput) {
       auto *host = dynamic_cast<ViewHostBase *>(m_commandViewHost);
       if (host && host->inputFilter(ke)) return true;
@@ -442,6 +462,89 @@ bool LauncherWindow::eventFilter(QObject *obj, QEvent *event) {
   return QObject::eventFilter(obj, event);
 }
 
+bool LauncherWindow::handleWidgetKey(QKeyEvent *event) {
+  if (!m_widgets->shown()) return false;
+
+  auto &widgets = *m_ctx.widgets;
+  const auto key = event->key();
+  const auto mods = event->modifiers();
+  const bool plain = mods == Qt::NoModifier;
+  const int selected = widgets.selectedIndex();
+  const int count = m_widgets->rowCount();
+
+  // ⌥⌘1 to ⌥⌘0 run the row's numbered items whatever is selected, as in Raycast; a number past the last one
+  // does nothing, and nothing is typed
+  if (mods == ROW_NUMBER_MODIFIERS) {
+    for (const auto &candidate : Keyboard::KeyPress(*event).candidates()) {
+      const auto digit = candidate.key();
+      if (digit < Qt::Key_0 || digit > Qt::Key_9) continue;
+      widgets.activateRowNumber(digit == Qt::Key_0 ? 10 : digit - Qt::Key_0);
+      return true;
+    }
+  }
+
+  if (selected < 0) {
+    // in compact mode the first ↓ selects a card and the window stays compact
+    if (m_compacted && plain && key == Qt::Key_Down) {
+      widgets.select(0);
+      return true;
+    }
+    return false;
+  }
+
+  if (mods == Qt::ControlModifier && key >= Qt::Key_1 && key <= Qt::Key_9) {
+    widgets.activateItem(selected, key - Qt::Key_1);
+    return true;
+  }
+
+  // the card's shortcuts come before the view's own bindings, such as ↑ cycling the search history
+  if (!plain) {
+    if (m_actionPanel->activateBoundAction(Keyboard::KeyPress(*event))) return true;
+    // the configured up and down keys (Ctrl+P/N, Ctrl+K/J) leave the row as the arrows do
+    const auto &keybinding = m_ctx.services->config()->value().keybinding;
+    if (KeyBindingService::isDownKey(event, keybinding)) {
+      widgets.clearSelection();
+      expand();
+      return true;
+    }
+    if (KeyBindingService::isUpKey(event, keybinding)) {
+      widgets.clearSelection();
+      tryCompaction();
+      return true;
+    }
+    return false;
+  }
+
+  switch (key) {
+  case Qt::Key_Left:
+    if (selected > 0) widgets.select(selected - 1);
+    return true;
+  case Qt::Key_Right:
+    if (selected < count - 1) widgets.select(selected + 1);
+    return true;
+  case Qt::Key_Down:
+    widgets.clearSelection();
+    expand();
+    return true;
+  case Qt::Key_Up:
+    widgets.clearSelection();
+    tryCompaction();
+    return true;
+  case Qt::Key_Return:
+  case Qt::Key_Enter:
+    return m_actionPanel->activateBoundAction(Keyboard::KeyPress(Qt::Key_Return, Qt::NoModifier, 0));
+  case Qt::Key_PageUp:
+  case Qt::Key_PageDown:
+  case Qt::Key_Home:
+  case Qt::Key_End:
+    // the results move: the card is left, and the key goes on to them
+    widgets.clearSelection();
+    return false;
+  default:
+    return false;
+  }
+}
+
 void LauncherWindow::handleVisibilityChanged(bool visible) {
   if (!m_window) return;
 
@@ -462,7 +565,9 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
     if (!isLayerShellActive()) { Wayland::XdgActivation::activateWindow(m_window); }
 #endif
   } else {
+    updateWidgetRow();
     setCommandHeld(false);
+    setRowNumbersHeld(false);
     LauncherWindowPlatform::suppressHeldKeyReleases();
     if (m_dragOverlayVisible) endWindowDrag();
     m_window->hide();
@@ -518,7 +623,10 @@ void LauncherWindow::loadRoot() {
       // unloadRoot() nulls m_window before deleting the underlying window, whose
       // teardown synchronously resigns key and re-enters here.
       if (!m_window) return;
-      if (!m_window->isActive()) setCommandHeld(false);
+      if (!m_window->isActive()) {
+        setCommandHeld(false);
+        setRowNumbersHeld(false);
+      }
       // losing focus to our own file dialog or to a selection capture is not user focus loss
       if (m_pendingLauncherFileChoice || LauncherWindowPlatform::foregroundLent()) return;
       m_ctx.navigation->setWindowActivated(m_window->isActive());
@@ -774,12 +882,27 @@ void LauncherWindow::setCommandHeld(bool held) {
   emit commandHeldChanged();
 }
 
+void LauncherWindow::setRowNumbersHeld(bool held) {
+  if (!held) m_rowNumbersHoldTimer.stop();
+  if (m_rowNumbersHeld == held) return;
+  m_rowNumbersHeld = held;
+  emit rowNumbersHeldChanged();
+}
+
 void LauncherWindow::syncCommandHeld(const QKeyEvent *event) {
+  // a held key's repeats say nothing new about which modifiers are down
+  if (event->isAutoRepeat()) return;
   const bool pressed = event->type() == QEvent::KeyPress;
   const auto modifier = Keyboard::modifierForKey(static_cast<Qt::Key>(event->key()));
 
   auto modifiers = event->modifiers() & ~Qt::KeypadModifier;
   if (modifier) modifiers.setFlag(*modifier, pressed);
+
+  if (modifiers != ROW_NUMBER_MODIFIERS || (pressed && !modifier)) {
+    setRowNumbersHeld(false);
+  } else if (pressed && !m_rowNumbersHeld && !m_rowNumbersHoldTimer.isActive()) {
+    m_rowNumbersHoldTimer.start();
+  }
 
   if (modifiers != Qt::ControlModifier || (pressed && !modifier)) {
     setCommandHeld(false);
@@ -795,6 +918,17 @@ void LauncherWindow::goBack() {
 }
 
 void LauncherWindow::handleEscape() {
+  // a card being dragged goes back to its place, and the window stays
+  if (m_widgets->dragging()) {
+    m_widgets->cancelDrag();
+    return;
+  }
+
+  if (m_ctx.widgets->selectedIndex() >= 0) {
+    m_ctx.widgets->clearSelection();
+    return;
+  }
+
   if (m_ctx.services->config()->value().escapeKeyBehavior == "close_window") {
     m_ctx.navigation->closeWindow();
     return;
@@ -1020,7 +1154,15 @@ void LauncherWindow::setCompacted(bool value) {
   emit compactedChanged();
 }
 
+void LauncherWindow::updateWidgetRow() {
+  const bool shown = m_atRoot && !m_hasOverlay && m_ctx.navigation->isWindowOpened() &&
+                     m_ctx.navigation->searchText().isEmpty() && m_widgets->rowCount() > 0;
+  m_widgets->setShown(shown);
+  if (!shown) m_ctx.widgets->clearSelection();
+}
+
 void LauncherWindow::tryCompaction() {
+  updateWidgetRow();
   auto &value = m_ctx.services->config()->value();
   auto &cfg = value.launcherWindow.compactMode;
   bool const showsUpdate = value.updates.showNotice && m_ctx.services->updateService()->available();

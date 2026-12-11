@@ -61,8 +61,11 @@ GenericListView {
                 calcAnswer: delegateLoader.calcAnswer
                 calcAnswerUnit: delegateLoader.calcAnswerUnit
                 quickAccessIndex: delegateLoader.quickAccessIndex
-                selected: searchListView.currentIndex === delegateLoader.index
-                onClicked: searchListView.currentIndex = delegateLoader.index
+                selected: searchListView.currentIndex === delegateLoader.index && Launcher.widgets.selectedIndex < 0
+                onClicked: {
+                    Launcher.widgets?.clearSelection();
+                    searchListView.currentIndex = delegateLoader.index;
+                }
                 onActivated: searchListView.itemActivated(delegateLoader.index)
             }
         }
@@ -80,9 +83,12 @@ GenericListView {
                 itemAccessory: delegateLoader.accessoryText
                 itemAccessoryColor: delegateLoader.accessoryColor
                 quickAccessIndex: delegateLoader.quickAccessIndex
-                selected: searchListView.currentIndex === delegateLoader.index
+                selected: searchListView.currentIndex === delegateLoader.index && Launcher.widgets.selectedIndex < 0
                 draggable: delegateLoader.isDraggable
-                onClicked: searchListView.currentIndex = delegateLoader.index
+                onClicked: {
+                    Launcher.widgets?.clearSelection();
+                    searchListView.currentIndex = delegateLoader.index;
+                }
                 onActivated: searchListView.itemActivated(delegateLoader.index)
                 onDragRequested: function (source) {
                     searchListView.currentIndex = delegateLoader.index;

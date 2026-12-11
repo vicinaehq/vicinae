@@ -10,6 +10,7 @@ class SettingsController;
 class ChatWindowController;
 class AiCommandRunner;
 class NotesWindowManager;
+class WidgetController;
 
 /**
  * Global object that can be used to access global vicinae state (services, navigation utils...)
@@ -22,4 +23,5 @@ struct ApplicationContext : NonCopyable {
   std::unique_ptr<ChatWindowController> chat;
   std::unique_ptr<AiCommandRunner> aiCommands;
   std::unique_ptr<NotesWindowManager> notes;
+  std::unique_ptr<WidgetController> widgets;
 };

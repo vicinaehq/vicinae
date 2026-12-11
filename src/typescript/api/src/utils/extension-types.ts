@@ -27,6 +27,10 @@ export function createExtensionTypes(manifest: Manifest): string {
 	const extPrefs = generateExtensionPreferences(manifest);
 	const cmdPrefs = generateEntrypointPreferences(manifest.commands, "Command");
 	const toolPrefs = generateEntrypointPreferences(manifest.tools ?? [], "Tool");
+	const widgetPrefs = generateEntrypointPreferences(
+		manifest.widgets ?? [],
+		"Widget",
+	);
 	const argTypes = generateCommandArguments(manifest);
 
 	return `
@@ -45,6 +49,10 @@ declare type Preferences = ExtensionPreferences
 
 declare namespace Preferences {
   ${cmdPrefs}
+
+  namespace Widgets {
+    ${widgetPrefs}
+  }
 }
 
 declare namespace ToolPreferences {
@@ -121,7 +129,7 @@ function getPreferenceType(pref: Preference): string {
 
 function generateEntrypointPreferences(
 	entries: { name: string; title: string; preferences?: Preference[] }[],
-	kind: "Command" | "Tool",
+	kind: "Command" | "Tool" | "Widget",
 ): string {
 	const cmdPrefs: string[] = [];
 

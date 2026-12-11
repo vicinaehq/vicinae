@@ -7,6 +7,8 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "widgets/widget-catalog-model.hpp"
+#include "widgets/widget-row-model.hpp"
 
 class ConfigBridge;
 class ImageSource;
@@ -48,6 +50,11 @@ private:
   Q_PROPERTY(KeybindSettingsModel *keybindModel READ keybindModel CONSTANT)
   Q_PROPERTY(ExtensionSettingsModel *extensionModel READ extensionModel CONSTANT)
   Q_PROPERTY(AISettingsModel *aiModel READ aiModel CONSTANT)
+  Q_PROPERTY(WidgetCatalogModel *widgetCatalog READ widgetCatalog CONSTANT)
+  Q_PROPERTY(WidgetRowModel *widgetRow READ widgetRow CONSTANT)
+  Q_PROPERTY(WidgetCatalogModel *extensionWidgets READ extensionWidgets CONSTANT)
+  Q_PROPERTY(
+      QString pendingWidgetId READ pendingWidgetId WRITE setPendingWidgetId NOTIFY pendingWidgetIdChanged)
 
 public:
   explicit SettingsWindow(ApplicationContext &ctx, QObject *parent = nullptr);
@@ -73,6 +80,11 @@ public:
   KeybindSettingsModel *keybindModel() const { return m_keybindModel; }
   ExtensionSettingsModel *extensionModel() const { return m_extensionModel; }
   AISettingsModel *aiModel() const { return m_aiModel; }
+  WidgetCatalogModel *widgetCatalog() const { return m_widgetCatalog; }
+  WidgetRowModel *widgetRow() const { return m_widgetRow; }
+  WidgetCatalogModel *extensionWidgets() const { return m_extensionWidgets; }
+  QString pendingWidgetId() const { return m_pendingWidgetId; }
+  void setPendingWidgetId(const QString &id);
 
   bool canGoBack() const { return !m_backStack.isEmpty(); }
   bool canGoForward() const { return !m_forwardStack.isEmpty(); }
@@ -90,9 +102,11 @@ public:
   void openTab(const QString &tabId);
   Q_INVOKABLE void selectExtension(const QString &entrypointId);
   Q_INVOKABLE void selectTool(const QString &providerId, const QString &toolKey);
+  Q_INVOKABLE void selectWidget(const QString &providerId, const QString &widgetName);
   void openSubpage(const QString &providerId, const QString &subpage);
 
 signals:
+  void pendingWidgetIdChanged();
   void currentPageChanged();
   void currentSubpageChanged();
   void pendingCommandIdChanged();
@@ -113,6 +127,10 @@ private:
   ExtensionSettingsModel *m_extensionModel = nullptr;
   SettingsSidebarModel *m_sidebarModel = nullptr;
   AISettingsModel *m_aiModel = nullptr;
+  WidgetCatalogModel *m_widgetCatalog = nullptr;
+  WidgetRowModel *m_widgetRow = nullptr;
+  WidgetCatalogModel *m_extensionWidgets = nullptr;
+  QString m_pendingWidgetId;
   QQuickWindow *m_window = nullptr;
   struct Route {
     QString page;

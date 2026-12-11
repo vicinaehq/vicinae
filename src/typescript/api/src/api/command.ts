@@ -1,5 +1,6 @@
 import { getClient } from "./client";
 import { environment, LaunchType } from "./environment";
+import { assertAvailable, assertInteractive } from "./globals";
 import type * as api from "./proto/api";
 
 /**
@@ -11,6 +12,7 @@ import type * as api from "./proto/api";
 export async function updateCommandMetadata(metadata: {
 	subtitle?: string | null;
 }): Promise<void> {
+	assertAvailable("updateCommandMetadata");
 	await getClient().Command.updateCommandMetadata({
 		subtitle: metadata.subtitle ?? undefined,
 	});
@@ -49,6 +51,8 @@ export type LaunchOptions =
  * @throws If the command doesn't exist or couldn't be started, for any reason.
  */
 export async function launchCommand(options: LaunchOptions) {
+	if (options.type === LaunchType.UserInitiated)
+		assertInteractive("launchCommand");
 	const isInter = (t: LaunchOptions): t is InterExtensionLaunchOptions => {
 		return Object.hasOwn(t, "extensionName");
 	};

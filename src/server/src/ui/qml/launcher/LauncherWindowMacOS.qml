@@ -12,7 +12,8 @@ LauncherWindow {
     }
     statusBarComponent: LauncherStatusBarMacOS {}
     contentEffect: ScrollFadeMacOS {
-        topInset: root.headerOverlap
+        // the widget row sits between the search bar and the content, which then starts below the bar
+        topInset: root.widgetRowShown ? 0 : root.headerOverlap
         bottomInset: root.statusBarOverlap
     }
     nativeChrome: true

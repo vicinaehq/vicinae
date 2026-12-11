@@ -1,6 +1,9 @@
 #include "extension/model/model-deser.hpp"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
+#include <expected>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -28,6 +31,7 @@
 #include "extension/model/pagination-model.hpp"
 #include "extension/model/root-detail-model.hpp"
 #include "extension/model/tag-model.hpp"
+#include "extension/model/widget-model.hpp"
 #include "glaze-qt.hpp"
 #include "internal/keyboard/keyboard.hpp"
 #include "theme/theme.hpp"
@@ -1197,6 +1201,232 @@ static FormModel toFormModel(FormModelWire &w) {
   return m;
 }
 
+struct WidgetTextObjWire {
+  std::string value;
+  std::optional<ColorLikeWire> color;
+};
+
+using WidgetTextWire = std::variant<std::string, WidgetTextObjWire>;
+
+struct WidgetAccessoryWire {
+  std::optional<WidgetTextObjWire> text;
+  std::optional<ImageLikeWire> icon;
+  std::optional<std::string> tooltip;
+};
+
+struct WidgetItemWire {
+  std::optional<std::string> id;
+  std::optional<std::string> title;
+  std::optional<WidgetTextWire> subtitle;
+  std::optional<ImageLikeWire> icon;
+  std::optional<std::string> iconTooltip;
+  std::vector<WidgetAccessoryWire> accessories;
+  std::optional<std::vector<std::optional<double>>> points;
+  std::optional<std::vector<std::tuple<double, std::optional<double>>>> timedPoints;
+  std::optional<double> min;
+  std::optional<double> max;
+  std::optional<double> referenceLine;
+  std::optional<double> start;
+  std::optional<double> end;
+  std::optional<double> fraction;
+  std::optional<std::string> value;
+  bool isStale = false;
+  std::optional<std::string> tooltip;
+  std::optional<ColorLikeWire> color;
+  std::vector<SingleAPChild> children;
+};
+
+struct WidgetEmptyStateWire {
+  std::optional<std::string> title;
+  std::optional<std::string> subtitle;
+};
+
+struct WidgetMediaWire {
+  std::optional<std::string> title;
+  std::optional<double> position;
+  std::optional<double> observedAt;
+  std::optional<bool> isPlaying;
+  std::optional<std::string> artist;
+  std::optional<ImageLikeWire> artwork;
+  std::optional<double> duration;
+  std::optional<ImageLikeWire> appIcon;
+};
+
+struct WidgetWire {
+  std::string kind;
+  std::optional<bool> isLoading;
+  std::optional<std::string> variant;
+  std::optional<std::string> layout;
+  std::optional<std::string> title;
+  std::optional<std::string> subtitle;
+  std::optional<WidgetMediaWire> media;
+  std::optional<double> endsAt;
+  std::optional<double> startedAt;
+  std::optional<double> duration;
+  std::optional<double> pausedAt;
+  std::optional<ColorLikeWire> color;
+  std::optional<std::string> onTogglePlayback;
+  std::optional<std::string> onNext;
+  std::optional<std::string> onPrevious;
+};
+
+// NOLINTBEGIN(readability-identifier-naming)
+template <> struct glz::meta<WidgetWire> {
+  static constexpr std::string_view rename_key(std::string_view key) {
+    return key == "kind" ? "template" : key;
+  }
+};
+// NOLINTEND(readability-identifier-naming)
+
+namespace widget_parsing {
+
+QString componentName(WidgetTemplate kind) {
+  auto name = QString::fromLatin1(widgetTemplateName(kind));
+  if (!name.isEmpty()) name.front() = name.front().toUpper();
+  return QStringLiteral("Widget.%1").arg(name);
+}
+
+std::optional<WidgetTextModel> toText(std::optional<WidgetTextWire> wire) {
+  if (!wire) return std::nullopt;
+  return match(
+      *wire, [](std::string &s) { return WidgetTextModel{.value = toQStr(s)}; },
+      [](WidgetTextObjWire &o) {
+        return WidgetTextModel{.value = toQStr(o.value), .color = toOptColorLike(std::move(o.color))};
+      });
+}
+
+WidgetAccessoryModel toAccessory(WidgetAccessoryWire wire) {
+  WidgetAccessoryModel m;
+  if (wire.text)
+    m.text = WidgetTextModel{
+        .value = toQStr(wire.text->value),
+        .color = toOptColorLike(std::move(wire.text->color)),
+    };
+  m.icon = toOptImageLike(std::move(wire.icon));
+  m.tooltip = wire.tooltip.transform(toQStr);
+  return m;
+}
+
+std::expected<WidgetItemModel, QString> toItem(WidgetItemWire wire, WidgetTemplate kind) {
+  const auto item = QStringLiteral("%1.Item").arg(componentName(kind));
+  if (!wire.title) return std::unexpected(QStringLiteral("%1 is missing the required title prop").arg(item));
+  if (kind == WidgetTemplate::Stats && !wire.value)
+    return std::unexpected(QStringLiteral("%1 is missing the required value prop").arg(item));
+  if (kind == WidgetTemplate::Charts && !wire.points && !wire.timedPoints)
+    return std::unexpected(QStringLiteral("%1 is missing the required points prop").arg(item));
+
+  WidgetItemModel m;
+  m.id = wire.id.transform(toQStr);
+  m.title = toQStr(*wire.title);
+  m.subtitle = toText(std::move(wire.subtitle));
+  m.icon = toOptImageLike(std::move(wire.icon));
+  m.iconTooltip = wire.iconTooltip.transform(toQStr);
+  m.accessories.reserve(wire.accessories.size());
+  for (auto &accessory : wire.accessories)
+    m.accessories.emplace_back(toAccessory(std::move(accessory)));
+  if (wire.points) m.points = std::move(*wire.points);
+  if (wire.timedPoints) {
+    m.timedPoints.reserve(wire.timedPoints->size());
+    for (const auto &[time, value] : *wire.timedPoints)
+      m.timedPoints.emplace_back(time, value);
+  }
+  m.min = wire.min;
+  m.max = wire.max;
+  m.referenceLine = wire.referenceLine;
+  m.start = wire.start;
+  m.end = wire.end;
+  m.fraction = wire.fraction;
+  m.value = wire.value.transform(toQStr);
+  m.isStale = wire.isStale;
+  m.tooltip = wire.tooltip.transform(toQStr);
+  m.color = toOptColorLike(std::move(wire.color));
+
+  for (auto &child : wire.children) {
+    match(child, [&](ActionPannelModelWire &panel) { m.actions = toActionPannelModel(std::move(panel)); });
+  }
+
+  if (m.actions && !m.id) {
+    return std::unexpected(QStringLiteral("%1 \"%2\" has actions but no id").arg(item, m.title));
+  }
+
+  return m;
+}
+
+template <typename Children> std::optional<QString> findUnsupportedAction(const Children &children) {
+  for (const auto &child : children) {
+    auto found = std::visit(
+        [](const auto &item) -> std::optional<QString> {
+          using T = std::decay_t<decltype(item)>;
+          if constexpr (std::is_same_v<T, ActionModel>) {
+            if (item.onSubmit) return QStringLiteral("Action.SubmitForm");
+            return std::nullopt;
+          } else if constexpr (std::is_same_v<T, ActionPannelSectionPtr>) {
+            return findUnsupportedAction(item->items);
+          } else {
+            return findUnsupportedAction(item->children);
+          }
+        },
+        child);
+    if (found) return found;
+  }
+  return std::nullopt;
+}
+
+std::optional<QString> unsupportedAction(const ActionPannelModel &panel) {
+  return findUnsupportedAction(panel.children);
+}
+
+std::expected<WidgetModel, QString> toWidget(WidgetWire wire) {
+  const auto kind = widgetTemplateFromName(wire.kind);
+  if (!kind) return std::unexpected(QStringLiteral("Unknown widget template \"%1\"").arg(toQStr(wire.kind)));
+
+  WidgetModel m;
+  m.kind = *kind;
+  const auto name = componentName(m.kind);
+
+  if (!wire.isLoading)
+    return std::unexpected(QStringLiteral("%1 is missing the required isLoading prop").arg(name));
+  m.isLoading = *wire.isLoading;
+
+  if ((m.kind == WidgetTemplate::Status || m.kind == WidgetTemplate::Timer) && !wire.title)
+    return std::unexpected(QStringLiteral("%1 is missing the required title prop").arg(name));
+
+  if (m.kind == WidgetTemplate::Gauges) m.variant = toQStr(wire.variant.value_or("ring"));
+  if (m.kind == WidgetTemplate::List) m.variant = toQStr(wire.layout.value_or("tiles"));
+  m.title = toQStr(wire.title.value_or(""));
+  m.subtitle = wire.subtitle.transform(toQStr);
+  m.endsAt = wire.endsAt;
+  m.startedAt = wire.startedAt;
+  m.duration = wire.duration;
+  m.pausedAt = wire.pausedAt;
+  m.color = toOptColorLike(std::move(wire.color));
+  m.onTogglePlayback = wire.onTogglePlayback.transform(toQStr);
+  m.onNext = wire.onNext.transform(toQStr);
+  m.onPrevious = wire.onPrevious.transform(toQStr);
+
+  if (wire.media) {
+    auto &media = *wire.media;
+    if (!media.title || !media.position || !media.observedAt || !media.isPlaying)
+      return std::unexpected(
+          QStringLiteral("%1 media is missing one of its required title, position, observedAt and isPlaying")
+              .arg(name));
+    m.media = WidgetMediaModel{
+        .title = toQStr(*media.title),
+        .position = std::max(0.0, *media.position),
+        .observedAt = *media.observedAt,
+        .isPlaying = *media.isPlaying,
+        .artist = media.artist.transform(toQStr),
+        .artwork = toOptImageLike(std::move(media.artwork)),
+        .duration = media.duration,
+        .appIcon = toOptImageLike(std::move(media.appIcon)),
+    };
+  }
+
+  return m;
+}
+
+} // namespace widget_parsing
+
 using RootWireModel = std::variant<ListModelWire, GridModelWire, RootDetailModelWire, FormModelWire>;
 
 template <> struct glz::meta<RootWireModel> {
@@ -1220,6 +1450,7 @@ public:
     const auto type = nodeType(root);
 
     if (type == "list") return list(root);
+    if (type == "widget") return widget(root);
     if (type == "grid") return grid(root);
 
     auto wire = read<RootWireModel>(root, Extent::Whole);
@@ -1286,6 +1517,110 @@ private:
     for (const auto id : node.children) {
       if (auto *child = m_tree.find(id)) fn(*child);
     }
+  }
+
+  template <typename Wire> std::expected<Wire, QString> tryRead(const RenderTree::Node &node, Extent extent) {
+    Wire wire{};
+    std::string_view json = node.props;
+
+    if (extent == Extent::Whole) {
+      m_buffer.clear();
+      m_tree.write(m_buffer, node);
+      json = m_buffer;
+    }
+
+    if (const auto err = glz::read<PARSE_OPTS>(wire, json)) {
+      return std::unexpected(QString::fromStdString(glz::format_error(err, json)));
+    }
+
+    return wire;
+  }
+
+  // a widget that can't be shown fails its render instead of keeping the last one, so the card can say why
+  RenderModel widget(const RenderTree::Node &root) {
+    using namespace widget_parsing;
+
+    auto wire = tryRead<WidgetWire>(root, Extent::Own);
+    if (!wire) return InvalidModel{wire.error()};
+
+    auto model = toWidget(std::move(*wire));
+    if (!model) return InvalidModel{model.error()};
+
+    std::optional<QString> error;
+    std::vector<QString> ids;
+    const auto takesItems = model->kind != WidgetTemplate::Status && model->kind != WidgetTemplate::Media &&
+                            model->kind != WidgetTemplate::Timer;
+
+    model->items.reserve(std::min(root.children.size(), WidgetModel::MAX_ITEMS));
+
+    forEachChild(root, [&](RenderTree::Node &child) {
+      if (error) return;
+      const auto type = nodeType(child);
+
+      if (type == "action-panel") {
+        auto panel = tryRead<ActionPannelModelWire>(child, Extent::Whole);
+        if (!panel) {
+          error = panel.error();
+          return;
+        }
+        model->actions = toActionPannelModel(std::move(*panel));
+      } else if (type == "widget-empty-state" && model->kind != WidgetTemplate::Status) {
+        auto empty = tryRead<WidgetEmptyStateWire>(child, Extent::Own);
+        if (!empty || !empty->title) {
+          error = QStringLiteral("Widget.EmptyState is missing the required title prop");
+          return;
+        }
+        model->emptyState = WidgetEmptyStateModel{
+            .title = toQStr(*empty->title),
+            .subtitle = empty->subtitle.transform(toQStr),
+        };
+      } else if (type == "widget-item" && takesItems) {
+        auto wireItem = tryRead<WidgetItemWire>(child, Extent::Whole);
+        if (!wireItem) {
+          error = wireItem.error();
+          return;
+        }
+        auto item = toItem(std::move(*wireItem), model->kind);
+        if (!item) {
+          error = item.error();
+          return;
+        }
+        if (item->id) {
+          if (std::ranges::contains(ids, *item->id)) {
+            error = QStringLiteral("Two items of %1 have the same id \"%2\"")
+                        .arg(componentName(model->kind), *item->id);
+            return;
+          }
+          ids.emplace_back(*item->id);
+        }
+        if (model->items.size() == WidgetModel::MAX_ITEMS) {
+          if (model->warnings.empty())
+            model->warnings.emplace_back(QStringLiteral("%1 has more than %2 items: the first %2 are shown")
+                                             .arg(componentName(model->kind))
+                                             .arg(WidgetModel::MAX_ITEMS));
+          return;
+        }
+        model->items.emplace_back(std::move(*item));
+      } else {
+        error = QStringLiteral("%1 can't be used in %2")
+                    .arg(QString::fromUtf8(type.data(), static_cast<qsizetype>(type.size())),
+                         componentName(model->kind));
+      }
+    });
+
+    if (!error && model->actions) {
+      if (auto action = unsupportedAction(*model->actions))
+        error = QStringLiteral("%1 isn't supported in widgets").arg(*action);
+    }
+    for (const auto &item : model->items) {
+      if (error) break;
+      if (!item.actions) continue;
+      if (auto action = unsupportedAction(*item.actions))
+        error = QStringLiteral("%1 isn't supported in widgets").arg(*action);
+    }
+
+    if (error) return InvalidModel{*error};
+    return std::move(*model);
   }
 
   ListModel list(const RenderTree::Node &root) {
@@ -1356,7 +1691,7 @@ ParsedRenderData parseRenderViews(RenderTree &tree, std::span<const RenderTree::
       result.items.emplace_back(RenderRoot{.dirty = true, .root = parser.view(*root)});
     } else {
       result.items.emplace_back(
-          RenderRoot{.dirty = view.dirty, .root = InvalidModel{QStringLiteral("Empty view root")}});
+          RenderRoot{.dirty = view.dirty, .root = InvalidModel{EMPTY_VIEW_ROOT.toString()}});
     }
   }
 

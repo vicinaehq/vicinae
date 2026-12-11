@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { type Image, serializeProtoImage } from "./image";
 import { getClient } from "./client";
+import { assertInteractive, excludeFromActionTime } from "./globals";
 
 enum OauthRedirectMethod {
 	/**
@@ -360,17 +361,20 @@ export class PKCEClient {
 			return typeof (s as any).url === "string";
 		};
 
-		const { code } = await getClient().OAuth.authorize({
-			client: {
-				id: this.providerId,
-				description: this.description ?? "Connect to your account",
-				name: this.providerName,
-				icon: this.providerIcon
-					? serializeProtoImage(this.providerIcon)
-					: undefined,
-			},
-			url: isAuthorizationOptions(options) ? options.url : options.toURL(),
-		});
+		assertInteractive("OAuth.PKCEClient.authorize");
+		const { code } = await excludeFromActionTime<{ code: string }>(
+			getClient().OAuth.authorize({
+				client: {
+					id: this.providerId,
+					description: this.description ?? "Connect to your account",
+					name: this.providerName,
+					icon: this.providerIcon
+						? serializeProtoImage(this.providerIcon)
+						: undefined,
+				},
+				url: isAuthorizationOptions(options) ? options.url : options.toURL(),
+			}),
+		);
 
 		return { authorizationCode: code };
 	}

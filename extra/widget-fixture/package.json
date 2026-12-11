@@ -1,0 +1,49 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "widget-fixture",
+  "title": "Widget Fixture",
+  "description": "Deterministic fixture that exercises every Raycast widget template and prop",
+  "icon": "icon.png",
+  "author": "fixture",
+  "categories": ["Developer Tools"],
+  "license": "MIT",
+  "commands": [
+    { "name": "view", "title": "Widget Fixture", "description": "Plain view command so the extension is valid", "mode": "view" }
+  ],
+  "widgets": [
+    { "name": "charts", "title": "Fixture Charts", "description": "Widget.Charts: plain, colored, min/max, timed with gap + reference line, <2 points" },
+    { "name": "gauges-ring", "title": "Fixture Gauges Ring", "description": "Widget.Gauges, ring variant" },
+    { "name": "gauges-dial", "title": "Fixture Gauges Dial", "description": "Widget.Gauges, dial variant" },
+    { "name": "list-tiles", "title": "Fixture List Tiles", "description": "Widget.List, tiles layout, 6 items" },
+    { "name": "list-rows", "title": "Fixture List Rows", "description": "Widget.List, rows layout, 10 items" },
+    { "name": "media", "title": "Fixture Media", "description": "Widget.Media with local artwork and playback callbacks" },
+    { "name": "stats", "title": "Fixture Stats", "description": "Widget.Stats, 3 rings + 1 stale" },
+    { "name": "status", "title": "Fixture Status", "description": "Widget.Status title + subtitle" },
+    { "name": "timer-countdown", "title": "Fixture Countdown", "description": "Widget.Timer countdown, 5 minutes, red bar" },
+    { "name": "timer-stopwatch", "title": "Fixture Stopwatch", "description": "Widget.Timer stopwatch started 65 minutes ago" },
+    { "name": "empty", "title": "Fixture Empty", "description": "Widget.List with no items and an EmptyState" },
+    { "name": "loading", "title": "Fixture Loading", "description": "Widget.List that never stops loading" },
+    { "name": "error", "title": "Fixture Error", "description": "Throws during render" },
+    {
+      "name": "prefs",
+      "title": "Fixture Prefs",
+      "description": "Has a required preference without default",
+      "preferences": [
+        { "name": "apiToken", "title": "API Token", "description": "Required, no default", "type": "textfield", "required": true }
+      ]
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "2.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "typecheck": "tsc --noEmit"
+  }
+}
