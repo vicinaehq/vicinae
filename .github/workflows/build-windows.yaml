@@ -7,6 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      arch:
+        description: "Target architecture"
+        type: choice
+        options: [x64, arm64]
+        default: x64
       sign:
         description: "Sign the build with Azure Artifact Signing"
         type: boolean
@@ -29,14 +34,17 @@ on:
         default: ""
 
 concurrency:
-  group: build-windows-${{ github.ref }}
+  group: build-windows-${{ github.ref }}-${{ inputs.arch || 'x64' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: depot-windows-2022-16
-    name: Build (Windows / MSVC x64)
+    runs-on: ${{ inputs.arch == 'arm64' && 'windows-11-arm' || 'depot-windows-2022-16' }}
+    name: Build (Windows / MSVC ${{ inputs.arch || 'x64' }})
     env:
+      ARCH: ${{ inputs.arch || 'x64' }}
+      # whisper.cpp's ggml refuses MSVC on ARM64, so arm64 builds go without local transcription
+      LOCAL_AI: ${{ (inputs.tag != '' || inputs.local_ai == true) && inputs.arch != 'arm64' }}
       # tagged releases and manual runs with sign ticked, when the secrets exist
       SIGNING: ${{ (inputs.tag != '' || inputs.sign == true) && secrets.AZURE_CLIENT_SECRET != '' }}
 
@@ -56,20 +64,20 @@ jobs:
       - name: Set up MSVC environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
-          arch: x64
+          arch: ${{ env.ARCH }}
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4.3.1
         with:
           version: 6.10.1
-          host: windows
+          host: ${{ env.ARCH == 'arm64' && 'windows_arm64' || 'windows' }}
           target: desktop
-          arch: win64_msvc2022_64
+          arch: ${{ env.ARCH == 'arm64' && 'win64_msvc2022_arm64' || 'win64_msvc2022_64' }}
           modules: qtshadertools qtimageformats qtmultimedia
           cache: true
 
       - name: Install Vulkan SDK
-        if: inputs.tag != '' || inputs.local_ai == true
+        if: env.LOCAL_AI == 'true'
         run: |
           $version = "1.4.363.0"
           $installer = "$env:RUNNER_TEMP\vulkansdk.exe"
@@ -84,7 +92,7 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           variant: sccache
-          key: windows-ci
+          key: ${{ env.ARCH == 'arm64' && 'windows-ci-arm64' || 'windows-ci' }}
 
       - name: Configure
         run: |
@@ -94,7 +102,7 @@ jobs:
             $flags += "-DVICINAE_GIT_COMMIT_HASH=${{ inputs.commit }}"
             $flags += "-DVICINAE_PROVENANCE=inno"
           }
-          if ("${{ inputs.tag }}" -or "${{ inputs.local_ai }}" -eq "true") {
+          if ("${{ env.LOCAL_AI }}" -eq "true") {
             $flags += "-DLOCAL_AI=ON"
             $flags += "-DGGML_VULKAN=ON"
           }
@@ -107,7 +115,7 @@ jobs:
         run: cmake --build --preset windows-ci
 
       - name: Check local transcription
-        if: inputs.tag != ''
+        if: inputs.tag != '' && env.LOCAL_AI == 'true'
         run: if (-not (Test-Path build\bin\vicinae-inference.exe)) { throw "vicinae-inference.exe was not built" }
 
       - name: Sign executables
@@ -127,7 +135,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Package (stage + installer)
-        run: ./scripts/mkinstaller.ps1 -BuildDir build -Version "${{ inputs.tag || inputs.version }}"
+        run: ./scripts/mkinstaller.ps1 -BuildDir build -Version "${{ inputs.tag || inputs.version }}" -Arch $env:ARCH
 
       - name: Sign installer
         if: env.SIGNING == 'true'
@@ -139,7 +147,7 @@ jobs:
           endpoint: https://eus.codesigning.azure.net
           signing-account-name: vicinae
           certificate-profile-name: vicinae
-          files: ${{ github.workspace }}\build\vicinae-x64-setup.exe
+          files: ${{ github.workspace }}\build\vicinae-${{ env.ARCH }}-setup.exe
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -147,7 +155,7 @@ jobs:
       - name: Verify signatures
         if: env.SIGNING == 'true'
         run: |
-          foreach ($f in "build\vicinae-x64-setup.exe", "build\stage\bin\vicinae-server.exe") {
+          foreach ($f in "build\vicinae-${{ env.ARCH }}-setup.exe", "build\stage\bin\vicinae-server.exe") {
             $s = Get-AuthenticodeSignature $f
             "{0}: {1} {2}" -f $f, $s.Status, $s.SignerCertificate.Subject
             if ($s.Status -ne "Valid") { throw "$f is not validly signed" }
@@ -155,19 +163,19 @@ jobs:
 
       - name: Package portable
         if: inputs.tag != ''
-        run: Compress-Archive -Path build\stage\* -DestinationPath build\vicinae-x64-portable.zip
+        run: Compress-Archive -Path build\stage\* -DestinationPath build\vicinae-${{ env.ARCH }}-portable.zip
 
       - name: Upload portable build
         if: inputs.tag == ''
         uses: actions/upload-artifact@v4
         with:
-          name: vicinae-windows-x64-portable
+          name: vicinae-windows-${{ env.ARCH }}-portable
           path: build/stage
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: vicinae-windows-x64-setup
+          name: vicinae-windows-${{ env.ARCH }}-setup
           path: |
             build/vicinae-*-setup.exe
             build/vicinae-*-portable.zip
