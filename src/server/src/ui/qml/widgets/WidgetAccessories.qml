@@ -38,7 +38,7 @@ Row {
             }
 
             ViciToolTip {
-                visible: hover.hovered && HoverActivation.active && text !== ""
+                visible: hover.hovered && accessory.enabled && HoverActivation.active && text !== ""
                 text: accessory.modelData.tooltip ?? ""
             }
         }

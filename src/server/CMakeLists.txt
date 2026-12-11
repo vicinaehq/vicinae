@@ -1425,6 +1425,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/widgets/WidgetMessage.qml
 	src/ui/qml/widgets/WidgetItemCell.qml
 	src/ui/qml/widgets/WidgetAccessories.qml
+	src/ui/qml/widgets/WidgetHoverTip.qml
 	src/ui/qml/widgets/WidgetSparkline.qml
 	src/ui/qml/widgets/WidgetCharts.qml
 	src/ui/qml/widgets/WidgetRing.qml

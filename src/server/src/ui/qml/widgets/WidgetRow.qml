@@ -144,6 +144,7 @@ Item {
             width: root.slotWidth[index] ?? 0
             interactive: root.interactive
             lifted: card.dragged
+            pointerBusy: root.rowModel.dragging
             blank: root.resizeIndex >= 0
             onActivated: {
                 if (root.interactive)

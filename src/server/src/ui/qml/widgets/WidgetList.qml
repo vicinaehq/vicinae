@@ -26,7 +26,7 @@ Item {
                 height: root.height
                 onActivated: root.itemActivated(index)
                 count: root.items.length
-                tooltip: tile.modelData.iconTooltip ?? ""
+                tooltip: ""
 
                 Column {
                     anchors.fill: parent
@@ -45,6 +45,10 @@ Item {
                             width: 12
                             height: 12
                             source: tile.modelData.icon ?? ""
+
+                            WidgetHoverTip {
+                                text: tile.modelData.iconTooltip ?? ""
+                            }
                         }
 
                         Text {
@@ -76,6 +80,7 @@ Item {
                     }
 
                     Text {
+                        id: tileTitle
                         width: parent.width
                         text: tile.modelData.title
                         color: Theme.foreground
@@ -85,6 +90,11 @@ Item {
                         elide: Text.ElideRight
                         maximumLineCount: 2
                         lineHeight: 0.95
+
+                        // as in Raycast, a title cut short shows in full on hover
+                        WidgetHoverTip {
+                            text: tileTitle.truncated ? tile.modelData.title : ""
+                        }
                     }
                 }
             }
@@ -103,8 +113,7 @@ Item {
             height: (root.height - 10) / 3
             onActivated: root.itemActivated(index)
             count: root.items.length
-            // as in Raycast, a title cut short shows in full on hover
-            tooltip: line.modelData.iconTooltip || (lineTitle.truncated ? line.modelData.title : "")
+            tooltip: ""
 
             Row {
                 anchors.left: parent.left
@@ -119,6 +128,10 @@ Item {
                     width: 12
                     height: 12
                     source: line.modelData.icon ?? ""
+
+                    WidgetHoverTip {
+                        text: line.modelData.iconTooltip ?? ""
+                    }
                 }
 
                 Text {
@@ -130,6 +143,11 @@ Item {
                     font.pointSize: Theme.regularFontSize * 0.9
                     elide: Text.ElideRight
                     maximumLineCount: 1
+
+                    // as in Raycast, a title cut short shows in full on hover
+                    WidgetHoverTip {
+                        text: lineTitle.truncated ? line.modelData.title : ""
+                    }
                 }
 
                 Text {

@@ -25,6 +25,8 @@ Item {
     property bool blank: false
     // lifted by the pointer: drawn opaque over the cards it passes
     property bool lifted: false
+    // the row is being dragged or resized: the content neither highlights, shows tooltips nor takes clicks
+    property bool pointerBusy: false
     property bool wheelLocked: false
     // how far the current wheel or trackpad gesture has gone without turning a page
     property real wheelTravel: 0
@@ -142,7 +144,7 @@ Item {
         anchors.fill: parent
         anchors.rightMargin: dots.visible ? 8 : 0
         // a preview's items neither highlight nor take clicks
-        enabled: root.interactive
+        enabled: root.interactive && !root.pointerBusy
         visible: !root.blank
         opacity: root.blank ? 0 : 1
         Behavior on opacity {

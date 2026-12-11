@@ -10,7 +10,8 @@ Item {
     required property int index
     property int count: 1
     property string tooltip: root.modelData.tooltip ?? ""
-    readonly property bool hovered: hover.hovered
+    // a card being dragged disables its content, which keeps the hover it had at the press
+    readonly property bool hovered: hover.hovered && root.enabled
     signal activated
     default property alias contents: inner.data
 
@@ -25,7 +26,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.count > 1 && hover.hovered && (root.modelData.hasActions ?? false)
+        visible: root.count > 1 && root.hovered && (root.modelData.hasActions ?? false)
         anchors.fill: parent
         anchors.margins: 3
         radius: 9
@@ -49,7 +50,7 @@ Item {
     }
 
     ViciToolTip {
-        visible: hover.hovered && HoverActivation.active && root.tooltip !== ""
+        visible: root.hovered && HoverActivation.active && root.tooltip !== ""
         text: root.tooltip
     }
 }
