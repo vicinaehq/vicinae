@@ -403,7 +403,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     registry->setExtensionRegistry(std::move(extensionRegistry));
     registry->setOAuthService(std::move(oauthService));
     registry->setPowerManager(std::make_unique<PowerManager>());
-    registry->setTrayHost(createTrayHost());
+    registry->setTrayHost(createTrayHost(currentConfig.tray.watcherEnabled));
     registry->setTrash(createTrash(*registry->appDb()));
     registry->setGlobalShortcuts(std::move(globalShortcutService));
     registry->setAudioControl(std::make_unique<AudioControlService>());
