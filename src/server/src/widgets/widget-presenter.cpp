@@ -20,8 +20,10 @@ QVariant colorName(const ColorLike &color) {
                         [](const QString &name) -> QVariant { return name; },
                         [](SemanticColor c) -> QVariant { return ImageURL::nameForTint(c); },
                         [](const DynamicColor &c) -> QVariant {
-                          return QVariantMap{{QStringLiteral("light"), c.light},
-                                             {QStringLiteral("dark"), c.dark}};
+                          return QVariantMap{
+                              {QStringLiteral("light"), c.light},
+                              {QStringLiteral("dark"), c.dark},
+                          };
                         },
                     },
                     color);
@@ -35,8 +37,10 @@ QString resolve(const ThemeFile &theme, const QVariant &name) {
   if (name.typeId() == QMetaType::QVariantMap) {
     const auto map = name.toMap();
     return theme
-        .resolve(DynamicColor{.light = map.value(QStringLiteral("light")).toString(),
-                              .dark = map.value(QStringLiteral("dark")).toString()})
+        .resolve(DynamicColor{
+            .light = map.value(QStringLiteral("light")).toString(),
+            .dark = map.value(QStringLiteral("dark")).toString(),
+        })
         .name(QColor::HexArgb);
   }
   const auto text = name.toString();
@@ -75,7 +79,7 @@ void resolveColors(const ThemeFile &theme, QVariantMap &card) {
 
 QVariant image(const std::optional<ImageLikeModel> &model, const std::filesystem::path &assets) {
   if (!model) return {};
-  ImageURL url(*model, assets);
+  const ImageURL url(*model, assets);
   return qml::imageSourceFor(url);
 }
 
