@@ -110,9 +110,34 @@ private slots:
                               "#ff6600 + 1",
                               "rgb(1e3, 0, 0)",
                               "cmyk(0, 0, 0, 0)",
-                              "2 + 2"}) {
+                              "2 + 2",
+                              "rgb(255,102,0,)",
+                              "rgb(,255,102,0)",
+                              "rgb(1.2.3 0)",
+                              "rgb(1+2+3)",
+                              "rgb(10%20%30%)",
+                              "rgb(255 102 0 /)",
+                              "rgb(255 102 0 / 50% / 1)",
+                              "hsl(none 100% 50%)",
+                              "rgb(.)",
+                              "rgb(- 0 0)"}) {
       QVERIFY2(!color::parse(input), input);
     }
+  }
+
+  void rejectsNumbersThatOverflow() {
+    const std::string huge(400, '9');
+    for (const auto &input :
+         {"lab(50 " + huge + " 0)", "oklab(0.5 0 " + huge + ")", "lch(50 " + huge + " 0)",
+          "oklch(0.5 " + huge + " 0)", "rgb(" + huge + " 0 0)", "hsl(" + huge + " 50% 50%)"}) {
+      QVERIFY2(!color::parse(input), input.c_str());
+    }
+  }
+
+  void acceptsSlashWithoutSpacesAndTabs() {
+    QCOMPARE(hex("rgb(255 102 0/50%)"), "#FF660080");
+    QCOMPARE(hex("rgb(255\t102\t0)"), "#FF6600FF");
+    QCOMPARE(hex("rgb(255 , 102 , 0)"), "#FF6600FF");
   }
 
   void formatsOpaqueColor() {

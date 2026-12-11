@@ -240,17 +240,12 @@ public:
     if (!consume('(')) return std::nullopt;
 
     Arguments args{};
-    skipSpaces();
-    auto first = value();
-    if (!first) return std::nullopt;
-    args.values[0] = *first;
 
-    skipSpaces();
-    args.legacy = consume(',');
-
-    for (std::size_t i = 1; i < 3; ++i) {
-      skipSpaces();
-      if (i > 1 && args.legacy && !consume(',')) return std::nullopt;
+    for (std::size_t i = 0; i < 3; ++i) {
+      const bool spaced = skipSpaces();
+      if (i == 1) args.legacy = consume(',');
+      if (i == 2 && args.legacy && !consume(',')) return std::nullopt;
+      if (i > 0 && !args.legacy && !spaced) return std::nullopt;
       skipSpaces();
       auto next = value();
       if (!next) return std::nullopt;
@@ -279,10 +274,12 @@ private:
     return true;
   }
 
-  void skipSpaces() {
+  bool skipSpaces() {
+    const auto start = m_pos;
     while (!atEnd() && std::isspace(static_cast<unsigned char>(peek()))) {
       ++m_pos;
     }
+    return m_pos != start;
   }
 
   std::optional<double> number() {
@@ -308,7 +305,7 @@ private:
       }
     }
 
-    if (!hasDigits) return std::nullopt;
+    if (!hasDigits || !std::isfinite(result)) return std::nullopt;
     return negative ? -result : result;
   }
 
@@ -557,7 +554,9 @@ std::optional<Parsed> parse(std::string_view text) {
   if (!alpha) return std::nullopt;
 
   auto rgba = fn->parse(*args, *alpha);
-  if (!rgba) return std::nullopt;
+  if (!rgba || !std::isfinite(rgba->r) || !std::isfinite(rgba->g) || !std::isfinite(rgba->b)) {
+    return std::nullopt;
+  }
   return Parsed{.color = *rgba, .notation = fn->notation};
 }
 
