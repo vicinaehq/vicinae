@@ -44,9 +44,7 @@ Item {
         visible: root.canToggle
         anchors.left: parent.left
         anchors.leftMargin: root.compact ? 10 : 12
-        anchors.top: root.compact ? parent.top : undefined
-        anchors.topMargin: 10
-        anchors.verticalCenter: root.compact ? undefined : parent.verticalCenter
+        y: root.compact ? 10 : Math.round((root.height - height) / 2)
         width: root.compact ? 16 : 22
         height: width
         // a click goes to the card, as in Raycast: playback is Ctrl+P
@@ -58,10 +56,9 @@ Item {
         anchors.leftMargin: root.compact ? 10 : playButton.visible ? 10 : 12
         anchors.right: artwork.left
         anchors.rightMargin: root.compact ? 6 : 10
-        // compact: at the bottom as in Raycast, but never over the play button when the text is large
-        anchors.top: root.compact ? playButton.bottom : undefined
-        anchors.topMargin: Math.max(2, root.height - 8 - implicitHeight - playButton.y - playButton.height)
-        anchors.verticalCenter: root.compact ? undefined : parent.verticalCenter
+        // compact: at the bottom as in Raycast, but never over the play button; otherwise centred. A position rather
+        // than anchors that come and go, which Qt doesn't re-apply when the card changes size.
+        y: root.compact ? Math.max(playButton.y + playButton.height + 2, root.height - 8 - implicitHeight) : Math.round((root.height - implicitHeight) / 2)
         spacing: 1
 
         Text {
