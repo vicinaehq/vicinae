@@ -74,12 +74,15 @@ ViciModal {
             return;
         if (mockRow.incomingAt >= 0) {
             // it settles into the slot it opened, and the row takes it
+            // taken before the gap closes: the slot is read live
             const slot = mockRow.incomingSlot;
-            const target = mockRow.mapToItem(dragLayer, slot.x, slot.y);
+            const origin = mockRow.mapToItem(dragLayer, slot.x, slot.y);
+            const target = Qt.rect(origin.x, origin.y, slot.width, slot.height);
             const at = mockRow.incomingAt;
+            mockRow.landing = true;
             mockRow.hideIncoming(false);
             root.rowModel.insert(root.draggedId, at);
-            dragImage.flyTo(Qt.rect(target.x, target.y, slot.width, slot.height), 300);
+            dragImage.flyTo(target, 300);
         } else {
             // it flies back to its place in the catalog
             dragImage.flyTo(dragImage.home, 650);
@@ -334,6 +337,7 @@ ViciModal {
                 function landed() {
                     flight.stop();
                     flying = false;
+                    mockRow.landing = false;
                     root.draggedCard = null;
                 }
 

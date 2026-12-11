@@ -19,6 +19,8 @@ Item {
     // a widget dragged in from Manage Widgets: the slot it would drop into, the others make room and show only
     // their icon (measured in Raycast: the cards slide in about 180 ms)
     property int incomingAt: -1
+    // a dropped widget is settling into its slot: the cards' content comes back once it lands
+    property bool landing: false
     property bool incomingClosing: false
     readonly property int incomingDuration: 180
     readonly property int slotCount: rowModel.count + (incomingAt >= 0 ? 1 : 0)
@@ -229,7 +231,7 @@ Item {
             pointerBusy: root.rowModel.dragging
             itemNumbers: root.numbers[index]?.items ?? []
             cardNumber: root.numbers[index]?.card ?? 0
-            blank: root.resizeIndex >= 0 || root.incomingAt >= 0
+            blank: root.resizeIndex >= 0 || root.incomingAt >= 0 || root.landing
             onActivated: {
                 if (root.interactive)
                     root.rowModel.activate(index);

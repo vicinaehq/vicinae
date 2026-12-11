@@ -149,9 +149,10 @@ Item {
         enabled: root.interactive && !root.pointerBusy
         visible: !root.blank
         opacity: root.blank ? 0 : 1
+        // as in Raycast, content comes back as one cross-fade with the placeholder icon
         Behavior on opacity {
             NumberAnimation {
-                duration: 250
+                duration: 400
             }
         }
         transform: Translate {
@@ -186,7 +187,14 @@ Item {
     }
 
     ViciImage {
-        visible: root.blank
+        visible: opacity > 0
+        opacity: root.blank ? 1 : 0
+        Behavior on opacity {
+            enabled: !root.blank
+            NumberAnimation {
+                duration: 200
+            }
+        }
         anchors.centerIn: parent
         width: 20
         height: 20
