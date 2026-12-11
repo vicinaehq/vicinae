@@ -1830,8 +1830,16 @@ endif()
 
 if (USE_PRECOMPILED_HEADERS)
 	message(STATUS "Precompiled headers are enabled")
-	target_precompile_headers(${TARGET} PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h>")
-	set(CMAKE_PCH_INSTANTIATE_TEMPLATES ON)
+	include(PrecompiledHeaders)
+	vicinae_precompile_headers(${TARGET} ${CMAKE_CURRENT_SOURCE_DIR}/src/pch.h)
+	if(APPLE)
+		# built with a different -std than the precompiled header
+		set_source_files_properties(src/extension/model/model-deser.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+		# Objective-C++ sources are compiled as CXX but cannot use a header precompiled as C++
+		get_target_property(TARGET_SOURCES ${TARGET} SOURCES)
+		list(FILTER TARGET_SOURCES INCLUDE REGEX "\\.mm$")
+		set_source_files_properties(${TARGET_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+	endif()
 else()
 	message(STATUS "Precompiled headers are disabled")
 endif()
