@@ -33,6 +33,6 @@ QtObject {
     property color gridHoverFill: gridFill
     property Component gridContentEffect: null
     property color delegateBackdrop: Config.withAlpha(Theme.background, Config.windowOpacity)
-    property color selectionFill: Config.withAlpha(Theme.listItemSelectionBg, Config.surfaceOpacity)
-    property color hoverFill: Config.withAlpha(Theme.listItemHoverBg, Config.surfaceOpacity)
+    property color selectionFill: Config.withAlpha(Qt.tint(Theme.background, Theme.listItemSelectionBg), Config.surfaceOpacity)
+    property color hoverFill: Config.withAlpha(Qt.tint(Theme.background, Theme.listItemHoverBg), Config.surfaceOpacity)
 }
