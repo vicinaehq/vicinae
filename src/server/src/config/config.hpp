@@ -154,6 +154,7 @@ struct WindowConfig {
   WindowCSD clientSideDecorations;
   Size size;
   std::string screen;
+  std::string placement = "auto";
   BlurConfig blur;
   WindowCompactMode compactMode;
   bool floatingStatusBar = true;
@@ -222,6 +223,7 @@ template <> struct Partial<WindowConfig> {
   std::optional<bool> floatingStatusBar;
   std::optional<Partial<LayerShellConfig>> layerShell;
   std::optional<std::string> material;
+  std::optional<std::string> placement;
   std::optional<ClockConfig> clock;
 };
 

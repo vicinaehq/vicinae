@@ -38,6 +38,7 @@
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
+#include "services/window-manager/window-manager.hpp"
 #include "environment.hpp"
 #include "vicinae.hpp"
 #include "internal/keyboard/keyboard.hpp"
@@ -786,10 +787,22 @@ QRect LauncherWindow::cursorScreenGeometry() const {
 
 bool LauncherWindow::canPositionWindow() { return Environment::supportsArbitraryWindowPlacement(); }
 
+QScreen *LauncherWindow::placementScreen() const {
+  if (m_ctx.services->config()->value().launcherWindow.placement == "focused_window") {
+    if (auto window = m_ctx.services->windowManager()->getFocusedWindow()) {
+      if (auto bounds = window->bounds()) {
+        const QRect rect(bounds->x, bounds->y, bounds->width, bounds->height);
+        if (auto *screen = QGuiApplication::screenAt(rect.center())) return screen;
+      }
+    }
+  }
+  if (auto *screen = QGuiApplication::screenAt(QCursor::pos())) return screen;
+  return QGuiApplication::primaryScreen();
+}
+
 void LauncherWindow::positionOnCursorScreen() {
   if (!m_window || !canPositionWindow()) return;
-  auto *screen = QGuiApplication::screenAt(QCursor::pos());
-  if (!screen) screen = QGuiApplication::primaryScreen();
+  auto *screen = placementScreen();
   if (!screen) return;
 
   // place as if fully expanded so compact mode keeps the same top edge
@@ -810,6 +823,10 @@ bool LauncherWindow::restoreWindowPosition() {
   const auto screens = QGuiApplication::screens();
   auto it = std::ranges::find(screens, QString::fromStdString(saved.screen), &QScreen::name);
   if (it == screens.end()) return false;
+  if (m_ctx.services->config()->value().launcherWindow.placement == "focused_window" &&
+      *it != placementScreen()) {
+    return false;
+  }
 
   // exact restore, deliberately unclamped: partial-offscreen placements are legitimate
   const QPoint pos = (*it)->geometry().topLeft() + QPoint(saved.x, saved.y);

@@ -202,6 +202,7 @@ private:
   void tryCompaction();
   void applyWindowConfig();
   void applyShowPlacement();
+  QScreen *placementScreen() const;
   void saveWindowPosition();
   void computeDragAnchors(QScreen *screen);
   void updateActiveDragAnchor(QPoint windowPos);
