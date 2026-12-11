@@ -225,6 +225,8 @@ set(SRCS
 
 	src/actions/calculator-actions.hpp
 	src/actions/calculator-actions.cpp
+	src/actions/color-actions.hpp
+	src/actions/color-actions.cpp
 
 	src/actions/root-search-actions.hpp
 	src/actions/root-search-actions.cpp
@@ -465,6 +467,8 @@ set(SRCS
 
 
 	src/utils/utils.cpp
+	src/utils/color.hpp
+	src/utils/color.cpp
 	src/utils/capabilities.hpp
 	src/utils/capabilities.cpp
 
@@ -1444,9 +1448,11 @@ set(VICINAE_QML_FILES
 	src/ui/qml/launcher/FooterToast.qml
 	src/ui/qml/controls/ShortcutBadge.qml
 	src/ui/qml/controls/TextBadge.qml
+	src/ui/qml/controls/ColorSwatch.qml
 	src/ui/qml/views/CommandListView.qml
 	src/ui/qml/views/CalcHistoryListView.qml
 	src/ui/qml/list/CalculatorResultDelegate.qml
+	src/ui/qml/list/ColorResultDelegate.qml
 	src/ui/qml/views/ThemeListView.qml
 	src/ui/qml/list/ThemeItemDelegate.qml
 	src/ui/qml/views/GenericGridView.qml
@@ -1931,6 +1937,14 @@ if(BUILD_TESTS)
 	target_link_libraries(vicinae-notes-tests PRIVATE vicinae::editor vicinae::common vicinae::fuzzy Qt6::Test glaze::glaze)
 	target_link_libraries(vicinae-notes-tests PRIVATE ${CMARK_LIBRARY})
 	target_compile_features(vicinae-notes-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-color-tests
+		tests/color.cpp
+		src/utils/color.hpp
+		src/utils/color.cpp
+	)
+	target_include_directories(vicinae-color-tests PRIVATE src)
+	target_link_libraries(vicinae-color-tests PRIVATE Qt6::Test)
+	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
 		src/builtins/ai/chat-conversation-model.cpp

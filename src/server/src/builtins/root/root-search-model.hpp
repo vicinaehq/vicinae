@@ -38,6 +38,7 @@ private:
   void handleFileSearchFinished();
   bool fileSearchApplicable() const;
   void refreshCalculator();
+  void refreshColor();
 
   static constexpr int MIN_FS_TEXT_LENGTH = 3;
 
@@ -52,6 +53,7 @@ private:
   RootUpdateSection *m_updateSource;
   RootLinkSection *m_linkSource;
   RootCalculatorSection *m_calcSource;
+  RootColorSection *m_colorSource;
   RootNewsSection *m_newsSource;
   RootFavoritesSection *m_favoritesSource;
   RootResultsSection *m_resultsSource;
