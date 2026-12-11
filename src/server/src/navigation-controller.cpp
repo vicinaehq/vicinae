@@ -20,6 +20,8 @@
 #include "ui/action-panel/action-panel-view.hpp"
 #include "ui/alert/alert.hpp"
 #include "ui/views/base-view.hpp"
+#include "ui/views/bridge-view.hpp"
+#include "ui/views/section-list-model.hpp"
 #include "utils/environment.hpp"
 
 NavigationController::NavigationController(ApplicationContext &ctx) : m_ctx(ctx) {
@@ -732,9 +734,31 @@ bool NavigationController::activateEntrypoint(const EntrypointId &id,
   if (auto *ext = dynamic_cast<const CommandRootItem *>(entrypoint)) {
     launch(ext->command(), options.props);
   } else {
+    const auto args = entrypoint->arguments();
+    const auto &values = options.props.arguments;
+    bool missingArgument = false;
+    for (size_t i = 0; i != args.size() && !missingArgument; ++i) {
+      missingArgument = args.at(i).required && (i >= values.size() || values.at(i).second.isEmpty());
+    }
+
+    // we just popped to root: select the item there so its arguments are filled in before it runs
+    if (missingArgument) {
+      setSearchText(entrypoint->title());
+      auto *model = dynamic_cast<const ViewHostBase *>(topView())->listModel();
+      if (!model->selectItemById(QString::fromStdString(std::string{id}))) {
+        qWarning() << "activateEntrypoint: missing arguments and not in root search:"
+                   << QString::fromStdString(std::string{id});
+        clearSearchText();
+        return false;
+      }
+      if (!initialOpenState) showWindow();
+      requestCompleterFocus();
+      return true;
+    }
+
     // FIXME: hacky, again we need a proper unified interface for this
-    createCompletion(entrypoint->arguments(), entrypoint->iconUrl());
-    setCompletionValues(options.props.arguments);
+    createCompletion(args, entrypoint->iconUrl());
+    setCompletionValues(values);
 
     auto panel = entrypoint->newActionPanel(&m_ctx, root->itemMetadata(id));
     panel->finalize();
