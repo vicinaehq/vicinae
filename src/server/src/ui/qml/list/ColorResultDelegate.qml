@@ -90,8 +90,6 @@ SelectableDelegate {
             anchors.bottom: parent.bottom
 
             ColorSwatch {
-                width: Math.min(120, parent.width)
-                height: 36
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: -10

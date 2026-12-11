@@ -5,14 +5,26 @@ Item {
     id: root
 
     property color swatchColor: "transparent"
-    property real radius: 8
+    property real ringWidth: 3
     property real checkerSize: 6
 
+    implicitWidth: 48
+    implicitHeight: 48
+
     onSwatchColorChanged: canvas.requestPaint()
+
+    Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        color: Theme.isDark ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.85) : "#ffffff"
+        border.width: Theme.isDark ? 0 : 1
+        border.color: Theme.divider
+    }
 
     Canvas {
         id: canvas
         anchors.fill: parent
+        anchors.margins: root.ringWidth
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
 
@@ -20,7 +32,7 @@ Item {
             const ctx = getContext("2d");
             ctx.reset();
             ctx.beginPath();
-            ctx.roundedRect(0, 0, width, height, root.radius, root.radius);
+            ctx.ellipse(0, 0, width, height);
             ctx.clip();
 
             if (root.swatchColor.a < 1) {
@@ -36,13 +48,5 @@ Item {
             ctx.fillStyle = root.swatchColor;
             ctx.fillRect(0, 0, width, height);
         }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        radius: root.radius
-        color: "transparent"
-        border.width: 1
-        border.color: Theme.divider
     }
 }
