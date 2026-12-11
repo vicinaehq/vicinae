@@ -54,11 +54,13 @@ ViciModal {
             dragImage.grabY = start.y - dragImage.home.y;
         }
         const header = rowFrame.mapFromItem(dragLayer, position.x, position.y);
-        const near = header.y >= 0 && header.y <= rowFrame.height + 24 && header.x >= 0 && header.x <= rowFrame.width;
+        // as in Raycast, the row makes room once the widget is within about 70 pt of it
+        const near = header.y >= 0 && header.y <= rowFrame.height + 70 && header.x >= 0 && header.x <= rowFrame.width;
         if (near) {
             const local = mockRow.mapFromItem(dragLayer, position.x, position.y);
             mockRow.showIncoming(mockRow.slotAt(local.x));
-            dragImage.width = mockRow.incomingSlot.width;
+            // no wider than 9 of the 12 columns: over an empty row it widens to the full row as it drops
+            dragImage.width = Math.min(mockRow.incomingSlot.width, mockRow.columnsWidth(9));
         } else {
             mockRow.hideIncoming(true);
             dragImage.width = dragImage.home.width;
@@ -338,6 +340,8 @@ ViciModal {
                 visible: source !== null
                 height: 64
                 lifted: true
+                // Raycast drags the widget's icon on a blank card, not its content
+                blank: true
                 index: -1
                 units: source?.units ?? 4
                 cardState: source?.cardState ?? ""

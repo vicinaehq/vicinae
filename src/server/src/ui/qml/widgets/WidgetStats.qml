@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var items: []
+    property var numbers: []
     signal itemActivated(int position)
     property var ringPalette: []
     property string staleIcon: ""
@@ -70,7 +71,7 @@ Item {
 
                         Text {
                             id: valueText
-                            width: Math.min(implicitWidth, parent.width - 14)
+                            width: Math.min(implicitWidth, parent.width - 14 - (statNumber.visible ? statNumber.width + 5 : 0))
                             text: stat.modelData.value
                             color: Theme.foreground
                             font.pointSize: Theme.regularFontSize * 1.3
@@ -94,6 +95,12 @@ Item {
                             width: 11
                             height: 11
                             source: root.staleIcon
+                        }
+
+                        WidgetNumberBadge {
+                            id: statNumber
+                            anchors.verticalCenter: valueText.verticalCenter
+                            number: root.numbers[stat.index] ?? 0
                         }
                     }
 

@@ -1003,6 +1003,37 @@ bool WidgetController::activateItem(int index, int position) {
   return true;
 }
 
+std::vector<WidgetController::RowNumber> WidgetController::rowNumbers() {
+  std::vector<RowNumber> numbers;
+  numbers.reserve(ROW_NUMBERS);
+  for (int card = 0; card < std::ssize(m_cards) && numbers.size() < ROW_NUMBERS; ++card) {
+    const auto items = visibleItems(card);
+    if (items.empty()) {
+      auto panel = actionPanel(card);
+      if (!panel) continue;
+      panel->finalize();
+      if (panel->primaryAction()) numbers.emplace_back(RowNumber{.card = card, .position = -1});
+      continue;
+    }
+    for (int position = 0; position < std::ssize(items) && numbers.size() < ROW_NUMBERS; ++position) {
+      const auto *item = items.at(position);
+      if (item->id && item->actions && firstActionPath(*item->actions))
+        numbers.emplace_back(RowNumber{.card = card, .position = position});
+    }
+  }
+  return numbers;
+}
+
+bool WidgetController::activateRowNumber(int number) {
+  const auto numbers = rowNumbers();
+  if (number < 1 || number > std::ssize(numbers)) return false;
+
+  const auto &target = numbers.at(number - 1);
+  if (target.position >= 0) return activateItem(target.card, target.position);
+  activatePrimary(target.card);
+  return true;
+}
+
 void WidgetController::activatePrimary(int index) {
   auto panel = actionPanel(index);
   if (!panel) return;

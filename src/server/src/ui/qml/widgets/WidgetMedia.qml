@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var media: ({})
+    property int number: 0
     property int units: 12
     property bool canToggle: false
     property real now: Date.now()
@@ -72,13 +73,21 @@ Item {
         }
 
         Text {
-            width: parent.width
+            width: Math.min(implicitWidth, parent.width - (mediaNumber.visible ? mediaNumber.width + 6 : 0))
             text: root.media.title ?? ""
             color: Theme.foreground
             font.pointSize: Theme.regularFontSize * 0.9
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             maximumLineCount: 1
+
+            // as in Raycast, the number follows the title, which makes room
+            WidgetNumberBadge {
+                id: mediaNumber
+                x: parent.width + 6
+                anchors.verticalCenter: parent.verticalCenter
+                number: root.number
+            }
         }
 
         Row {

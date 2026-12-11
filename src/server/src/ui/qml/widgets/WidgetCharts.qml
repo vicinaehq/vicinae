@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var items: []
+    property var numbers: []
     signal itemActivated(int position)
 
     Row {
@@ -42,6 +43,15 @@ Item {
                     anchors.rightMargin: 12
                     anchors.topMargin: 10
                     accessories: cell.modelData.accessories ?? []
+                    opacity: number.visible ? 0.35 : 1
+                }
+
+                WidgetNumberBadge {
+                    id: number
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: accessories.verticalCenter
+                    number: root.numbers[cell.index] ?? 0
                 }
 
                 WidgetSparkline {

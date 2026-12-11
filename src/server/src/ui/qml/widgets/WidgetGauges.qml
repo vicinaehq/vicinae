@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var items: []
+    property var numbers: []
     signal itemActivated(int position)
     property bool dial: false
 
@@ -88,13 +89,22 @@ Item {
                         spacing: 1
 
                         Text {
-                            width: parent.width
+                            id: ringTitle
+                            width: Math.min(implicitWidth, parent.width - (ringNumber.visible ? ringNumber.width + 6 : 0))
                             text: cell.ringLines[0]
                             color: cell.stale ? Theme.textMuted : Theme.foreground
                             font.pointSize: Theme.regularFontSize * 0.95
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                             maximumLineCount: 1
+
+                            // as in Raycast, the number follows the value and the line makes room
+                            WidgetNumberBadge {
+                                id: ringNumber
+                                x: ringTitle.width + 6
+                                anchors.verticalCenter: parent.verticalCenter
+                                number: root.numbers[cell.index] ?? 0
+                            }
                         }
 
                         Text {
@@ -123,6 +133,13 @@ Item {
                         hasFraction: cell.hasFraction
                         color: cell.gaugeColor
                         opacity: cell.stale ? 0.6 : 1
+                    }
+
+                    WidgetNumberBadge {
+                        anchors.left: dialShape.right
+                        anchors.leftMargin: 6
+                        anchors.verticalCenter: dialShape.verticalCenter
+                        number: root.numbers[cell.index] ?? 0
                     }
 
                     Text {

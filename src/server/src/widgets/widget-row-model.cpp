@@ -196,6 +196,32 @@ void WidgetRowModel::remove(int index) {
   m_controller.remove(id);
 }
 
+QVariantList WidgetRowModel::numbers() {
+  std::vector<QVariantList> items(m_ids.size());
+  std::vector<int> cards(m_ids.size(), 0);
+  for (std::size_t row = 0; row < m_ids.size(); ++row)
+    items.at(row) = QVariantList(std::ssize(m_controller.visibleItems(cardIndex(static_cast<int>(row)))), 0);
+
+  int number = 0;
+  for (const auto &[card, position] : m_controller.rowNumbers()) {
+    ++number;
+    const auto it = std::ranges::find(m_ids, m_controller.cards().at(card)->id);
+    if (it == m_ids.end()) continue;
+    const auto row = std::distance(m_ids.begin(), it);
+    if (position < 0)
+      cards.at(row) = number;
+    else
+      items.at(row)[position] = number;
+  }
+
+  QVariantList result;
+  result.reserve(std::ssize(m_ids));
+  for (std::size_t row = 0; row < m_ids.size(); ++row)
+    result.append(
+        QVariantMap{{QStringLiteral("card"), cards.at(row)}, {QStringLiteral("items"), items.at(row)}});
+  return result;
+}
+
 QVariantList WidgetRowModel::nearestSizes(int index, double units) const {
   const int card = cardIndex(index);
   std::optional<std::vector<int>> best;

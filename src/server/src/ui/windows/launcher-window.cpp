@@ -72,6 +72,13 @@ namespace {
 constexpr int DRAG_SNAP_DISTANCE = 32;
 constexpr int MIN_VISIBLE_ON_RESTORE = 40;
 constexpr int COMMAND_HOLD_DELAY = 250;
+// as in Raycast, the row's numbers show once the modifiers are held for about 430 ms
+constexpr int ROW_NUMBERS_HOLD_DELAY = 430;
+#ifdef Q_OS_MACOS
+constexpr Qt::KeyboardModifiers ROW_NUMBER_MODIFIERS = Qt::ControlModifier | Qt::AltModifier;
+#else
+constexpr Qt::KeyboardModifiers ROW_NUMBER_MODIFIERS = Qt::ControlModifier | Qt::ShiftModifier;
+#endif
 
 std::filesystem::path windowPositionPath() { return Omnicast::stateDir() / "launcher-window.json"; }
 
@@ -112,8 +119,14 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
   m_commandHoldTimer.setSingleShot(true);
   m_commandHoldTimer.setInterval(COMMAND_HOLD_DELAY);
   connect(&m_commandHoldTimer, &QTimer::timeout, this, [this]() { setCommandHeld(true); });
+  m_rowNumbersHoldTimer.setSingleShot(true);
+  m_rowNumbersHoldTimer.setInterval(ROW_NUMBERS_HOLD_DELAY);
+  connect(&m_rowNumbersHoldTimer, &QTimer::timeout, this, [this]() { setRowNumbersHeld(true); });
   connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, [this](QWindow *focus) {
-    if (focus != m_window) setCommandHeld(false);
+    if (focus != m_window) {
+      setCommandHeld(false);
+      setRowNumbersHeld(false);
+    }
   });
 
   if (!Environment::isHudDisabled()) {
@@ -428,6 +441,17 @@ bool LauncherWindow::handleWidgetKey(QKeyEvent *event) {
   const int selected = widgets.selectedIndex();
   const int count = m_widgets->rowCount();
 
+  // ⌥⌘1 to ⌥⌘0 run the row's numbered items whatever is selected, as in Raycast; a number past the last one
+  // does nothing, and nothing is typed
+  if (mods == ROW_NUMBER_MODIFIERS) {
+    for (const auto &candidate : Keyboard::KeyPress(*event).candidates()) {
+      const auto digit = candidate.key();
+      if (digit < Qt::Key_0 || digit > Qt::Key_9) continue;
+      widgets.activateRowNumber(digit == Qt::Key_0 ? 10 : digit - Qt::Key_0);
+      return true;
+    }
+  }
+
   if (selected < 0) {
     // in compact mode the first ↓ selects a card and the window stays compact
     if (m_compacted && plain && key == Qt::Key_Down) {
@@ -512,6 +536,7 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
   } else {
     updateWidgetRow();
     setCommandHeld(false);
+    setRowNumbersHeld(false);
     LauncherWindowPlatform::suppressHeldKeyReleases();
     if (m_dragOverlayVisible) endWindowDrag();
     m_window->hide();
@@ -559,7 +584,10 @@ void LauncherWindow::loadRoot() {
       // unloadRoot() nulls m_window before deleting the underlying window, whose
       // teardown synchronously resigns key and re-enters here.
       if (!m_window) return;
-      if (!m_window->isActive()) setCommandHeld(false);
+      if (!m_window->isActive()) {
+        setCommandHeld(false);
+        setRowNumbersHeld(false);
+      }
       // losing focus to our own file dialog or to a selection capture is not user focus loss
       if (m_pendingLauncherFileChoice || LauncherWindowPlatform::foregroundLent()) return;
       m_ctx.navigation->setWindowActivated(m_window->isActive());
@@ -814,12 +842,27 @@ void LauncherWindow::setCommandHeld(bool held) {
   emit commandHeldChanged();
 }
 
+void LauncherWindow::setRowNumbersHeld(bool held) {
+  if (!held) m_rowNumbersHoldTimer.stop();
+  if (m_rowNumbersHeld == held) return;
+  m_rowNumbersHeld = held;
+  emit rowNumbersHeldChanged();
+}
+
 void LauncherWindow::syncCommandHeld(const QKeyEvent *event) {
+  // a held key's repeats say nothing new about which modifiers are down
+  if (event->isAutoRepeat()) return;
   const bool pressed = event->type() == QEvent::KeyPress;
   const auto modifier = Keyboard::modifierForKey(static_cast<Qt::Key>(event->key()));
 
   auto modifiers = event->modifiers() & ~Qt::KeypadModifier;
   if (modifier) modifiers.setFlag(*modifier, pressed);
+
+  if (modifiers != ROW_NUMBER_MODIFIERS || (pressed && !modifier)) {
+    setRowNumbersHeld(false);
+  } else if (pressed && !m_rowNumbersHeld && !m_rowNumbersHoldTimer.isActive()) {
+    m_rowNumbersHoldTimer.start();
+  }
 
   if (modifiers != Qt::ControlModifier || (pressed && !modifier)) {
     setCommandHeld(false);

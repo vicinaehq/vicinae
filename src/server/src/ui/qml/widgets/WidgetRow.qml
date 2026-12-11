@@ -42,6 +42,8 @@ Item {
     property bool cancelling: false
 
     readonly property var sizes: previewSizes.length > 0 ? previewSizes : rowModel.sizes
+    // while Ctrl+Shift (⌥⌘ on macOS) is held, the numbers that run the row's items with a digit
+    readonly property var numbers: root.interactive && Launcher.rowNumbersHeld && !Launcher.alertModel.visible && !Launcher.actionPanel.open && !Launcher.footerPanel.open && !Launcher.hasOverlay ? root.rowModel.numbers() : []
     // the order the cards are drawn in: a dragged card leaves its place for the slot it would drop into
     readonly property var order: {
         const order = [...Array(sizes.length).keys()];
@@ -92,6 +94,12 @@ Item {
     }
 
     implicitHeight: cardHeight + 2 * inset
+
+    // the width of `count` columns of the full row
+    function columnsWidth(count: int): real {
+        const column = (rowWidth - gap * 11) / 12;
+        return count * column + (count - 1) * gap;
+    }
 
     // the slot a widget dragged in at `x` would take: before the first card whose middle is past it, measured on
     // the row as it is so that the opening gap doesn't move the target
@@ -219,6 +227,8 @@ Item {
             interactive: root.interactive
             lifted: card.dragged
             pointerBusy: root.rowModel.dragging
+            itemNumbers: root.numbers[index]?.items ?? []
+            cardNumber: root.numbers[index]?.card ?? 0
             blank: root.resizeIndex >= 0 || root.incomingAt >= 0
             onActivated: {
                 if (root.interactive)

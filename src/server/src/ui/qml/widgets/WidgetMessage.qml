@@ -8,6 +8,7 @@ Item {
 
     property var lines: []
     property string icon: ""
+    property int number: 0
 
     readonly property string first: root.lines[0] ?? ""
     readonly property string second: root.lines[1] ?? ""
@@ -31,13 +32,21 @@ Item {
         }
 
         Text {
-            width: parent.width
+            width: Math.min(implicitWidth, parent.width - (messageNumber.visible ? messageNumber.width + 6 : 0))
             text: root.second !== "" ? root.second : root.first
             color: Theme.foreground
             font.pointSize: Theme.regularFontSize * 0.95
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             maximumLineCount: 1
+
+            // as in Raycast, the number follows the title, which makes room
+            WidgetNumberBadge {
+                id: messageNumber
+                x: parent.width + 6
+                anchors.verticalCenter: parent.verticalCenter
+                number: root.number
+            }
         }
     }
 

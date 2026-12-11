@@ -78,6 +78,8 @@ private:
   Q_PROPERTY(int lsKeyboardInteractivity READ lsKeyboardInteractivity NOTIFY lsChanged)
   Q_PROPERTY(bool canPositionWindow READ canPositionWindow CONSTANT)
   Q_PROPERTY(bool commandHeld READ commandHeld NOTIFY commandHeldChanged)
+  // the modifiers of the widget row's numbers are held: ⌥⌘ on macOS, Ctrl+Shift elsewhere
+  Q_PROPERTY(bool rowNumbersHeld READ rowNumbersHeld NOTIFY rowNumbersHeldChanged)
   Q_PROPERTY(bool dragOverlayVisible READ dragOverlayVisible NOTIFY dragOverlayChanged)
   Q_PROPERTY(QRect dragOverlayGeometry READ dragOverlayGeometry NOTIFY dragOverlayChanged)
   Q_PROPERTY(QVariantList dragAnchors READ dragAnchors NOTIFY dragOverlayChanged)
@@ -129,6 +131,7 @@ public:
   int lsKeyboardInteractivity() const { return m_lsKeyboardInteractivity; }
   static bool canPositionWindow();
   bool commandHeld() const { return m_commandHeld; }
+  bool rowNumbersHeld() const { return m_rowNumbersHeld; }
 
   Q_INVOKABLE void expand();
   Q_INVOKABLE static bool foregroundLent();
@@ -185,6 +188,7 @@ signals:
   void overlayChanged();
   void lsChanged();
   void commandHeldChanged();
+  void rowNumbersHeldChanged();
   void dragOverlayChanged();
   void dragActiveAnchorChanged();
   void filePickingChanged();
@@ -215,6 +219,7 @@ private:
   void updateLayerShellProps();
   void buildFooterMenu();
   void setCommandHeld(bool held);
+  void setRowNumbersHeld(bool held);
   void syncCommandHeld(const QKeyEvent *event);
 
   ApplicationContext &m_ctx;
@@ -283,6 +288,8 @@ private:
   bool m_hasCompleter = false;
   bool m_commandHeld = false;
   QTimer m_commandHoldTimer;
+  bool m_rowNumbersHeld = false;
+  QTimer m_rowNumbersHoldTimer;
   QVariantList m_completerArgs;
   QString m_completerIcon;
   QVariantList m_completerValues;

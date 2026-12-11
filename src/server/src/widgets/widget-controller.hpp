@@ -121,6 +121,17 @@ public:
   bool activateItem(int index, int position);
   // runs what Enter would: the primary action of the card
   void activatePrimary(int index);
+
+  // what ⌥⌘1 to ⌥⌘0 run, as in Raycast: the items with actions on each card's current page, cards left to
+  // right, and for a card without items its primary action. `position` is -1 for the primary action.
+  struct RowNumber {
+    int card;
+    int position;
+  };
+  static constexpr std::size_t ROW_NUMBERS = 10;
+  std::vector<RowNumber> rowNumbers();
+  // `number` is 1 to 10; past the last one nothing runs
+  bool activateRowNumber(int number);
   void togglePlayback(int index);
   void showError(int index);
 

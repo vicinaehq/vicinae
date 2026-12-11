@@ -7,6 +7,7 @@ Item {
     id: root
 
     property var content: ({})
+    property int number: 0
     property real now: Date.now()
 
     function has(value: var): bool {
@@ -62,15 +63,22 @@ Item {
     Text {
         anchors.left: parent.left
         anchors.leftMargin: 12
-        anchors.right: time.left
-        anchors.rightMargin: 8
         anchors.baseline: time.baseline
+        width: Math.min(implicitWidth, time.x - 8 - 12 - (timerNumber.visible ? timerNumber.width + 6 : 0))
         text: root.content.title ?? ""
         color: Theme.foreground
         font.pointSize: Theme.regularFontSize * 0.9
         font.weight: Font.Medium
         elide: Text.ElideRight
         maximumLineCount: 1
+
+        // as in Raycast, the number follows the title, which makes room
+        WidgetNumberBadge {
+            id: timerNumber
+            x: parent.width + 6
+            anchors.verticalCenter: parent.verticalCenter
+            number: root.number
+        }
     }
 
     Text {

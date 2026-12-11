@@ -6,6 +6,7 @@ Item {
     id: root
 
     property var items: []
+    property var numbers: []
     signal itemActivated(int position)
     property bool rows: false
     property int perPage: 1
@@ -76,6 +77,7 @@ Item {
                             visible: (tile.modelData.accessories ?? []).length > 0
                             anchors.verticalCenter: parent.verticalCenter
                             accessories: tile.modelData.accessories ?? []
+                            opacity: tileNumber.visible ? 0.35 : 1
                         }
                     }
 
@@ -96,6 +98,14 @@ Item {
                             text: tileTitle.truncated ? tile.modelData.title : ""
                         }
                     }
+                }
+
+                WidgetNumberBadge {
+                    id: tileNumber
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    y: 9
+                    number: root.numbers[tile.index] ?? 0
                 }
             }
         }
@@ -169,6 +179,16 @@ Item {
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 accessories: line.modelData.accessories ?? []
+                opacity: lineNumber.visible ? 0.35 : 1
+            }
+
+            // as in Raycast, the number sits at the row's end over its accessories; the title doesn't move
+            WidgetNumberBadge {
+                id: lineNumber
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                number: root.numbers[line.index] ?? 0
             }
         }
     }

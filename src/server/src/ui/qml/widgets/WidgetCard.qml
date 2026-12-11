@@ -28,6 +28,9 @@ Item {
     // the row is being dragged or resized: the content neither highlights, shows tooltips nor takes clicks
     property bool pointerBusy: false
     property bool wheelLocked: false
+    // the numbers shown while the row's modifiers are held: per item of the page, or one for a card without items
+    property var itemNumbers: []
+    property int cardNumber: 0
     // how far the current wheel or trackpad gesture has gone without turning a page
     property real wheelTravel: 0
     property real pageBlur: 0
@@ -221,6 +224,7 @@ Item {
                 return [root.widgetTitle, qsTr("Nothing here yet")];
             }
             icon: root.loading && root.cardState !== "setup" && root.cardState !== "failed" ? "" : root.icon
+            number: root.cardNumber
         }
     }
 
@@ -228,6 +232,7 @@ Item {
         id: chartsComponent
         WidgetCharts {
             items: root.pageItems
+            numbers: root.itemNumbers
             onItemActivated: position => root.itemActivated(position)
         }
     }
@@ -236,6 +241,7 @@ Item {
         id: gaugesComponent
         WidgetGauges {
             items: root.pageItems
+            numbers: root.itemNumbers
             onItemActivated: position => root.itemActivated(position)
             dial: root.content.variant === "dial"
         }
@@ -245,6 +251,7 @@ Item {
         id: listComponent
         WidgetList {
             items: root.pageItems
+            numbers: root.itemNumbers
             onItemActivated: position => root.itemActivated(position)
             rows: root.content.variant === "rows"
             perPage: root.perPage
@@ -255,6 +262,7 @@ Item {
         id: mediaComponent
         WidgetMedia {
             media: root.content.media ?? ({})
+            number: root.cardNumber
             units: root.units
             canToggle: root.content.canTogglePlayback ?? false
         }
@@ -264,6 +272,7 @@ Item {
         id: statsComponent
         WidgetStats {
             items: root.pageItems
+            numbers: root.itemNumbers
             onItemActivated: position => root.itemActivated(position)
             ringPalette: root.content.palette ?? []
             staleIcon: root.content.staleIcon ?? ""
@@ -274,6 +283,7 @@ Item {
         id: timerComponent
         WidgetTimer {
             content: root.content
+            number: root.cardNumber
         }
     }
 }
