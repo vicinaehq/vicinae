@@ -51,7 +51,8 @@ export type LaunchOptions =
  * @throws If the command doesn't exist or couldn't be started, for any reason.
  */
 export async function launchCommand(options: LaunchOptions) {
-	if (options.type === LaunchType.UserInitiated) assertInteractive("launchCommand");
+	if (options.type === LaunchType.UserInitiated)
+		assertInteractive("launchCommand");
 	const isInter = (t: LaunchOptions): t is InterExtensionLaunchOptions => {
 		return Object.hasOwn(t, "extensionName");
 	};

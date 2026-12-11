@@ -6,24 +6,6 @@
 #include "widgets/widget-layout.hpp"
 #include "widgets/widget-presenter.hpp"
 
-namespace {
-
-QString stateName(WidgetController::CardState state) {
-  switch (state) {
-  case WidgetController::CardState::Loading:
-    return QStringLiteral("loading");
-  case WidgetController::CardState::Ready:
-    return QStringLiteral("ready");
-  case WidgetController::CardState::Failed:
-    return QStringLiteral("failed");
-  case WidgetController::CardState::Setup:
-    return QStringLiteral("setup");
-  }
-  return {};
-}
-
-} // namespace
-
 WidgetRowModel::WidgetRowModel(WidgetController &controller, QObject *parent, bool listsHidden)
     : QAbstractListModel(parent), m_controller(controller), m_listsHidden(listsHidden) {
   connect(&controller, &WidgetController::rowChanged, this, &WidgetRowModel::sync);
@@ -118,7 +100,7 @@ QVariant WidgetRowModel::data(const QModelIndex &index, int role) const {
   case UnitsRole:
     return card.size;
   case CardStateRole:
-    return stateName(card.state);
+    return WidgetController::stateName(card.state);
   case ContentRole:
     return content(row);
   case PageItemsRole: {
