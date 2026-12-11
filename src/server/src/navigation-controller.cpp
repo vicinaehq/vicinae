@@ -126,25 +126,17 @@ void NavigationController::showDictationHud(DictationSession *session) {
 
 void NavigationController::showActivityHud(HudActivity *activity) { emit activityHudRequested(activity); }
 
-void NavigationController::applyPopToRoot(const PendingPopToRoot &settings) {
-  auto resolveApplicablePopToRoot = [&]() {
-    if (settings.type != PopToRootType::Default) return settings.type;
-    if (m_popToRootOnClose) return PopToRootType::Immediate;
-    if (m_popToRootTimeout && std::chrono::system_clock::now() - settings.closedAt >= *m_popToRootTimeout) {
-      return PopToRootType::Immediate;
-    }
-    return PopToRootType::Suspended;
-  };
-
-  PopToRootType const popToRootType = resolveApplicablePopToRoot();
-
-  switch (popToRootType) {
-  case PopToRootType::Immediate:
-    popToRoot({.clearSearch = true});
-    break;
-  default:
-    break;
+PopToRootType NavigationController::resolvePopToRoot(const PendingPopToRoot &settings) const {
+  if (settings.type != PopToRootType::Default) return settings.type;
+  if (m_popToRootOnClose) return PopToRootType::Immediate;
+  if (m_popToRootTimeout && std::chrono::system_clock::now() - settings.closedAt >= *m_popToRootTimeout) {
+    return PopToRootType::Immediate;
   }
+  return PopToRootType::Suspended;
+}
+
+void NavigationController::applyPopToRoot(const PendingPopToRoot &settings) {
+  if (resolvePopToRoot(settings) == PopToRootType::Immediate) popToRoot({.clearSearch = true});
 
   if (isRootSearch() && settings.clearSearch) clearSearchText();
 }
@@ -710,6 +702,12 @@ bool NavigationController::activateEntrypoint(const EntrypointId &id,
   if (const auto *item = dynamic_cast<const CommandRootItem *>(entrypoint);
       item && options.props.source != LaunchSource::Launcher && item->command()->isNoView() &&
       item->command()->type() == CommandTypeBuiltin) {
+    // A reset left pending by the last close would otherwise run in showWindow(), after the command, and pop
+    // the view it pushes (e.g. dictation without HUD, quick AI), cancelling it.
+    if (!initialOpenState && m_pendingPopToRoot &&
+        resolvePopToRoot(*m_pendingPopToRoot) == PopToRootType::Immediate) {
+      popToRoot({.clearSearch = true});
+    }
     const auto *previousTop = topView();
     m_ctx.services->rootItemManager()->registerVisit(id);
     launch(item->command(), options.props);
