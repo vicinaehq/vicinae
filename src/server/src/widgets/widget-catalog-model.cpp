@@ -225,6 +225,8 @@ void WidgetCatalogModel::startPreview(Entry &entry) {
     raw->content = widget_presenter::present(model);
     if (!model.isLoading) raw->state = WidgetController::CardState::Ready;
     notify(*raw);
+    // a preview shows one complete render: its worker stops there, as a background refresh does
+    if (!model.isLoading) stopPreview(*raw);
   });
   connect(session, &WidgetSession::failed, this, [this, raw](const QString &) {
     // the next preview tries again
