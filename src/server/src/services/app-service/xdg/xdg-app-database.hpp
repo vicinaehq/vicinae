@@ -1,5 +1,6 @@
 #pragma once
 #include <QCoreApplication>
+#include <QFileSystemWatcher>
 #include "services/app-service/abstract-app-db.hpp"
 #include <xdgpp/desktop-entry/file.hpp>
 #include "xdg-app.hpp"
@@ -63,12 +64,16 @@ private:
   std::vector<AppPtr> findAssociations(const QString &mime) const;
   QString mimeNameForTarget(const QString &target) const;
   AppPtr findByCategory(const QString &category) const;
+  std::vector<std::filesystem::path> resolvedSearchPaths() const;
+  void watchSearchPathResolution();
 
   std::unordered_map<QString, std::shared_ptr<AbstractApplication>> appMap;
   std::vector<xdgpp::MimeAppsListFile> m_mimeAppsLists;
   QMimeDatabase m_mimeDb;
   std::vector<std::shared_ptr<XdgApplication>> m_apps;
   std::optional<QString> m_launchPrefix;
+  QFileSystemWatcher m_resolutionWatcher;
+  std::vector<std::filesystem::path> m_resolvedSearchPaths;
 
   // apps segmented by data dir (needed for association resolution)
   std::unordered_map<std::filesystem::path, std::vector<std::shared_ptr<XdgApplication>>> m_dataDirToApps;

@@ -164,8 +164,11 @@ bool AppService::reinstallWatches(const std::vector<fs::path> &paths) {
   QStringList desired;
   std::error_code ec{};
 
+  // watch the resolved directory, so that the watch follows a symlink that gets repointed
   for (const auto &path : paths) {
-    if (fs::is_directory(path, ec)) { desired.append(QString::fromStdString(path.string())); }
+    if (const auto dir = fs::canonical(path, ec); !ec && fs::is_directory(dir, ec)) {
+      desired.append(QString::fromStdString(dir.string()));
+    }
   }
 
   desired.sort();
