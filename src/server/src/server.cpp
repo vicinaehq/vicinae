@@ -215,6 +215,19 @@ static QFont resolveAppFont(const config::FontConfig &fontConfig) {
   return font;
 }
 
+static void applyIconTheme(const std::string &iconTheme) {
+#ifdef Q_OS_LINUX
+  IconThemeDatabase const iconThemeDb;
+  if (iconTheme != "auto") {
+    QIcon::setThemeName(iconThemeDb.resolveId(QString::fromStdString(iconTheme)));
+  } else if (QIcon::themeName() == "hicolor") {
+    QIcon::setThemeName(iconThemeDb.guessBestTheme());
+  }
+#else
+  if (iconTheme != "auto") { QIcon::setThemeName(QString::fromStdString(iconTheme)); }
+#endif
+}
+
 int startServer(const ServerLaunchOptions &launchOpts) {
   vicinae::log::installMessageHandler();
   vicinae::log::openFile(vicinae::logFilePath());
@@ -649,15 +662,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     KeybindManager::instance()->mergeBinds({next.keybinds.begin(), next.keybinds.end()});
     FaviconService::instance()->setService(next.faviconService.c_str());
 
-    if (nextTheme.iconTheme != "auto") {
-      QIcon::setThemeName(nextTheme.iconTheme.c_str());
-    }
-#ifdef Q_OS_LINUX
-    else if (QIcon::themeName() == "hicolor") {
-      IconThemeDatabase const iconThemeDb;
-      QIcon::setThemeName(iconThemeDb.guessBestTheme());
-    }
-#endif
+    applyIconTheme(nextTheme.iconTheme);
 
     ServiceRegistry::instance()->telemetry()->setEnabled(next.telemetry.systemInfo);
 
@@ -680,15 +685,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     auto &value = cfgService->value();
     auto &theme = value.systemTheme();
 
-    if (theme.iconTheme != "auto") {
-      QIcon::setThemeName(theme.iconTheme.c_str());
-    }
-#ifdef Q_OS_LINUX
-    else if (QIcon::themeName() == "hicolor") {
-      IconThemeDatabase const iconThemeDb;
-      QIcon::setThemeName(iconThemeDb.guessBestTheme());
-    }
-#endif
+    applyIconTheme(theme.iconTheme);
 
     ThemeService::instance().setTheme(theme.name.c_str());
   });
