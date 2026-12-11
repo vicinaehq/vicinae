@@ -6,8 +6,10 @@
 #include "services/app-service/app-service.hpp"
 #include "services/calculator-service/calculator-service.hpp"
 #include "services/files-service/file-service.hpp"
+#include "services/files-service/path-completion.hpp"
 #include "services/news/news-service.hpp"
 #include "theme/theme.hpp"
+#include "utils/utils.hpp"
 #include <algorithm>
 #include <filesystem>
 #include <optional>
@@ -18,11 +20,6 @@ constexpr auto CALCULATOR_MIN_CHARS = 3;
 constexpr auto MIN_SCHEME_LENGTH = 2;
 
 namespace {
-
-bool isAbsolutePathLike(const QString &text) {
-  if (text.startsWith('/')) return true;
-  return text.size() >= 3 && text[0].isLetter() && text[1] == ':' && (text[2] == '\\' || text[2] == '/');
-}
 
 bool isValidHostLabel(QStringView label) {
   if (label.isEmpty() || label.startsWith('-') || label.endsWith('-')) return false;
@@ -142,14 +139,18 @@ void RootSearchModel::refresh() {
 bool RootSearchModel::rerunSearch() {
   auto text = QString::fromStdString(m_query);
 
-  if (isAbsolutePathLike(text)) {
+  if (auto pathQuery = path_completion::parse(m_query, homeDir())) {
     std::error_code ec;
-    if (std::filesystem::exists(m_query, ec)) {
+    if (std::filesystem::is_directory(pathQuery->directory, ec)) {
+      std::vector<IndexerFileResult> files;
+      for (auto &entry : path_completion::complete(*pathQuery)) {
+        files.push_back({.path = std::move(entry.path), .rank = 1.0});
+      }
       m_updateSource->setUpdate({});
       m_linkSource->setLink({});
       m_resultsSource->setItems({});
       m_resultsSource->setQueryEmpty(false);
-      m_filesSource->setFiles({{std::filesystem::path(m_query), 1.0}});
+      m_filesSource->setFiles(std::move(files), true);
       m_newsSource->setItems({});
       m_favoritesSource->setItems({});
       m_fallbackSource->setItems({});
