@@ -742,6 +742,7 @@ set(SRCS
 	src/ui/bridges/keybind-bridge.hpp
 	src/ui/windows/launcher-window.hpp
 	src/ui/windows/launcher-window.cpp
+	src/ui/windows/launcher-placement.hpp
 	src/services/permissions/macos-permission-service.hpp
 	src/ui/qml-dev-loader.hpp
 	src/ui/qml-dev-loader.cpp
@@ -1284,6 +1285,7 @@ if (UNIX AND NOT APPLE)
 	list(APPEND SRCS
 		src/internal/wayland/output-tracker.cpp
 		src/internal/wayland/layer-shell.cpp
+		src/ui/windows/launcher-zone.cpp
 		src/internal/wayland/xdg-activation.cpp
 		src/services/window-material/ext-background-effect-v1-manager.cpp
 		src/services/shortcut-inhibit/wayland-shortcut-inhibit-manager.cpp
@@ -1411,6 +1413,7 @@ endif()
 set(VICINAE_QML_FILES
 	src/ui/qml/launcher/LauncherWindow.qml
 	src/ui/qml/launcher/LauncherWindowBase.qml
+	src/ui/qml/launcher/DragGuides.qml
 	src/ui/qml/launcher/LauncherAppearance.qml
 	src/ui/qml/launcher/LauncherStatusBar.qml
 	src/ui/qml/controls/PopupMaterial.qml
@@ -1712,6 +1715,13 @@ if(APPLE)
 	set_source_files_properties(src/ui/quick/macos-notes-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-chat-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-settings-navigation.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
+if(WAYLAND_LAYER_SHELL)
+	list(APPEND VICINAE_QML_SOURCES
+		src/ui/quick/input-region-attached.hpp
+		src/ui/quick/input-region-attached.cpp
+	)
 endif()
 
 if(WIN32)

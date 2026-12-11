@@ -2,6 +2,8 @@
 #include <QGuiApplication>
 #include "environment.hpp"
 #include <qwindow.h>
+#include <QRegion>
+#include <cmath>
 #include <wayland-client-protocol.h>
 #include <qpa/qplatformnativeinterface.h>
 
@@ -23,29 +25,33 @@ inline wl_surface *getWindowSurface(QWindow *win) {
   return static_cast<wl_surface *>(iface->nativeResourceForWindow("surface", win));
 }
 
-inline ScopedRegion createRoundedRegion(QRect region, int radius) {
-  auto wayland = qApp->nativeInterface<QNativeInterface::QWaylandApplication>();
-  const auto wlregion = wl_compositor_create_region(wayland->compositor());
-  int w = region.width();
-  int h = region.height();
-  int r = radius;
-
-  wl_region_add(wlregion, region.x(), region.y(), w, h);
-
-  int x0 = region.x();
-  int y0 = region.y();
+inline QRegion roundedRegion(QRect rect, int radius) {
+  QRegion region(rect);
+  const int x0 = rect.x();
+  const int y0 = rect.y();
+  const int w = rect.width();
+  const int h = rect.height();
+  const int r = radius;
 
   for (int i = 0; i < r; i++) {
     int cut = r - static_cast<int>(std::sqrt(static_cast<double>((r * r) - ((r - i) * (r - i)))));
 
     if (cut <= 0) continue;
 
-    wl_region_subtract(wlregion, x0, y0 + i, cut, 1);
-    wl_region_subtract(wlregion, x0 + w - cut, y0 + i, cut, 1);
-    wl_region_subtract(wlregion, x0, y0 + h - 1 - i, cut, 1);
-    wl_region_subtract(wlregion, x0 + w - cut, y0 + h - 1 - i, cut, 1);
+    region -= QRect(x0, y0 + i, cut, 1);
+    region -= QRect(x0 + w - cut, y0 + i, cut, 1);
+    region -= QRect(x0, y0 + h - 1 - i, cut, 1);
+    region -= QRect(x0 + w - cut, y0 + h - 1 - i, cut, 1);
   }
 
+  return region;
+}
+
+inline ScopedRegion createRegion(const QRegion &region) {
+  auto wayland = qApp->nativeInterface<QNativeInterface::QWaylandApplication>();
+  const auto wlregion = wl_compositor_create_region(wayland->compositor());
+  for (const QRect &rect : region)
+    wl_region_add(wlregion, rect.x(), rect.y(), rect.width(), rect.height());
   return ScopedRegion(wlregion);
 }
 
