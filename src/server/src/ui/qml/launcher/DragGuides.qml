@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Shapes
 import Vicinae
 
-// Snap guides shown while the launcher is dragged, in Launcher.dragOverlayGeometry coordinates.
 Item {
     id: root
 

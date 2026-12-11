@@ -6,8 +6,7 @@
 
 LauncherZonePlacement::LauncherZonePlacement(QQuickWindow *window) : QObject(window), m_window(window) {
   m_window->installEventFilter(this);
-  // compositors only report the output a reused surface is on the first time it enters it,
-  // so with several outputs every show gets a new surface (it costs a few dozen ms)
+  // a reused surface isn't told again which output it is on, so get a new one per show
   connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
     if (!visible && QGuiApplication::screens().size() > 1) m_window->destroy();
   });

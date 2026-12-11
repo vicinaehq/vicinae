@@ -9,9 +9,6 @@
 class QQuickItem;
 class QQuickWindow;
 
-// Restricts where a window takes pointer input to the union of `rects`, in window
-// coordinates; elsewhere input reaches whatever is below. An empty list leaves the
-// whole window interactive.
 class InputRegionAttached : public QObject {
   Q_OBJECT
   Q_PROPERTY(QList<QRect> rects READ rects WRITE setRects NOTIFY rectsChanged)

@@ -4,13 +4,9 @@ import QtQuick.Controls
 import org.kde.layershell as LayerShell
 import Vicinae
 
-// A transparent layer surface over the usable area of the active output (the zone). The
-// launcher is drawn inside it and moved within it; input outside the launcher and its
-// popups passes through to whatever is below.
 LauncherWindow {
     id: root
 
-    // surface-local top-left of the launcher, set by the zone placement
     property point launcherPosition: Qt.point(0, 0)
     readonly property size launcherSize: Qt.size(_w, _h)
 
@@ -31,7 +27,7 @@ LauncherWindow {
     autoPlaceOnShow: false
     sceneDragGuides: true
     popupsCanLeave: true
-    // only the top strip: compositors keep Super+drag for themselves and Ctrl+click belongs to the launcher
+    // strip only: compositors keep Super+drag for themselves
     dragModifier: Qt.NoModifier
     frameOrigin: Qt.point(launcherPosition.x - shadowPadding, launcherPosition.y - shadowPadding)
     frameSize: Qt.size(_w + 2 * shadowPadding, expandedHeight)

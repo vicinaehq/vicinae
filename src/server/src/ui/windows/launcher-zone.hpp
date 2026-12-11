@@ -4,9 +4,7 @@
 
 class QQuickWindow;
 
-// The launcher drawn inside a layer-shell surface covering the usable area of one output.
-// Positions are surface-local, and moving the launcher moves its item, not the surface.
-// The window exposes the item through its `launcherPosition` and `launcherSize` properties.
+// moves the launcher item inside the zone through the window's launcherPosition property
 class LauncherZonePlacement : public QObject, public LauncherPlacement {
 public:
   explicit LauncherZonePlacement(QQuickWindow *window);

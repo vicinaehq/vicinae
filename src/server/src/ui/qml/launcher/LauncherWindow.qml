@@ -41,15 +41,11 @@ LauncherWindowBase {
     readonly property int _h: Launcher.overrideHeight || Config.windowHeight
     readonly property int _contentH: Launcher.compacted ? root.appearance.searchBarHeight + 2 * root.appearance.contentInset : root._h
     readonly property int expandedHeight: root._h + 2 * shadowPadding
-    // where the launcher is drawn inside the window; only the Linux zone moves it
     property point frameOrigin: Qt.point(0, 0)
     property size frameSize: Qt.size(width, height)
     readonly property rect launcherRect: Qt.rect(frameOrigin.x + shadowPadding, frameOrigin.y + shadowPadding, _w, Launcher.compacted ? _contentH : _h)
-    // drag guides drawn in this window instead of a separate overlay window
     property bool sceneDragGuides: false
-    // in-scene popups may extend past the launcher
     property bool popupsCanLeave: false
-    // held to drag the launcher from anywhere, not just its top strip; NoModifier for the strip only
     property int dragModifier: Qt.ControlModifier
 
     width: root._w + 2 * shadowPadding

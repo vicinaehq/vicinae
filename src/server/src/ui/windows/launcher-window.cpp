@@ -75,7 +75,6 @@ constexpr int COMMAND_HOLD_DELAY = 250;
 
 std::filesystem::path windowPositionPath() { return Omnicast::stateDir() / "launcher-window.json"; }
 
-// the launcher is its own window, moved in global coordinates
 class WindowPlacement : public LauncherPlacement {
 public:
   explicit WindowPlacement(QWindow *window) : m_window(window) {}

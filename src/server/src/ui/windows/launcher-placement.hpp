@@ -5,9 +5,7 @@
 
 class QScreen;
 
-// Where the launcher sits and how it moves. Pointer, positions and rects share one
-// coordinate space: global coordinates when the launcher is its own window,
-// surface-local ones when it is drawn inside the Linux layer-shell zone.
+// coordinates are global for a launcher window, surface-local inside the Linux zone
 class LauncherPlacement {
 public:
   virtual ~LauncherPlacement() = default;
@@ -16,7 +14,6 @@ public:
   virtual QScreen *pointerScreen() const = 0;
   // saved positions and drag guides are relative to its top-left
   virtual QRect screenRect(QScreen *screen) const = 0;
-  // the area drag snapping aligns the launcher to
   virtual QRect availableRect(QScreen *screen) const = 0;
   // a restored launcher must be partly visible in it
   virtual QRect reachableRect(QScreen *screen) const = 0;
