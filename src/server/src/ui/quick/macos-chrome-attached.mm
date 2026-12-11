@@ -349,12 +349,24 @@ void MacOSWindowAttached::apply() {
           return item && item->isVisible() && item->window() == self->m_window &&
                  item->contains(item->mapFromScene(QPointF(point.x, point.y)));
         });
+        // The titlebar swallows context clicks, so QML controls under it never get a context menu.
+        const bool contextClick =
+            event.type == NSEventTypeRightMouseDown ||
+            (event.type == NSEventTypeLeftMouseDown && (event.modifierFlags & NSEventModifierFlagControl));
+        if (overControl && contextClick) {
+          if (event.type == NSEventTypeRightMouseDown)
+            [view rightMouseDown:event];
+          else
+            [view mouseDown:event];
+          return nil;
+        }
         // AppKit otherwise treats QML controls under the titlebar as draggable background.
         view.window.movable = self->m_snapshot.movable && !overControl;
         return event;
       };
       m_titlebarMonitor = (void *)CFBridgingRetain([NSEvent
-          addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskMouseMoved
+          addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown |
+                                               NSEventMaskMouseMoved
                                        handler:handler]);
     }
   }
