@@ -1,7 +1,6 @@
 #pragma once
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 #include <qfuture.h>
 #include "services/ai/openai/openai-compatible-provider.hpp"
@@ -33,10 +32,11 @@ class OpenRouterProvider : public OpenAICompatibleProvider {
 public:
   explicit OpenRouterProvider(std::string id);
 
+  QFuture<TranscriptionResult> transcribe(Audio::Recording recording,
+                                          const TranscriptionOptions &opts = {}) override;
+
 protected:
   QFuture<Result<ModelList>> fetchModels() override;
-  void addTranscriptionFields(http::FormData &form, std::string_view modelId,
-                              const TranscriptionOptions &options) const override;
 };
 
 } // namespace AI

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <optional>
 #include <ranges>
+#include "services/ai/openrouter/speaker-markers.hpp"
 
 namespace AI {
 
@@ -58,16 +59,13 @@ QFuture<Result<ModelList>> OpenRouterProvider::fetchModels() {
       });
 }
 
-void OpenRouterProvider::addTranscriptionFields(http::FormData &form, std::string_view modelId,
-                                                const TranscriptionOptions &options) const {
-  OpenAICompatibleProvider::addTranscriptionFields(form, modelId, options);
-
-  // the pro models add <|speaker:N|> markers and [laughter]-style cues to the text unless told not to
-  if (modelId.starts_with("fish-audio/") && modelId.contains("-pro")) {
-    form.addField(
-        "provider",
-        QByteArrayLiteral(R"({"options":{"fish-audio":{"diarize":false,"tag_audio_events":false}}})"));
-  }
+QFuture<TranscriptionResult> OpenRouterProvider::transcribe(Audio::Recording recording,
+                                                            const TranscriptionOptions &opts) {
+  return OpenAICompatibleProvider::transcribe(std::move(recording), opts)
+      .then([](TranscriptionResult res) -> TranscriptionResult {
+        if (res) res->text = openrouter::stripSpeakerMarkers(res->text);
+        return res;
+      });
 }
 
 } // namespace AI
