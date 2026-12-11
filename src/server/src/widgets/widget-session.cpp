@@ -1,5 +1,6 @@
 #include "widgets/widget-session.hpp"
 #include <QCoreApplication>
+#include <QPointer>
 #include "common/context.hpp"
 #include "extension/api/event-core-service.hpp"
 #include "extension/api/ui-service.hpp"
@@ -85,26 +86,28 @@ void WidgetSession::start(std::chrono::milliseconds timeout) {
 
   m_timeout.start(timeout);
 
+  // bound to the manager: a session stopped and deleted before the reply still unloads the worker it started
   manager->client().manager()->load(opts).then(
-      this, [this, manager](const std::expected<manager::LoadResponse, std::string> &res) {
-        if (!m_running) {
+      manager,
+      [self = QPointer(this), manager](const std::expected<manager::LoadResponse, std::string> &res) {
+        if (!self || !self->m_running) {
           if (res) manager->client().manager()->unload(res->session_id);
           return;
         }
         if (!res) {
-          fail(QString::fromStdString(res.error()));
+          self->fail(QString::fromStdString(res.error()));
           return;
         }
-        m_sessionId = res->session_id;
-        m_bus->setSessionId(m_sessionId);
+        self->m_sessionId = res->session_id;
+        self->m_bus->setSessionId(self->m_sessionId);
         manager->client()
             .manager()
-            ->ready(m_sessionId)
-            .then(this, [this](const std::expected<manager::LaunchResult, std::string> &launch) {
+            ->ready(self->m_sessionId)
+            .then(self, [self](const std::expected<manager::LaunchResult, std::string> &launch) {
               if (!launch) {
-                fail(QString::fromStdString(launch.error()));
+                self->fail(QString::fromStdString(launch.error()));
               } else if (launch->error) {
-                fail(errorMessage(*launch->error));
+                self->fail(errorMessage(*launch->error));
               }
             });
       });

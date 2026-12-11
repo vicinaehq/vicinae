@@ -37,6 +37,7 @@
 #include "services/toast/toast-service.hpp"
 #include "services/update/update-service.hpp"
 #include "config/config.hpp"
+#include "services/keybinding/keybinding-service.hpp"
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
@@ -417,7 +418,7 @@ bool LauncherWindow::eventFilter(QObject *obj, QEvent *event) {
   return QObject::eventFilter(obj, event);
 }
 
-bool LauncherWindow::handleWidgetKey(const QKeyEvent *event) {
+bool LauncherWindow::handleWidgetKey(QKeyEvent *event) {
   if (!m_widgets->shown()) return false;
 
   auto &widgets = *m_ctx.widgets;
@@ -442,7 +443,22 @@ bool LauncherWindow::handleWidgetKey(const QKeyEvent *event) {
   }
 
   // the card's shortcuts come before the view's own bindings, such as ↑ cycling the search history
-  if (!plain) return m_actionPanel->activateBoundAction(Keyboard::KeyPress(*event));
+  if (!plain) {
+    if (m_actionPanel->activateBoundAction(Keyboard::KeyPress(*event))) return true;
+    // the configured up and down keys (Ctrl+P/N, Ctrl+K/J) leave the row as the arrows do
+    const auto &keybinding = m_ctx.services->config()->value().keybinding;
+    if (KeyBindingService::isDownKey(event, keybinding)) {
+      widgets.clearSelection();
+      expand();
+      return true;
+    }
+    if (KeyBindingService::isUpKey(event, keybinding)) {
+      widgets.clearSelection();
+      tryCompaction();
+      return true;
+    }
+    return false;
+  }
 
   switch (key) {
   case Qt::Key_Left:
@@ -462,6 +478,13 @@ bool LauncherWindow::handleWidgetKey(const QKeyEvent *event) {
   case Qt::Key_Return:
   case Qt::Key_Enter:
     return m_actionPanel->activateBoundAction(Keyboard::KeyPress(Qt::Key_Return, Qt::NoModifier, 0));
+  case Qt::Key_PageUp:
+  case Qt::Key_PageDown:
+  case Qt::Key_Home:
+  case Qt::Key_End:
+    // the results move: the card is left, and the key goes on to them
+    widgets.clearSelection();
+    return false;
   default:
     return false;
   }

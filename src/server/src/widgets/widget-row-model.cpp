@@ -147,6 +147,8 @@ int WidgetRowModel::selectedIndex() const { return m_controller.selectedIndex();
 
 void WidgetRowModel::select(int index) { m_controller.select(cardIndex(index)); }
 
+void WidgetRowModel::clearSelection() { m_controller.clearSelection(); }
+
 void WidgetRowModel::activateItem(int index, int position) {
   const int card = cardIndex(index);
   m_controller.select(card);

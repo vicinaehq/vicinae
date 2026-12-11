@@ -59,6 +59,7 @@ public:
   void cancelDrag();
 
   Q_INVOKABLE void select(int index);
+  Q_INVOKABLE void clearSelection();
   Q_INVOKABLE void activateItem(int index, int position);
   Q_INVOKABLE void activate(int index);
   Q_INVOKABLE void togglePlayback(int index);

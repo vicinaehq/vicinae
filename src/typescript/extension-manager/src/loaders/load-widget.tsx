@@ -43,8 +43,9 @@ class ActionRun {
 	private waiting = 0;
 	private done = false;
 
+	// an action that opens an alert before its first await is already waiting when it starts
 	start() {
-		this.resume();
+		if (this.waiting === 0) this.resume();
 	}
 
 	finish() {
@@ -70,6 +71,7 @@ class ActionRun {
 
 	private resume() {
 		if (this.done) return;
+		clearTimeout(this.timer);
 		this.startedAt = Date.now();
 		this.timer = setTimeout(
 			() => stopWidget("Widget action timed out."),

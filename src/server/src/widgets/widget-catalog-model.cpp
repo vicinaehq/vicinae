@@ -12,7 +12,7 @@ WidgetCatalogModel::WidgetCatalogModel(WidgetController &controller, bool filter
       m_filtered(filtered) {
   connect(&controller, &WidgetController::catalogChanged, this, &WidgetCatalogModel::rebuild);
   connect(&controller, &WidgetController::rowChanged, this, [this] {
-    emit dataChanged(index(0), index(rowCount() - 1), {AddedRole});
+    if (rowCount() > 0) emit dataChanged(index(0), index(rowCount() - 1), {AddedRole});
     emit fullChanged();
     emit visibleChanged();
   });

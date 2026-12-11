@@ -185,7 +185,7 @@ WidgetController::WidgetController(ApplicationContext &ctx) : m_ctx(ctx) {
           });
   connect(services->config(), &config::Manager::configChanged, this,
           [this](const config::ConfigValue &next, const config::ConfigValue &prev) {
-            if (!sameRow(next.widgets.row, prev.widgets.row)) syncRow();
+            if (rebuildCatalog() || !sameRow(next.widgets.row, prev.widgets.row)) syncRow();
             if (next.widgets.visible == prev.widgets.visible) return;
             // hidden widgets don't run, not even in the background
             for (const auto &card : m_cards) {
@@ -232,8 +232,12 @@ std::shared_ptr<ExtensionWidgetCommand> WidgetController::findWidget(const std::
 
 bool WidgetController::rebuildCatalog() {
   std::vector<std::shared_ptr<ExtensionWidgetCommand>> catalog;
+  const auto &providers = m_ctx.services->config()->value().providers;
 
   for (const auto *provider : m_ctx.services->rootItemManager()->extensions()) {
+    // a disabled extension stays loaded, its widgets don't show or run
+    const auto config = providers.find(provider->uniqueId().toStdString());
+    if (config != providers.end() && config->second.enabled == false) continue;
     const auto *extension = dynamic_cast<const Extension *>(provider->repository().get());
     if (!extension) continue;
     catalog.insert(catalog.end(), extension->widgets().begin(), extension->widgets().end());
@@ -272,7 +276,10 @@ void WidgetController::syncRow() {
                               : std::nullopt;
   std::vector<std::unique_ptr<Card>> next;
   std::vector<Card *> added;
+  std::vector<Card *> rebuilt;
   next.reserve(widget_layout::MAX_CARDS);
+  added.reserve(widget_layout::MAX_CARDS);
+  rebuilt.reserve(widget_layout::MAX_CARDS);
 
   for (const auto &slot : configuredRow()) {
     auto widget = findWidget(slot.id);
@@ -296,13 +303,13 @@ void WidgetController::syncRow() {
     if (card->widget != widget) {
       // the registry hands out new commands whenever it reloads: only a new bundle means a new widget
       const auto built = builtAt(*widget);
-      const bool rebuilt = card->widget && built != card->builtAt;
+      const bool changed = card->widget && built != card->builtAt;
       card->widget = std::move(widget);
       card->builtAt = built;
       // the extension was rebuilt or updated: what was saved may not match it anymore
-      if (rebuilt) {
+      if (changed) {
         card->saved.clear();
-        restart(*card);
+        rebuilt.emplace_back(card.get());
       }
     }
 
@@ -324,6 +331,10 @@ void WidgetController::syncRow() {
   // a smaller page count after a resize keeps the card on a page that exists
   for (const auto &[index, card] : vicinae::enumerate(m_cards))
     card->page = std::min(card->page, pageCount(static_cast<int>(index)) - 1);
+
+  // only once the row is complete: a run that fails at once looks its card up in it
+  for (auto *card : rebuilt)
+    restart(*card);
 
   for (auto *card : added) {
     restore(*card);

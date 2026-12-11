@@ -58,6 +58,7 @@ export const showHUD = async (
 export const closeMainWindow = async (
 	options: { clearRootSearch?: boolean; popToRootType?: PopToRootType } = {},
 ) => {
+	assertInteractive("closeMainWindow");
 	const { clearRootSearch = false, popToRootType = PopToRootType.Default } =
 		options;
 
@@ -71,6 +72,7 @@ export const closeMainWindow = async (
  * @category Launcher Window
  */
 export const clearSearchBar = async () => {
+	assertInteractive("clearSearchBar");
 	await getClient().UI.setSearchText("");
 };
 
@@ -91,5 +93,6 @@ export const getSelectedText = async () => {
  * @category Launcher Window
  */
 export const popToRoot = async (options?: { clearSearchBar?: boolean }) => {
+	assertInteractive("popToRoot");
 	await getClient().UI.popToRoot(options?.clearSearchBar ?? false);
 };

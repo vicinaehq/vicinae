@@ -204,7 +204,7 @@ private:
   void setCompacted(bool value);
   void tryCompaction();
   void updateWidgetRow();
-  bool handleWidgetKey(const QKeyEvent *event);
+  bool handleWidgetKey(QKeyEvent *event);
   void applyWindowConfig();
   void applyShowPlacement();
   void saveWindowPosition();
