@@ -92,6 +92,7 @@ public:
   bool hasWorkspaces() const override { return true; }
   WorkspaceList listWorkspaces() const override;
   WorkspacePtr getActiveWorkspace() const override;
+  void focusWorkspaceSync(const AbstractWorkspace &workspace) const override;
 
   bool ping() const override;
   bool isActivatable() const override;
