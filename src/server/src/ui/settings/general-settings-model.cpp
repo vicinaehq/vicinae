@@ -66,6 +66,9 @@ void GeneralSettingsModel::setCloseOnEscape(bool v) {
 bool GeneralSettingsModel::considerPreedit() const { return cfg().considerPreedit; }
 void GeneralSettingsModel::setConsiderPreedit(bool v) { cfgManager().mergeWithUser({.considerPreedit = v}); }
 
+bool GeneralSettingsModel::forceAsciiInput() const { return cfg().forceAsciiInput; }
+void GeneralSettingsModel::setForceAsciiInput(bool v) { cfgManager().mergeWithUser({.forceAsciiInput = v}); }
+
 bool GeneralSettingsModel::popOnBackspace() const { return cfg().popOnBackspace; }
 void GeneralSettingsModel::setPopOnBackspace(bool v) { cfgManager().mergeWithUser({.popOnBackspace = v}); }
 

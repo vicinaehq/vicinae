@@ -426,6 +426,9 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
     m_window->raise();
     LauncherWindowPlatform::grantForeground();
     m_window->requestActivate();
+    if (m_ctx.services->config()->value().forceAsciiInput) {
+      LauncherWindowPlatform::switchToAsciiInputSource();
+    }
 #ifdef Q_OS_LINUX
     // layer-shell has its own focus mechanism, we don't need a token
     if (!isLayerShellActive()) { Wayland::XdgActivation::activateWindow(m_window); }

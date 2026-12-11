@@ -62,6 +62,9 @@
 	// Whether IME preedit strings should be searched in real time.
 	"consider_preedit": false,
 
+	// Switch to an ASCII-capable keyboard input source when opening the launcher (macOS only).
+	"force_ascii_input": false,
+
 	// Reset the navigation state every time the window is closed
 	"pop_to_root_on_close": false,
 

@@ -75,6 +75,16 @@ Flickable {
             }
 
             SettingsRow {
+                visible: Platform.supports("forceAsciiInput")
+                label: qsTr("Force ASCII input")
+                description: qsTr("Switch to an ASCII-capable keyboard input source when opening the launcher.")
+                SettingsToggle {
+                    checked: root.model.forceAsciiInput
+                    onToggled: checked => root.model.forceAsciiInput = checked
+                }
+            }
+
+            SettingsRow {
                 label: qsTr("Keybinding Scheme")
                 description: Qt.platform.os === "osx" ? qsTr("Default uses the standard macOS keys (arrows, Ctrl+N/P); Vim uses Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Opt+B/F for navigation, plus Emacs editing in the search bar.") : qsTr("Default and Vim use Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Alt+B/F for navigation, plus Emacs editing in the search bar.")
                 showSeparator: false

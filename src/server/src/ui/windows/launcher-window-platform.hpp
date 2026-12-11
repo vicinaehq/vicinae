@@ -17,12 +17,14 @@ namespace LauncherWindowPlatform {
 // Raises the drag snap overlay above the menu bar and Dock.
 void prepareOverlayWindow(QWindow *window);
 bool isPointerPressOn(QQuickItem *item);
+void switchToAsciiInputSource();
 #else
 inline void prepareOverlayWindow(QWindow *) {}
 inline bool isPointerPressOn(QQuickItem *item) {
   return QGuiApplication::mouseButtons().testFlag(Qt::LeftButton) &&
          item->contains(item->mapFromGlobal(QCursor::pos()));
 }
+inline void switchToAsciiInputSource() {}
 #endif
 
 #ifdef Q_OS_WIN

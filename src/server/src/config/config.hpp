@@ -332,6 +332,7 @@ struct ConfigValue {
   bool searchFilesInRoot = false;
   bool closeOnFocusLoss = false;
   bool considerPreedit = false;
+  bool forceAsciiInput = false;
   bool popToRootOnClose = false;
   std::optional<int> popToRootTimeout;
   bool popOnBackspace = true;
@@ -394,6 +395,7 @@ template <> struct Partial<ConfigValue> {
   std::optional<std::vector<std::string>> imports;
   std::optional<bool> closeOnFocusLoss;
   std::optional<bool> considerPreedit;
+  std::optional<bool> forceAsciiInput;
   std::optional<bool> popToRootOnClose;
   std::optional<int> popToRootTimeout;
   std::optional<bool> popOnBackspace;
