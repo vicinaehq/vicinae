@@ -58,4 +58,16 @@ QFuture<Result<ModelList>> OpenRouterProvider::fetchModels() {
       });
 }
 
+void OpenRouterProvider::addTranscriptionFields(http::FormData &form, std::string_view modelId,
+                                                const TranscriptionOptions &options) const {
+  OpenAICompatibleProvider::addTranscriptionFields(form, modelId, options);
+
+  // the pro models add <|speaker:N|> markers and [laughter]-style cues to the text unless told not to
+  if (modelId.starts_with("fish-audio/") && modelId.contains("-pro")) {
+    form.addField(
+        "provider",
+        QByteArrayLiteral(R"({"options":{"fish-audio":{"diarize":false,"tag_audio_events":false}}})"));
+  }
+}
+
 } // namespace AI

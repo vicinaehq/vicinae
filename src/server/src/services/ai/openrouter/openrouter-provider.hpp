@@ -1,6 +1,7 @@
 #pragma once
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <qfuture.h>
 #include "services/ai/openai/openai-compatible-provider.hpp"
@@ -34,6 +35,8 @@ public:
 
 protected:
   QFuture<Result<ModelList>> fetchModels() override;
+  void addTranscriptionFields(http::FormData &form, std::string_view modelId,
+                              const TranscriptionOptions &options) const override;
 };
 
 } // namespace AI
