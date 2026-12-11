@@ -1,6 +1,9 @@
+#include <array>
 #include <fstream>
+#include <ranges>
 #include <set>
 #include <sstream>
+#include <string_view>
 #include <variant>
 #include "theme/colors.hpp"
 #include "theme/theme-file.hpp"
@@ -137,10 +140,31 @@ std::optional<SemanticColor> ThemeFile::semanticFromKey(const std::string &key) 
   return {};
 }
 
+constexpr auto RECOGNIZED_SYSTEM_KEYS = std::to_array<std::pair<std::string_view, SystemColor>>({
+    {"accent", SystemColor::Accent},
+    {"accent_base", SystemColor::AccentBase},
+});
+
+std::optional<SystemColor> ThemeFile::systemColorFromKey(const std::string &key) {
+  auto const it =
+      std::ranges::find_if(RECOGNIZED_SYSTEM_KEYS, [&](const auto &entry) { return entry.first == key; });
+
+  if (it == RECOGNIZED_SYSTEM_KEYS.end()) return {};
+  return it->second;
+}
+
+constexpr QStringView SEMANTIC_REF_PREFIX = u"colors.";
+constexpr QStringView SYSTEM_REF_PREFIX = u"system.";
+
 static std::expected<ThemeFile::MappedColor, std::string> parseColorName(const QString &colorName) {
-  if (colorName.startsWith("colors.")) {
-    std::string const name = colorName.sliced(7).toStdString();
+  if (colorName.startsWith(SEMANTIC_REF_PREFIX)) {
+    std::string const name = colorName.sliced(SEMANTIC_REF_PREFIX.size()).toStdString();
     if (auto semantic = ThemeFile::semanticFromKey(name)) { return ThemeFile::ColorRef{.color = *semantic}; }
+  }
+
+  if (colorName.startsWith(SYSTEM_REF_PREFIX)) {
+    std::string const name = colorName.sliced(SYSTEM_REF_PREFIX.size()).toStdString();
+    if (auto system = ThemeFile::systemColorFromKey(name)) { return ThemeFile::SystemRef{.color = *system}; }
   }
 
   QColor color(colorName);
@@ -164,6 +188,20 @@ static std::expected<ThemeFile::MappedColor, std::string> parseColor(toml::node_
 
     if (!color) return color;
 
+    if (auto *system = std::get_if<ThemeFile::SystemRef>(&*color)) {
+      if (auto fallback = (*table)["fallback"].value<std::string>()) {
+        auto const parsed = parseColorName(fallback->c_str());
+
+        if (!parsed) return std::unexpected(parsed.error());
+
+        auto const *literal = std::get_if<QColor>(&*parsed);
+
+        if (!literal) { return std::unexpected("A system color fallback must be a literal color"); }
+
+        system->fallback = *literal;
+      }
+    }
+
     auto opacity = (*table)["opacity"].value<double>();
     auto lighter = (*table)["lighter"].value<int>();
     auto darker = (*table)["darker"].value<int>();
@@ -174,6 +212,12 @@ static std::expected<ThemeFile::MappedColor, std::string> parseColor(toml::node_
                                      return color;
                                    },
                                    [&](ThemeFile::ColorRef &ref) -> ThemeFile::MappedColor {
+                                     if (opacity) ref.opacity = opacity;
+                                     if (lighter) ref.lighter = lighter;
+                                     if (darker) ref.darker = darker;
+                                     return ref;
+                                   },
+                                   [&](ThemeFile::SystemRef &ref) -> ThemeFile::MappedColor {
                                      if (opacity) ref.opacity = opacity;
                                      if (lighter) ref.lighter = lighter;
                                      if (darker) ref.darker = darker;

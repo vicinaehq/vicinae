@@ -8,14 +8,38 @@
 #include "utils.hpp"
 #include <filesystem>
 #include <qfont.h>
+#include <qguiapplication.h>
 #include <qjsondocument.h>
 #include <qjsonobject.h>
 #include <qlogging.h>
 #include <qobjectdefs.h>
+#include <qpalette.h>
 
 namespace fs = std::filesystem;
 
 // clang-format on
+
+namespace {
+
+// Only the Windows and macOS platform themes fill `QPalette::Accent`. Elsewhere it holds a Qt
+// default, and `Highlight` is the role that KDE fills with the desktop's accent.
+constexpr QPalette::ColorRole ACCENT_ROLE =
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    QPalette::Accent;
+#else
+    QPalette::Highlight;
+#endif
+
+std::optional<QColor> systemColor(SystemColor color) {
+  const QPalette palette = QGuiApplication::palette();
+  const QPalette::ColorRole role = color == SystemColor::Accent ? ACCENT_ROLE : QPalette::Highlight;
+  const QColor value = palette.brush(QPalette::Active, role).color();
+
+  if (!value.isValid()) return {};
+  return value;
+}
+
+} // namespace
 
 void ThemeFile::setParent(const std::shared_ptr<ThemeFile> &file) { m_parent = file; }
 
@@ -41,21 +65,19 @@ QColor ThemeFile::resolve(const ColorLike &color) const {
 
 QColor ThemeFile::resolve(SemanticColor color) const {
   if (auto it = m_data.semantics.find(color); it != m_data.semantics.end()) {
-    auto visitor = overloads{[](const QColor &color) { return color; },
-                             [&](const ColorRef &ref) {
-                               if (ref.color == color) { return inherit(ref.color); }
-                               auto color = resolve(ref.color);
-                               if (ref.opacity) {
-                                 auto bg = resolve(SemanticColor::Background);
-                                 float const a = std::clamp(static_cast<float>(*ref.opacity), 0.0f, 1.0f);
-                                 color = QColor(qRound(color.red() * a + bg.red() * (1.0f - a)),
-                                                qRound(color.green() * a + bg.green() * (1.0f - a)),
-                                                qRound(color.blue() * a + bg.blue() * (1.0f - a)));
-                               }
-                               if (ref.darker) color = color.darker(std::max(0, *ref.darker + 100));
-                               if (ref.lighter) color = color.lighter(std::max(0, *ref.lighter + 100));
-                               return color;
-                             }};
+    auto visitor =
+        overloads{[](const QColor &color) { return color; },
+                  [&](const ColorRef &ref) {
+                    if (ref.color == color) { return inherit(ref.color); }
+                    return applyModifiers(resolve(ref.color), ref.opacity, ref.lighter, ref.darker);
+                  },
+                  [&](const SystemRef &ref) {
+                    if (auto value = systemColor(ref.color)) {
+                      return applyModifiers(*value, ref.opacity, ref.lighter, ref.darker);
+                    }
+                    if (!ref.fallback) { return inherit(color); }
+                    return applyModifiers(*ref.fallback, ref.opacity, ref.lighter, ref.darker);
+                  }};
 
     auto color = std::visit(visitor, it->second);
     return color;
@@ -70,7 +92,7 @@ ThemeFile ThemeFile::vicinaeDark() {
   data.id = "vicinae-dark";
   data.name = "Vicinae Inkwell";
   data.variant = ThemeVariant::Dark;
-  data.description = "Cool ink grounds, warm sand accents";
+  data.description = "Cool ink grounds, with your system accent";
   data.semantics = {
       {SemanticColor::Background, QColor("#0f1014")},
       {SemanticColor::SecondaryBackground, QColor("#15161b")},
@@ -78,8 +100,7 @@ ThemeFile ThemeFile::vicinaeDark() {
       {SemanticColor::GridItemBackground, QColor("#1b1c22")},
       {SemanticColor::Foreground, QColor("#e7e5e4")},
       {SemanticColor::BackgroundBorder, QColor("#373842")},
-      {SemanticColor::Accent, QColor("#b8944e")},
-      {SemanticColor::AccentForeground, QColor("#0f1014")},
+      {SemanticColor::Accent, SystemRef{.color = SystemColor::Accent, .fallback = QColor("#b8944e")}},
       {SemanticColor::LinkDefault, QColor("#c9a76e")},
       {SemanticColor::TextSelectionBackground, QColor("#264f78")},
       {SemanticColor::TextSelectionForeground, QColor("#e7e5e4")},
@@ -121,7 +142,7 @@ ThemeFile ThemeFile::vicinaeLight() {
   data.id = "vicinae-light";
   data.variant = ThemeVariant::Light;
   data.name = "Vicinae Sandstone";
-  data.description = "Warm cream grounds, deepened sand accents";
+  data.description = "Warm cream grounds, with your system accent";
   data.semantics = {
       {SemanticColor::Background, QColor("#faf8f4")},
       {SemanticColor::SecondaryBackground, QColor("#f0ece5")},
@@ -129,8 +150,7 @@ ThemeFile ThemeFile::vicinaeLight() {
       {SemanticColor::Foreground, QColor("#1c1917")},
       {SemanticColor::BackgroundBorder, QColor("#82807a")},
       {SemanticColor::GridItemBackground, QColor("#e6e1d5")},
-      {SemanticColor::Accent, QColor("#8a6d35")},
-      {SemanticColor::AccentForeground, QColor("#faf8f4")},
+      {SemanticColor::Accent, SystemRef{.color = SystemColor::Accent, .fallback = QColor("#8a6d35")}},
       {SemanticColor::LinkDefault, QColor("#7a6132")},
       {SemanticColor::TextSelectionBackground, QColor("#add6ff")},
       {SemanticColor::TextSelectionForeground, QColor("#1c1917")},
@@ -352,6 +372,20 @@ QColor ThemeFile::mix(const QColor &a, const QColor &b, float t) {
   return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
                           a.blueF() + (b.blueF() - a.blueF()) * t,
                           a.alphaF() + (b.alphaF() - a.alphaF()) * t);
+}
+
+QColor ThemeFile::applyModifiers(QColor color, std::optional<double> opacity, std::optional<int> lighter,
+                                 std::optional<int> darker) const {
+  if (opacity) {
+    auto bg = resolve(SemanticColor::Background);
+    float const a = std::clamp(static_cast<float>(*opacity), 0.0f, 1.0f);
+    color = QColor(qRound(color.red() * a + bg.red() * (1.0f - a)),
+                   qRound(color.green() * a + bg.green() * (1.0f - a)),
+                   qRound(color.blue() * a + bg.blue() * (1.0f - a)));
+  }
+  if (darker) color = color.darker(std::max(0, *darker + 100));
+  if (lighter) color = color.lighter(std::max(0, *lighter + 100));
+  return color;
 }
 
 std::optional<std::filesystem::path> ThemeFile::path() const { return m_data.path; }
