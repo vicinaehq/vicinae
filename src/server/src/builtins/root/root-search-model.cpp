@@ -96,6 +96,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   m_updateSource = new RootUpdateSection(m_updateService);
   m_linkSource = new RootLinkSection;
   m_calcSource = new RootCalculatorSection;
+  m_colorSource = new RootColorSection;
   m_newsSource = new RootNewsSection;
   m_favoritesSource = new RootFavoritesSection(m_manager);
   m_resultsSource = new RootResultsSection(m_manager);
@@ -104,6 +105,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
 
   addSource(m_updateSource);
   addSource(m_linkSource);
+  addSource(m_colorSource);
   addSource(m_calcSource);
   addSource(m_newsSource);
   addSource(m_favoritesSource);
@@ -122,6 +124,7 @@ void RootSearchModel::setFilter(const QString &text) {
   scope().clearActions();
 
   m_calcSource->setResult({});
+  m_colorSource->setResult({});
   if (!fileSearchApplicable()) {
     m_filesSource->setFiles({});
     m_hasFileResults = false;
@@ -212,6 +215,7 @@ bool RootSearchModel::rerunSearch() {
 
   m_resultsSource->setItems(std::move(results));
 
+  refreshColor();
   refreshCalculator();
   scope().setLoading(fileSearchApplicable());
   if (!text.isEmpty()) m_fileSearchDebounce.start();
@@ -220,10 +224,20 @@ bool RootSearchModel::rerunSearch() {
   return false;
 }
 
+void RootSearchModel::refreshColor() {
+  auto parsed = color::parse(m_query);
+  if (!parsed) {
+    m_colorSource->setResult({});
+    return;
+  }
+  m_colorSource->setResult(
+      ColorResult{.input = QString::fromStdString(m_query).trimmed(), .parsed = std::move(*parsed)});
+}
+
 void RootSearchModel::refreshCalculator() {
   m_calcSource->setResult({});
 
-  if (m_query.empty()) return;
+  if (m_query.empty() || m_colorSource->count() > 0) return;
 
   if (m_query.starts_with('=')) {
     if (auto res = m_calculator->backend()->compute(QString::fromStdString(m_query.substr(1)), {})) {
