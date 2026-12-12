@@ -92,6 +92,8 @@ bool ExtBackgroundEffectV1Manager::eventFilter(QObject *sender, QEvent *event) {
 }
 
 void ExtBackgroundEffectV1Manager::applyBlur(QWindow *, BlurState &state) {
-  const auto region = QtWaylandUtils::createRoundedRegion(state.cfg.region, state.cfg.radius);
-  state.effect.set_blur_region(region);
+  QRegion region = QtWaylandUtils::roundedRegion(state.cfg.region, state.cfg.radius);
+  for (const QRect &extra : std::as_const(state.cfg.extraRegions))
+    region += QtWaylandUtils::roundedRegion(extra, state.cfg.extraRadius);
+  state.effect.set_blur_region(QtWaylandUtils::createRegion(region));
 }

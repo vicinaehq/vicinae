@@ -10,6 +10,7 @@
 #include <QUrl>
 
 #include <fstream>
+#include <set>
 #include <sys/stat.h>
 
 namespace fs = std::filesystem;
@@ -170,10 +171,25 @@ bool MacAppDatabase::scan() {
   auto scanned = collectAppPaths(searchPaths());
   m_apps.reserve(scanned.size());
 
+  std::set<std::pair<dev_t, ino_t>> seenBundles;
+
   for (const auto &path : scanned) {
+    struct stat st{};
+    if (stat(path.c_str(), &st) == 0 && !seenBundles.emplace(st.st_dev, st.st_ino).second) continue;
+
     auto app = MacApplication::fromBundle(path);
-    if (!app || m_appsById.contains(app->id())) continue;
-    m_appsById.emplace(app->id(), app);
+    if (!app) continue;
+
+    // Another copy of an already listed app (e.g. a second version): keyed by path, as the first keeps the
+    // bundle identifier.
+    if (m_appsById.contains(app->id())) {
+      std::error_code ec;
+      auto const canonical = fs::canonical(path, ec);
+      if (ec) continue;
+      app->setId(MacApplication::pathId(canonical));
+    }
+
+    if (!m_appsById.emplace(app->id(), app).second) continue;
     m_apps.emplace_back(std::move(app));
   }
 

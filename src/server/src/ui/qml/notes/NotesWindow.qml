@@ -91,6 +91,9 @@ Window {
                 border.color: titleInput.activeFocus ? Theme.inputBorderFocus : Theme.divider
             }
             Accessible.name: qsTr("Note title")
+            ContextMenu.menu: TextEditMenu {
+                editor: titleInput
+            }
             onTextEdited: NotesWindowHost.title = text
             onAccepted: editor.focusEditor()
             KeyNavigation.tab: (nativeToolbar.item as Item) ?? editor
@@ -445,6 +448,9 @@ Window {
                                 font.pointSize: Theme.regularFontSize
                                 padding: 6
                                 background: null
+                                ContextMenu.menu: TextEditMenu {
+                                    editor: findInput
+                                }
                                 onTextEdited: editor.find(text, false, true)
                                 Keys.onReturnPressed: event => editor.find(text, !!(event.modifiers & Qt.ShiftModifier))
                                 Keys.onEnterPressed: event => editor.find(text, !!(event.modifiers & Qt.ShiftModifier))

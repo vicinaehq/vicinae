@@ -52,7 +52,9 @@ private:
 
   QTimer m_permissionRetryTimer;
   std::thread m_thread;
-  std::atomic<void *> m_runLoop{nullptr};
+  std::mutex m_tapMutex;
+  bool m_stopping = false;
+  void *m_runLoop = nullptr;
   std::atomic_bool m_tapThreadDone{false};
   void *m_tap = nullptr;
   void *m_source = nullptr;

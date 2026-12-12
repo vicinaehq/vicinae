@@ -213,3 +213,9 @@ TEST_CASE("splitQueryWords trims and drops empty words") {
   CHECK(splitQueryWords("  hello   yo ") == std::vector<std::string_view>{"hello", "yo"});
   CHECK(splitQueryWords("") == std::vector<std::string_view>{});
 }
+
+TEST_CASE("normalizePaths drops trailing separators") {
+  namespace fs = std::filesystem;
+  CHECK(file_indexer::normalizePaths({"/a/b/", "/a/b", "/c//d/./"}) == std::vector<fs::path>{"/a/b", "/c/d"});
+  CHECK(file_indexer::normalizePath("/") == fs::path{"/"});
+}

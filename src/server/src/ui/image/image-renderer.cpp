@@ -5,7 +5,7 @@
 #include "service-registry.hpp"
 #include "theme/theme.hpp"
 #include "theme/theme-file.hpp"
-#include "ui/image/contrast-helper.hpp"
+#include "theme/contrast-helper.hpp"
 #include "ui/image/url.hpp"
 #ifdef Q_OS_MACOS
 #include "ui/image/mac-file-icon-loader.hpp"

@@ -70,7 +70,11 @@ void ScriptExecutorAction::execute(ApplicationContext *ctx) {
           return;
         }
 
-        ctx->navigation->showHud(line.isEmpty() ? "Script executed" : line);
+        if (line.isEmpty()) {
+          ctx->navigation->closeWindow();
+        } else {
+          ctx->navigation->showHud(line);
+        }
         ctx->navigation->clearSearchText();
       });
       break;

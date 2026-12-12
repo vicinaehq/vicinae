@@ -19,12 +19,21 @@ Item {
     readonly property bool nativeWindow: popup.popupType === T.Popup.Window
     readonly property bool csd: !nativeWindow || Platform.supports("clientSideDecorations")
     readonly property real cornerRadius: csd ? Math.min(Config.borderRounding, 15) : 0
+    // no LauncherWindow-typed property: the type cycle never finishes loading on Qt 6.10
     readonly property Item backdrop: (bg.Window.window as LauncherWindow)?.popupBackdrop ?? null
-    readonly property bool frosted: !nativeWindow && backdrop !== null
+    readonly property bool outsideLauncher: {
+        const launcher = bg.Window.window as LauncherWindow;
+        if (nativeWindow || !launcher?.popupsCanLeave)
+            return false;
+        const r = launcher.launcherRect;
+        return _windowOrigin.x < r.x || _windowOrigin.y < r.y || _windowOrigin.x + bg.width > r.x + r.width || _windowOrigin.y + bg.height > r.y + r.height;
+    }
+    readonly property bool frosted: !nativeWindow && backdrop !== null && !outsideLauncher
     readonly property int backdropPad: 96
 
     // bg's origin in backdrop coordinates.
     property point _origin: Qt.point(0, 0)
+    property point _windowOrigin: Qt.point(0, 0)
     // Padded capture area, clamped to the backdrop bounds so the blur never
     // samples transparent void (it darkens into a halo).
     readonly property rect _captureRect: {
@@ -39,6 +48,7 @@ Item {
 
     function _updateOrigin() {
         _origin = backdrop ? bg.mapToItem(backdrop, 0, 0) : Qt.point(0, 0);
+        _windowOrigin = bg.mapToItem(null, 0, 0);
     }
 
     onBackdropChanged: _updateOrigin()
@@ -52,6 +62,10 @@ Item {
         }
 
         function onYChanged() {
+            bg._updateOrigin();
+        }
+
+        function onOpened() {
             bg._updateOrigin();
         }
     }
@@ -122,7 +136,7 @@ Item {
         visible: !nativeSurface.active
         anchors.fill: parent
         radius: bg.cornerRadius
-        color: Config.withAlpha(Theme.popoverBackground, bg.frosted ? bg.frostedOpacity : bg.backgroundOpacity)
+        color: Config.withAlpha(Theme.popoverBackground, bg.frosted ? bg.frostedOpacity : bg.outsideLauncher ? Config.popupOpacity : bg.backgroundOpacity)
         border.color: Config.withAlpha(Theme.popoverBorder, bg.backgroundOpacity)
         border.width: bg.csd ? 1 : 0
     }

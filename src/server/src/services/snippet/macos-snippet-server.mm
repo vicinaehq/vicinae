@@ -120,7 +120,14 @@ void MacosSnippetServer::ensureTapRunning() {
 }
 
 MacosSnippetServer::~MacosSnippetServer() {
-  if (void *loop = m_runLoop.load()) { CFRunLoopStop(static_cast<CFRunLoopRef>(loop)); }
+  {
+    std::lock_guard lock(m_tapMutex);
+    m_stopping = true;
+    if (auto *loop = static_cast<CFRunLoopRef>(m_runLoop)) {
+      CFRunLoopPerformBlock(loop, kCFRunLoopCommonModes, ^{ CFRunLoopStop(loop); });
+      CFRunLoopWakeUp(loop);
+    }
+  }
   if (m_thread.joinable()) { m_thread.join(); }
 }
 
@@ -138,19 +145,32 @@ void MacosSnippetServer::runTap() {
   }
 
   CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0);
-  CFRunLoopAddSource(CFRunLoopGetCurrent(), source, kCFRunLoopCommonModes);
+  CFRunLoopRef loop = CFRunLoopGetCurrent();
+  CFRunLoopAddSource(loop, source, kCFRunLoopCommonModes);
   CGEventTapEnable(tap, true);
 
   m_tap = tap;
   m_source = source;
   m_running = true;
-  m_runLoop = CFRunLoopGetCurrent();
 
-  CFRunLoopRun();
+  bool shouldRun = true;
+  {
+    std::lock_guard lock(m_tapMutex);
+    if (m_stopping) {
+      shouldRun = false;
+    } else {
+      m_runLoop = loop;
+    }
+  }
 
+  if (shouldRun) { CFRunLoopRun(); }
+
+  {
+    std::lock_guard lock(m_tapMutex);
+    m_runLoop = nullptr;
+  }
   m_running = false;
-  m_runLoop = nullptr;
-  CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, kCFRunLoopCommonModes);
+  CFRunLoopRemoveSource(loop, source, kCFRunLoopCommonModes);
   CFRelease(source);
   CFRelease(tap);
   m_tap = nullptr;

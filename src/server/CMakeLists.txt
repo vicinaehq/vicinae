@@ -225,6 +225,8 @@ set(SRCS
 
 	src/actions/calculator-actions.hpp
 	src/actions/calculator-actions.cpp
+	src/actions/color-actions.hpp
+	src/actions/color-actions.cpp
 
 	src/actions/root-search-actions.hpp
 	src/actions/root-search-actions.cpp
@@ -465,6 +467,8 @@ set(SRCS
 
 
 	src/utils/utils.cpp
+	src/utils/color.hpp
+	src/utils/color.cpp
 	src/utils/capabilities.hpp
 	src/utils/capabilities.cpp
 
@@ -731,6 +735,7 @@ set(SRCS
 	src/services/ai/audiocpp/audiocpp-provider.cpp
 	src/services/ai/openrouter/openrouter-provider.hpp
 	src/services/ai/openrouter/openrouter-provider.cpp
+	src/services/ai/fish-audio/fish-audio-transcript.cpp
 	src/services/local-model-registry/local-model-catalogue.hpp
 	src/services/local-model-registry/model-download.hpp
 	src/services/local-model-registry/model-download.cpp
@@ -741,6 +746,7 @@ set(SRCS
 	src/ui/bridges/keybind-bridge.hpp
 	src/ui/windows/launcher-window.hpp
 	src/ui/windows/launcher-window.cpp
+	src/ui/windows/launcher-placement.hpp
 	src/services/permissions/macos-permission-service.hpp
 	src/ui/qml-dev-loader.hpp
 	src/ui/qml-dev-loader.cpp
@@ -1283,6 +1289,7 @@ if (UNIX AND NOT APPLE)
 	list(APPEND SRCS
 		src/internal/wayland/output-tracker.cpp
 		src/internal/wayland/layer-shell.cpp
+		src/ui/windows/launcher-zone.cpp
 		src/internal/wayland/xdg-activation.cpp
 		src/services/window-material/ext-background-effect-v1-manager.cpp
 		src/services/shortcut-inhibit/wayland-shortcut-inhibit-manager.cpp
@@ -1410,6 +1417,7 @@ endif()
 set(VICINAE_QML_FILES
 	src/ui/qml/launcher/LauncherWindow.qml
 	src/ui/qml/launcher/LauncherWindowBase.qml
+	src/ui/qml/launcher/DragGuides.qml
 	src/ui/qml/launcher/LauncherAppearance.qml
 	src/ui/qml/launcher/LauncherStatusBar.qml
 	src/ui/qml/controls/PopupMaterial.qml
@@ -1440,9 +1448,11 @@ set(VICINAE_QML_FILES
 	src/ui/qml/launcher/FooterToast.qml
 	src/ui/qml/controls/ShortcutBadge.qml
 	src/ui/qml/controls/TextBadge.qml
+	src/ui/qml/controls/ColorSwatch.qml
 	src/ui/qml/views/CommandListView.qml
 	src/ui/qml/views/CalcHistoryListView.qml
 	src/ui/qml/list/CalculatorResultDelegate.qml
+	src/ui/qml/list/ColorResultDelegate.qml
 	src/ui/qml/views/ThemeListView.qml
 	src/ui/qml/list/ThemeItemDelegate.qml
 	src/ui/qml/views/GenericGridView.qml
@@ -1492,6 +1502,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/controls/ViciMenu.qml
 	src/ui/qml/controls/ViciMenuItem.qml
 	src/ui/qml/controls/ViciMenuSeparator.qml
+	src/ui/qml/controls/TextEditMenu.qml
 	src/ui/qml/controls/AudioLevelMeter.qml
 	src/ui/qml/controls/AudioWaveform.qml
 	src/ui/qml/views/TranscribeView.qml
@@ -1712,6 +1723,13 @@ if(APPLE)
 	set_source_files_properties(src/ui/quick/macos-settings-navigation.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 endif()
 
+if(WAYLAND_LAYER_SHELL)
+	list(APPEND VICINAE_QML_SOURCES
+		src/ui/quick/input-region-attached.hpp
+		src/ui/quick/input-region-attached.cpp
+	)
+endif()
+
 if(WIN32)
 	list(APPEND VICINAE_QML_SOURCES
 		src/ui/quick/windows-chrome-attached.hpp
@@ -1845,6 +1863,7 @@ qt_add_translations(${TARGET}
 	SOURCE_TARGETS ${TARGET} vicinae-editor
 	TS_FILE_BASE vicinae
 	TS_FILES
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ar.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_de.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_es_ES.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_fr.ts
@@ -1887,7 +1906,9 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
+		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
@@ -1916,6 +1937,14 @@ if(BUILD_TESTS)
 	target_link_libraries(vicinae-notes-tests PRIVATE vicinae::editor vicinae::common vicinae::fuzzy Qt6::Test glaze::glaze)
 	target_link_libraries(vicinae-notes-tests PRIVATE ${CMARK_LIBRARY})
 	target_compile_features(vicinae-notes-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-color-tests
+		tests/color.cpp
+		src/utils/color.hpp
+		src/utils/color.cpp
+	)
+	target_include_directories(vicinae-color-tests PRIVATE src)
+	target_link_libraries(vicinae-color-tests PRIVATE Qt6::Test)
+	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
 		src/builtins/ai/chat-conversation-model.cpp

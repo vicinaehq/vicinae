@@ -310,8 +310,8 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     auto omniDb = std::make_unique<OmniDatabase>(vicinaeDbPath, keys.database);
     auto localStorage = std::make_unique<LocalStorageService>(*omniDb);
     auto extensionManager = std::make_unique<ExtensionManager>();
-    auto windowManager = std::make_unique<WindowManager>();
     auto appService = std::make_unique<AppService>(*omniDb.get());
+    auto windowManager = std::make_unique<WindowManager>(*appService);
     auto appRuntime = std::make_unique<AppRuntime>(*windowManager, *appService);
     auto ai = std::make_unique<AI::Service>(*localStorage);
     auto aiBackgroundQueue = std::make_unique<AI::BackgroundQueue>(*ai);
@@ -711,6 +711,16 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   }
 
   QIcon::setFallbackSearchPaths(Environment::fallbackIconSearchPaths());
+
+#ifdef Q_OS_LINUX
+  // Qt caches icon themes and their GTK icon caches on first lookup. Setting the search paths again
+  // drops that cache, so icons of apps installed while we run (e.g. flatpaks) resolve.
+  auto refreshIconThemes = [] {
+    QIcon::setThemeSearchPaths(Environment::withXdgIconDirs(QIcon::themeSearchPaths()));
+  };
+  refreshIconThemes();
+  QObject::connect(ctx.services->appDb(), &AppService::appsChanged, qApp, refreshIconThemes);
+#endif
 
   QGuiApplication::setFont(resolveAppFont(cfgService->value().font));
 

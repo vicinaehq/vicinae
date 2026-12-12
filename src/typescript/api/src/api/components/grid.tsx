@@ -181,6 +181,14 @@ export namespace Grid {
 	}
 }
 
+// Raycast also accepts a numeric string, which extensions pass straight from dropdown preferences.
+const parseColumns = (columns?: number) => {
+	const value: unknown = columns;
+	if (typeof value !== "string") return columns;
+	const count = Number.parseInt(value, 10);
+	return count > 0 ? count : undefined;
+};
+
 const GridRoot: React.FC<Grid.Props> = ({
 	searchBarAccessory,
 	children,
@@ -200,6 +208,8 @@ const GridRoot: React.FC<Grid.Props> = ({
 	) {
 		props.filtering = props.enableFiltering;
 	}
+
+	props.columns = parseColumns(props.columns);
 
 	if (props.columns === undefined && itemSize) {
 		props.columns = {
@@ -303,12 +313,14 @@ const GridSection: React.FC<Grid.Section.Props> = ({
 	fit,
 	aspectRatio,
 	inset,
+	columns,
 	...props
 }) => {
 	const nativeProps: React.JSX.IntrinsicElements["grid-section"] = {
 		fit,
 		aspectRatio: aspectRatio ? aspectRatioMap[aspectRatio] : aspectRatio,
 		inset,
+		columns: parseColumns(columns),
 		...props,
 	};
 

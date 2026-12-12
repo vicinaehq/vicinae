@@ -14,7 +14,7 @@ public:
 
   const xdgpp::DesktopFile &data() const { return m_entry; }
 
-  bool displayable() const override { return m_entry.shouldBeShownInCurrentContext(); }
+  bool displayable() const override;
 
   bool isTerminalApp() const override { return m_entry.terminal(); }
   bool acceptsUrls() const override {

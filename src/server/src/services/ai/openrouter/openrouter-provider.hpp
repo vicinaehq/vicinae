@@ -32,6 +32,9 @@ class OpenRouterProvider : public OpenAICompatibleProvider {
 public:
   explicit OpenRouterProvider(std::string id);
 
+  QFuture<TranscriptionResult> transcribe(Audio::Recording recording,
+                                          const TranscriptionOptions &opts = {}) override;
+
 protected:
   QFuture<Result<ModelList>> fetchModels() override;
 };

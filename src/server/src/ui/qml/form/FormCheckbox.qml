@@ -88,7 +88,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: "\u2713"
-                color: "#ffffff"
+                color: Theme.accentForeground
                 style: Text.Raised
                 styleColor: Qt.rgba(0, 0, 0, 0.3)
                 font.pixelSize: 11
