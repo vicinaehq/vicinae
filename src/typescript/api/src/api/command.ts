@@ -32,8 +32,7 @@ export type InterExtensionLaunchOptions = LaunchOptionsBase & {
 };
 
 export type LaunchOptions =
-	| InterExtensionLaunchOptions
-	| IntraExtensionLaunchOptions;
+	InterExtensionLaunchOptions | IntraExtensionLaunchOptions;
 
 /**
  * Launch another command from the current extension or a different one.
