@@ -223,6 +223,8 @@ void Agent::complete() {
 
   ChatCompletionPayload payload{.thinking = m_options.thinking,
                                 .reasoningEffort = m_options.reasoningEffort,
+                                .reasoningEffortPreset = m_options.reasoningEffortPreset,
+                                .serviceTier = m_options.serviceTier.value_or(ServiceTier::Standard),
                                 .maxOutputTokens = m_options.maxOutputTokens,
                                 .oneShot = m_options.oneShot};
   payload.messages.reserve(m_messages.size() + 1);
@@ -251,6 +253,11 @@ void Agent::complete() {
   }
 
   m_model = m_completion->model();
+
+  connect(m_completion.get(), &AbstractChatCompletionStream::serviceTierChanged, this,
+          [this, generation](ServiceTier tier, const std::optional<std::string> &reason) {
+            if (running() && generation == m_generation) emit serviceTierChanged(tier, reason);
+          });
 
   connect(m_completion.get(), &AbstractChatCompletionStream::activityChanged, this,
           [this, generation](ResponseActivity activity) {

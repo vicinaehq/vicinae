@@ -14,6 +14,7 @@
 namespace {
 
 const auto DEFAULT_ICON_ID = QStringLiteral("default");
+const auto AUTOMATIC_EFFORT_ID = QStringLiteral("@automatic");
 
 QString outputId(AiCommandStore::Output output) {
   switch (output) {
@@ -79,6 +80,8 @@ void AiCommandFormViewHost::initialize() {
     m_prompt = QString::fromStdString(m_initial->prompt);
     m_modelId = QString::fromStdString(m_initial->model);
     m_output = m_initial->output;
+    m_reasoningEffort = m_initial->reasoningEffort;
+    m_serviceTier = m_initial->serviceTier;
     if (auto item = m_iconModel.itemDataById(QString::fromStdString(m_initial->icon)); !item.isEmpty()) {
       m_selectedIcon = item;
     }
@@ -89,6 +92,7 @@ void AiCommandFormViewHost::initialize() {
     }
   }
 
+  connect(this, &AiCommandFormViewHost::modelsChanged, this, &AiCommandFormViewHost::refreshModelOptions);
   connect(services->ai(), &AI::Service::modelsChanged, this, &AiCommandFormViewHost::rebuildModels);
   rebuildModels();
   emit formChanged();
@@ -148,9 +152,59 @@ void AiCommandFormViewHost::rebuildModels() {
 }
 
 void AiCommandFormViewHost::selectModel(const QVariantMap &item) {
-  m_modelId = item[QStringLiteral("id")].toString();
+  const auto id = item[QStringLiteral("id")].toString();
+  if (id == m_modelId) return;
+  m_modelId = id;
+  m_reasoningEffort.reset();
+  m_serviceTier = AI::ServiceTier::Standard;
   m_currentModel = item;
   emit modelsChanged();
+}
+
+// Only the controls follow discovery here. Saved values are reconciled with the options on submit.
+void AiCommandFormViewHost::refreshModelOptions() {
+  m_reasoningItems.clear();
+  m_currentReasoning.clear();
+  m_modelOptions.reset();
+
+  const auto ref = AI::ModelRef::fromString(m_modelId.toStdString());
+  auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+  if (provider && !m_currentModel.isEmpty()) {
+    provider->prepareModelOptions(ref->id);
+    m_modelOptions = provider->modelOptions(ref->id);
+  }
+  if (m_modelOptions && m_modelOptions->reasoning) {
+    QVariantList items;
+    items.reserve(m_modelOptions->reasoning->choices.size() + 1);
+    items.emplaceBack(qml::makeDropdownItem(AUTOMATIC_EFFORT_ID, tr("Automatic")));
+    for (const auto &choice : m_modelOptions->reasoning->choices) {
+      auto item =
+          qml::makeDropdownItem(QString::fromStdString(choice.id), QString::fromStdString(choice.name));
+      if (choice.id == m_reasoningEffort) m_currentReasoning = item;
+      items.emplaceBack(std::move(item));
+    }
+    m_reasoningItems = {QVariantMap{{QStringLiteral("items"), items}}};
+    if (m_currentReasoning.isEmpty()) m_currentReasoning = items.front().toMap();
+  }
+  emit modelOptionsChanged();
+}
+
+void AiCommandFormViewHost::selectReasoning(const QString &id) {
+  if (!m_modelOptions || !m_modelOptions->reasoning) return;
+  if (id == AUTOMATIC_EFFORT_ID) {
+    m_reasoningEffort.reset();
+  } else if (auto effort = id.toStdString(); m_modelOptions->reasoning->offers(effort)) {
+    m_reasoningEffort = std::move(effort);
+  } else {
+    return;
+  }
+  refreshModelOptions();
+}
+
+void AiCommandFormViewHost::setFastMode(bool enabled) {
+  if (!supportsFastMode() || fastMode() == enabled) return;
+  m_serviceTier = enabled ? AI::ServiceTier::Fast : AI::ServiceTier::Standard;
+  emit modelOptionsChanged();
 }
 
 QVariantList AiCommandFormViewHost::outputItems() const {
@@ -221,7 +275,16 @@ void AiCommandFormViewHost::submit() {
       .prompt = prompt,
       .model = m_modelId.toStdString(),
       .output = m_output,
+      .reasoningEffort = m_reasoningEffort,
+      .serviceTier = m_serviceTier,
   };
+  // Keep the saved settings while the model's options are unknown; otherwise save what the form shows.
+  if (m_modelOptions) {
+    if (!m_modelOptions->supportsFastMode) command.serviceTier = AI::ServiceTier::Standard;
+    const auto &reasoning = m_modelOptions->reasoning;
+    if (command.reasoningEffort && (!reasoning || !reasoning->offers(*command.reasoningEffort)))
+      command.reasoningEffort.reset();
+  }
 
   if (edited) {
     if (!store->update(std::move(command))) {

@@ -17,6 +17,10 @@ ChatComposer {
     currentModel: session.modelSelectorCurrentItem
     reasoningItems: session.reasoningItems
     currentReasoning: session.currentReasoning
+    supportsFastMode: session.supportsFastMode
+    fastMode: session.fastMode
+    fastModeWarning: session.fastModeWarning
+    onFastModeToggled: session.toggleFastMode()
     toolApproval: session.toolApproval
     onSubmitted: text => {
         if (session.send(text)) {

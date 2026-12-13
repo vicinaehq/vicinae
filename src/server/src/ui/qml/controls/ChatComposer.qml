@@ -16,6 +16,9 @@ FocusScope {
     property var currentModel: null
     property var reasoningItems: []
     property var currentReasoning: null
+    property bool supportsFastMode: false
+    property bool fastMode: false
+    property string fastModeWarning: ""
     property AttachmentModel attachments: null
     property bool submissionEnabled: true
     property string message: ""
@@ -31,6 +34,7 @@ FocusScope {
     signal cancelled
     signal modelActivated(var item)
     signal reasoningActivated(var item)
+    signal fastModeToggled
     signal toolApproved(bool always)
     signal toolDeclined
 
@@ -228,7 +232,7 @@ FocusScope {
 
         SearchableDropdown {
             id: modelSelector
-            Layout.preferredWidth: Math.min(preferredWidth, root.width * (reasoningSelector.visible ? 0.36 : 0.55))
+            Layout.preferredWidth: Math.min(preferredWidth, (root.width - (fastButton.visible ? root._controlHeight + root._spacing : 0)) * (reasoningSelector.visible ? 0.36 : 0.55))
             Layout.alignment: Qt.AlignVCenter
             compact: true
             flat: true
@@ -265,6 +269,30 @@ FocusScope {
             currentItem: root.currentReasoning
             onActivated: item => root.reasoningActivated(item)
             onPopupClosed: editor.forceActiveFocus()
+        }
+
+        ViciButton {
+            id: fastButton
+            readonly property bool warning: root.fastModeWarning !== ""
+            visible: root.supportsFastMode || warning
+            enabled: !root.busy
+            activeFocusOnTab: true
+            Layout.alignment: Qt.AlignVCenter
+            implicitHeight: root._controlHeight
+            variant: root.fastMode && !warning ? "tinted" : "ghost"
+            foreground: warning ? Theme.danger : root.fastMode ? Theme.accent : Theme.textMuted
+            iconSource: Img.icon(warning ? BuiltinIcon.BoltDisabled : BuiltinIcon.Bolt).withFillColor(foreground)
+            accessibleName: qsTr("Fast mode")
+            Accessible.checkable: true
+            Accessible.checked: root.fastMode
+            Accessible.description: ToolTip.text
+            ToolTip.visible: hovered || activeFocus
+            ToolTip.delay: 400
+            ToolTip.text: warning ? root.fastModeWarning : root.fastMode ? qsTr("Disable Fast mode") : qsTr("Enable Fast mode. This may use more credits.")
+            onClicked: {
+                root.fastModeToggled();
+                editor.forceActiveFocus();
+            }
         }
 
         Item {

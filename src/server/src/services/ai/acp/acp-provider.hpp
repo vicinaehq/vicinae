@@ -12,6 +12,7 @@
 #include <QByteArray>
 #include <QPointer>
 #include <QTimer>
+#include "acp-config.hpp"
 #include "services/ai/ai-provider.hpp"
 
 namespace AI {
@@ -57,8 +58,8 @@ public:
   void start() override;
 
   ModelList listModels(const ListModelFilters &filters = {}) const override;
-  void prepareReasoning(std::string_view modelId) override;
-  std::optional<ReasoningOptions> reasoningOptions(std::string_view modelId) const override;
+  void prepareModelOptions(std::string_view modelId) override;
+  std::optional<ModelOptions> modelOptions(std::string_view modelId) const override;
   std::optional<Model> findBestModel(Capabilities caps,
                                      Preference preference = Preference::None) const override;
 
@@ -79,6 +80,10 @@ private:
     std::optional<QByteArray> fingerprint;
     std::string model;
     std::optional<ReasoningOptions> reasoning;
+    std::optional<acp::ServiceTierOption> serviceTier;
+    bool reportsFast = false;
+    std::uint64_t configRevision = 0;
+    bool prompting = false;
     bool fresh = true;
     bool busy = false;
     QPointer<AcpChatStream> stream;
@@ -99,13 +104,16 @@ private:
   void handleUpdate(std::string_view params);
   void discover();
   void newSession(std::function<void(std::expected<std::string, RpcError>)> handler);
+  enum class Step : std::uint8_t { Model, Reasoning, Tier, Send };
   void prompt(Session &session, AcpChatStream *stream);
+  void configureTurn(std::string id, Step step);
   void finishTurn(const std::string &sessionId, Response response);
-  void closeSession(const std::string &sessionId);
+  void closeSession(std::string sessionId);
   void updateIdle();
   void readModels(std::string_view configOptions);
   void readSessionConfig(const std::string &sessionId, std::string_view json);
   void applyModelSwitch(const std::string &sessionId, const std::string &model, std::string_view result);
+  void dropPreviousModelOptions(const std::string &model);
   Session *findSession(std::string_view id);
 
   std::string m_id;
@@ -126,8 +134,13 @@ private:
   std::vector<Model> m_models;
   std::optional<std::string> m_modelOption;
   std::optional<std::string> m_defaultModel;
-  std::unordered_map<std::string, std::optional<ReasoningOptions>> m_reasoning;
+  std::unordered_map<std::string, ModelOptions> m_modelOptions;
   std::unordered_set<std::string> m_preparingModels;
+  // Models whose options could not be discovered, retried only once the agent restarts.
+  std::unordered_set<std::string> m_undiscoveredModels;
+  // What an agent process that stopped offered, without a value for models it could not discover. Shown
+  // until the agent runs again and discovers them anew, so that showing options never starts it.
+  std::unordered_map<std::string, std::optional<ModelOptions>> m_previousModelOptions;
   QTimer m_idle;
 };
 

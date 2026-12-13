@@ -130,7 +130,7 @@ ChatSession::ChatSession(ServiceRegistry &services, QObject *parent)
   connect(&m_attachments, &AttachmentModel::changed, this, &ChatSession::attachmentStateChanged);
   connect(this, &ChatSession::streamingChanged, this, &ChatSession::attachmentStateChanged);
   connect(this, &ChatSession::modelSelectorCurrentItemChanged, this, &ChatSession::attachmentStateChanged);
-  connect(this, &ChatSession::modelSelectorCurrentItemChanged, this, &ChatSession::refreshReasoning);
+  connect(this, &ChatSession::modelSelectorCurrentItemChanged, this, &ChatSession::refreshModelOptions);
   connect(&m_document, &ChatDocumentModel::loadingChanged, this, &ChatSession::finishLoading);
   initialize();
 }
@@ -166,6 +166,20 @@ void ChatSession::initialize() {
   connect(m_agent, &AI::Agent::stateChanged, this, &ChatSession::streamingChanged);
   connect(m_agent, &AI::Agent::stateChanged, this, &ChatSession::activityChanged);
   connect(m_agent, &AI::Agent::activityChanged, this, &ChatSession::activityChanged);
+  connect(m_agent, &AI::Agent::serviceTierChanged, this,
+          [this](AI::ServiceTier tier, const std::optional<std::string> &reason) {
+            if (!m_turn || m_turn->options.model != m_selectedModel) return;
+            if (tier == m_turn->options.serviceTier.value_or(AI::ServiceTier::Standard)) {
+              m_fastModeWarning.clear();
+            } else if (tier == AI::ServiceTier::Standard) {
+              m_fastModeWarning =
+                  reason ? tr("Fast mode is unavailable. %1").arg(QString::fromStdString(*reason))
+                         : tr("Fast mode is unavailable. Using standard speed.");
+            } else {
+              m_fastModeWarning = tr("The agent enabled Fast mode. This may use more credits.");
+            }
+            emit fastModeChanged();
+          });
   connect(m_agent, &AI::Agent::approvalChanged, this, &ChatSession::toolApprovalChanged);
   connect(m_agent, &AI::Agent::textAdded, this,
           [this](quint64, const std::string &text) { m_exchanges.appendResponse(text); });
@@ -332,11 +346,32 @@ void ChatSession::sendQuery(const std::string &query) {
   m_exchanges.beginExchange(query, previews);
   auto tools = modelSupports(AI::Capability::ToolCalling) ? m_services.tools()->enabledToolNames()
                                                           : std::vector<std::string>{};
+  // Before discovery, only the settings a command chose for its first turn are sent. A tier the
+  // composer does not show is never requested.
+  const bool preset = std::exchange(m_presetModelOptions, false) && !m_modelOptions;
   m_turn->options = {.model = m_selectedModel,
                      .tools = std::move(tools),
-                     .reasoningEffort = m_currentReasoning.isEmpty() ? std::nullopt : m_reasoningEffort};
+                     .reasoningEffort = m_modelOptions || preset ? m_reasoningEffort : std::nullopt,
+                     .reasoningEffortPreset = preset,
+                     .serviceTier =
+                         supportsFastMode() || preset ? std::optional(m_serviceTier) : std::nullopt};
   m_agent->send(std::move(message), m_turn->options);
   saveTurn();
+}
+
+void ChatSession::setInitialModel(std::string_view model, std::optional<std::string> effort,
+                                  AI::ServiceTier tier) {
+  const auto ref = AI::ModelRef::fromString(model);
+  if (!ref) return;
+  // A command can send its first turn before the agent finishes discovering this model's options.
+  m_selectedModel = *ref;
+  m_optionsModel = m_selectedModel;
+  if (auto &config = *m_services.config(); !AI::defaultModel(config))
+    AI::setDefaultModel(config, *m_selectedModel);
+  m_reasoningEffort = std::move(effort);
+  m_serviceTier = tier;
+  m_presetModelOptions = true;
+  rebuildModelSelectorItems();
 }
 
 void ChatSession::selectModel(const QString &compositeId) {
@@ -395,21 +430,30 @@ void ChatSession::rebuildModelSelectorItems() {
   }
 }
 
-void ChatSession::refreshReasoning() {
+void ChatSession::refreshModelOptions() {
   m_reasoningItems.clear();
   m_currentReasoning.clear();
-  const auto model = m_selectedModel ? std::optional(m_selectedModel->toString()) : std::nullopt;
-  if (model != m_reasoningModel) {
-    m_reasoningModel = model;
+  if (m_selectedModel != m_optionsModel) {
+    // Fast mode is kept across the models of a provider, including those that do not offer it.
+    const bool sameProvider =
+        m_selectedModel && m_optionsModel && m_selectedModel->provider == m_optionsModel->provider;
+    m_optionsModel = m_selectedModel;
     m_reasoningEffort.reset();
+    if (!sameProvider) m_serviceTier = AI::ServiceTier::Standard;
+    m_presetModelOptions = false;
+    m_fastModeWarning.clear();
   }
+  m_modelOptions.reset();
   if (m_selectedModel) {
     if (auto *provider = m_aiService->getProviderById(m_selectedModel->provider)) {
-      provider->prepareReasoning(m_selectedModel->id);
-      if (const auto options = provider->reasoningOptions(m_selectedModel->id)) {
-        if (!m_reasoningEffort ||
-            !std::ranges::contains(options->choices, *m_reasoningEffort, &AI::ReasoningChoice::id))
-          m_reasoningEffort = options->current;
+      provider->prepareModelOptions(m_selectedModel->id);
+      m_modelOptions = provider->modelOptions(m_selectedModel->id);
+      if (m_modelOptions) m_presetModelOptions = false;
+      if (m_modelOptions && !m_modelOptions->reasoning) {
+        m_reasoningEffort.reset();
+      } else if (m_modelOptions) {
+        const auto &options = m_modelOptions->reasoning;
+        if (!m_reasoningEffort || !options->offers(*m_reasoningEffort)) m_reasoningEffort = options->current;
         QVariantList items;
         items.reserve(options->choices.size());
         for (const auto &choice : options->choices) {
@@ -428,16 +472,25 @@ void ChatSession::refreshReasoning() {
     }
   }
   emit reasoningChanged();
+  emit fastModeChanged();
+}
+
+void ChatSession::toggleFastMode() {
+  // Clicking a warning dismisses it and always falls back to standard speed, never enabling Fast mode.
+  if (streaming() || (!supportsFastMode() && m_fastModeWarning.isEmpty())) return;
+  m_serviceTier = m_fastModeWarning.isEmpty() && supportsFastMode() && !fastMode()
+                      ? AI::ServiceTier::Fast
+                      : AI::ServiceTier::Standard;
+  m_fastModeWarning.clear();
+  emit fastModeChanged();
 }
 
 void ChatSession::selectReasoning(const QString &value) {
-  if (streaming() || !m_selectedModel) return;
-  const auto *provider = m_aiService->getProviderById(m_selectedModel->provider);
-  const auto options = provider ? provider->reasoningOptions(m_selectedModel->id) : std::nullopt;
-  if (!options || !std::ranges::contains(options->choices, value.toStdString(), &AI::ReasoningChoice::id))
-    return;
-  m_reasoningEffort = value.toStdString();
-  refreshReasoning();
+  if (streaming() || !m_modelOptions || !m_modelOptions->reasoning) return;
+  auto effort = value.toStdString();
+  if (!m_modelOptions->reasoning->offers(effort)) return;
+  m_reasoningEffort = std::move(effort);
+  refreshModelOptions();
 }
 
 std::optional<QFuture<AI::Result<void>>> ChatSession::saveTurn() {
@@ -649,10 +702,21 @@ QVariantMap ChatSession::resourceItem(const AI::ResourcePart &resource) const {
 void ChatSession::restoreConversation(AI::Conversation conversation) {
   m_conversation = conversation.info;
   m_selectedModel = conversation.info.model;
-  m_reasoningModel = m_selectedModel ? std::optional(m_selectedModel->toString()) : std::nullopt;
-  if (!conversation.turns.empty() && conversation.turns.back().options.model &&
-      m_reasoningModel == conversation.turns.back().options.model->toString())
+  m_optionsModel = m_selectedModel;
+  m_reasoningEffort.reset();
+  if (!conversation.turns.empty() && conversation.turns.back().options.model == m_selectedModel)
     m_reasoningEffort = conversation.turns.back().options.reasoningEffort;
+
+  m_serviceTier = AI::ServiceTier::Standard;
+  m_fastModeWarning.clear();
+  for (const auto &turn : conversation.turns | std::views::reverse) {
+    if (!m_selectedModel || !turn.options.model || turn.options.model->provider != m_selectedModel->provider)
+      break;
+    if (turn.options.serviceTier) {
+      m_serviceTier = *turn.options.serviceTier;
+      break;
+    }
+  }
 
   std::size_t messages = 0;
   std::size_t calls = 0;

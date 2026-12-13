@@ -12,6 +12,7 @@ class Agent : public QObject {
   Q_OBJECT
 
 signals:
+  void serviceTierChanged(ServiceTier tier, const std::optional<std::string> &reason);
   void textAdded(quint64 messageId, const std::string &text);
   void imageAdded(quint64 messageId, const ImagePart &image);
   void resourceAdded(quint64 messageId, const ResourcePart &resource);
@@ -50,6 +51,8 @@ public:
     std::vector<std::string> tools;
     ThinkingMode thinking = ThinkingMode::Medium;
     std::optional<std::string> reasoningEffort;
+    bool reasoningEffortPreset = false;
+    std::optional<ServiceTier> serviceTier;
     int maxSteps = 16;
     std::optional<int> maxOutputTokens;
     bool oneShot = false;

@@ -10,6 +10,7 @@
 #include <map>
 #include <stdexcept>
 #include <unordered_set>
+#include <glaze/core/reflect.hpp>
 #include "common/enumerate.hpp"
 #include "conversation-store.hpp"
 #include "db/database.hpp"
@@ -178,8 +179,8 @@ public:
     execute(conversation);
 
     auto record = prepare(R"(
-      INSERT INTO turn(id,conversation_id,position,query,status,model,model_label,thinking,max_steps,started_at,finished_at,error,reasoning_effort)
-      VALUES(:id,:conversation,:position,:query,:status,:model,:label,:thinking,:steps,:started,:finished,:error,:reasoning)
+      INSERT INTO turn(id,conversation_id,position,query,status,model,model_label,thinking,max_steps,started_at,finished_at,error,reasoning_effort,service_tier)
+      VALUES(:id,:conversation,:position,:query,:status,:model,:label,:thinking,:steps,:started,:finished,:error,:reasoning,:tier)
       ON CONFLICT(id) DO UPDATE SET status=excluded.status,model_label=excluded.model_label,
         finished_at=excluded.finished_at,error=excluded.error
     )");
@@ -192,6 +193,8 @@ public:
     record.bind(":label", turn.modelLabel);
     record.bind(":thinking", static_cast<int>(turn.options.thinking));
     record.bind(":reasoning", turn.options.reasoningEffort);
+    record.bind(":tier", turn.options.serviceTier.transform(
+                             [](ServiceTier tier) { return std::string(glz::get_enum_name(tier)); }));
     record.bind(":steps", turn.options.maxSteps);
     record.bind(":started", turn.startedAt);
     record.bind(":finished", turn.finishedAt);
@@ -318,7 +321,7 @@ public:
     result.turns.reserve(32);
 
     auto turns = prepare(R"(
-      SELECT id,position,query,status,model,model_label,thinking,max_steps,started_at,finished_at,error,reasoning_effort
+      SELECT id,position,query,status,model,model_label,thinking,max_steps,started_at,finished_at,error,reasoning_effort,service_tier
       FROM turn WHERE conversation_id=:conversation ORDER BY position
     )");
     turns.bind(":conversation", id);
@@ -337,6 +340,11 @@ public:
       if (!turns.isNull(9)) turn.finishedAt = turns.columnInt64(9);
       turn.error = readOptional(turns, 10);
       turn.options.reasoningEffort = readOptional(turns, 11);
+      if (const auto tier = readOptional(turns, 12)) {
+        const auto known = std::ranges::find(SERVICE_TIERS, *tier,
+                                             [](ServiceTier value) { return glz::get_enum_name(value); });
+        turn.options.serviceTier = known == SERVICE_TIERS.end() ? ServiceTier::Standard : *known;
+      }
       turn.messages.reserve(16);
       turn.calls.reserve(8);
 

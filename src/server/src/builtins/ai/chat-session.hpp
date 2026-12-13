@@ -8,6 +8,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <optional>
 #include <string>
+#include <string_view>
 #include "chat-conversation-model.hpp"
 #include "chat-document-model.hpp"
 #include "services/ai/agentic-loop.hpp"
@@ -46,6 +47,9 @@ class ChatSession : public QObject {
   Q_PROPERTY(QVariant toolApproval READ toolApproval NOTIFY toolApprovalChanged)
   Q_PROPERTY(QVariantList reasoningItems READ reasoningItems NOTIFY reasoningChanged)
   Q_PROPERTY(QVariantMap currentReasoning READ currentReasoning NOTIFY reasoningChanged)
+  Q_PROPERTY(bool supportsFastMode READ supportsFastMode NOTIFY fastModeChanged)
+  Q_PROPERTY(bool fastMode READ fastMode NOTIFY fastModeChanged)
+  Q_PROPERTY(QString fastModeWarning READ fastModeWarning NOTIFY fastModeChanged)
 
 public:
   Q_INVOKABLE bool send(const QString &text);
@@ -54,6 +58,7 @@ public:
   Q_INVOKABLE void toggleToolGroup(quint64 id) { m_exchanges.toggleToolGroup(id); }
   Q_INVOKABLE void selectModel(const QString &compositeId);
   Q_INVOKABLE void selectReasoning(const QString &value);
+  Q_INVOKABLE void toggleFastMode();
   Q_INVOKABLE void approveTool(bool always);
   Q_INVOKABLE void declineTool();
 
@@ -71,11 +76,13 @@ signals:
   void modelSelectorItemsChanged();
   void modelSelectorCurrentItemChanged();
   void reasoningChanged();
+  void fastModeChanged();
 
 public:
   explicit ChatSession(ServiceRegistry &services, QObject *parent = nullptr);
   ~ChatSession() override;
   void load(std::string id);
+  void setInitialModel(std::string_view model, std::optional<std::string> effort, AI::ServiceTier tier);
 
   QString conversationId() const {
     return m_conversation ? QString::fromStdString(m_conversation->id) : QString{};
@@ -107,6 +114,9 @@ public:
   QVariant toolApproval() const;
   QVariantList reasoningItems() const { return m_reasoningItems; }
   QVariantMap currentReasoning() const { return m_currentReasoning; }
+  bool supportsFastMode() const { return m_modelOptions && m_modelOptions->supportsFastMode; }
+  bool fastMode() const { return m_serviceTier == AI::ServiceTier::Fast; }
+  QString fastModeWarning() const { return m_fastModeWarning; }
 
 private:
   void initialize();
@@ -137,7 +147,7 @@ private:
   bool needsVision() const;
   bool modelSupports(AI::Capability capability) const;
   void rebuildModelSelectorItems();
-  void refreshReasoning();
+  void refreshModelOptions();
 
   AI::Service *m_aiService = nullptr;
   AI::Agent *m_agent = nullptr;
@@ -158,6 +168,10 @@ private:
   QVariantMap m_modelSelectorCurrentItem;
   QVariantList m_reasoningItems;
   QVariantMap m_currentReasoning;
-  std::optional<std::string> m_reasoningModel;
+  std::optional<AI::ModelRef> m_optionsModel;
   std::optional<std::string> m_reasoningEffort;
+  AI::ServiceTier m_serviceTier = AI::ServiceTier::Standard;
+  bool m_presetModelOptions = false;
+  std::optional<AI::ModelOptions> m_modelOptions;
+  QString m_fastModeWarning;
 };

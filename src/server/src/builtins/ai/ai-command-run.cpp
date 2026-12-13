@@ -94,8 +94,11 @@ QString expandPrompt(const PlaceholderString &prompt, std::span<const QString> v
 
 AiCommandRun::AiCommandRun(ServiceRegistry &services, const AiCommandStore::Command &command,
                            std::vector<QString> arguments, PasteService::Target pasteTarget, QObject *parent)
-    : HudActivity(parent), m_services(services), m_model(command.model), m_output(command.output),
-      m_prompt(AiCommands::parsePrompt(command)), m_arguments(std::move(arguments)),
+    : HudActivity(parent), m_services(services), m_request{.model = command.model,
+                                                           .systemPrompt = SYSTEM_PROMPT,
+                                                           .reasoningEffort = command.reasoningEffort,
+                                                           .serviceTier = command.serviceTier},
+      m_output(command.output), m_prompt(AiCommands::parsePrompt(command)), m_arguments(std::move(arguments)),
       m_pasteTarget(pasteTarget), m_rewrite(*services.ai(), this) {
   setText(QString::fromStdString(command.name));
 
@@ -151,24 +154,21 @@ void AiCommandRun::send(const std::optional<QString> &selection) {
     finishWithMessage(emptyClipboardMessage());
     return;
   }
+  m_request.prompt = expandPrompt(m_prompt, m_arguments, selection, wantsImage).toStdString();
   if (!image) {
-    m_rewrite.start({.model = m_model,
-                     .systemPrompt = SYSTEM_PROMPT,
-                     .prompt = expandPrompt(m_prompt, m_arguments, selection, false).toStdString()});
+    m_rewrite.start(m_request);
     return;
   }
 
-  image->then(this, [this, selection](AttachmentModel::Result result) {
+  image->then(this, [this](AttachmentModel::Result result) {
     if (m_finished) return;
     if (!result) {
       finishWithMessage(result.error());
       return;
     }
     auto &data = std::get<FileAttachment::Image>(result->contents);
-    m_rewrite.start({.model = m_model,
-                     .systemPrompt = SYSTEM_PROMPT,
-                     .prompt = expandPrompt(m_prompt, m_arguments, selection, true).toStdString(),
-                     .images = {AI::ImagePart{std::move(data.mimeType), std::move(data.base64)}}});
+    m_request.images.emplace_back(std::move(data.mimeType), std::move(data.base64));
+    m_rewrite.start(m_request);
   });
 }
 
@@ -212,10 +212,11 @@ void AiCommandRunner::openInChat(const AiCommandStore::Command &command,
   auto prompt = AiCommands::parsePrompt(command);
   const bool needsSelection = usesSelection(prompt);
 
-  const auto open = [ctx, prompt, arguments, model = QString::fromStdString(command.model)](
-                        const std::optional<QString> &selection, std::optional<FileAttachment> image) {
+  const auto open = [ctx, prompt, arguments, model = command.model, effort = command.reasoningEffort,
+                     tier = command.serviceTier](const std::optional<QString> &selection,
+                                                 std::optional<FileAttachment> image) {
     auto *view = new QuickAIViewHost(*ctx->services);
-    view->session()->selectModel(model);
+    view->session()->setInitialModel(model, effort, tier);
     view->setInitialQuery(expandPrompt(prompt, arguments, selection, image.has_value()));
     if (image) view->session()->attachments()->add(std::move(*image));
     ctx->navigation->pushView(view);

@@ -2,5 +2,6 @@
     <qresource prefix="database/conversations">
         <file>migrations/001_init.sql</file>
         <file>migrations/002_resources.sql</file>
+        <file>migrations/003_service_tier.sql</file>
     </qresource>
 </RCC>

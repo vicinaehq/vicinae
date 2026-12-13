@@ -1,4 +1,5 @@
 #include <QAbstractItemModelTester>
+#include <QFile>
 #include <QImage>
 #include <QPersistentModelIndex>
 #include <QSignalSpy>
@@ -10,6 +11,7 @@
 #include <glaze/json.hpp>
 #include "services/ai/acp/acp-content.hpp"
 #include "services/ai/acp/acp-config.hpp"
+#include "services/ai-commands/ai-command-store.hpp"
 #include "builtins/ai/chat-conversation-model.hpp"
 #include "ui/quick/document-match-geometry.hpp"
 #include "ui/quick/document-text-images.hpp"
@@ -72,6 +74,175 @@ private slots:
     QVERIFY(!AI::acp::reasoningOptions(options));
     options.pop_back();
     QVERIFY(!AI::acp::reasoningOptions(options));
+  }
+
+  void aiCommandSettingsSurviveEditsAndDuplication() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath(QStringLiteral("commands.json"));
+    QFile legacy(path);
+    QVERIFY(legacy.open(QIODevice::WriteOnly));
+    QVERIFY(
+        legacy.write(
+            R"({"commands":[{"id":"old","name":"Original","model":"codex:test","prompt":"Test","output":"copy"}]})") >
+        0);
+    legacy.close();
+
+    AiCommandStore store(path.toStdString());
+    const auto *old = store.find("old");
+    QVERIFY(old);
+    QVERIFY(!old->reasoningEffort);
+    QCOMPARE(old->serviceTier, AI::ServiceTier::Standard);
+    auto edited = *old;
+    edited.reasoningEffort = "xhigh";
+    edited.serviceTier = AI::ServiceTier::Fast;
+    QVERIFY(store.update(edited));
+    edited.name = "Duplicate";
+    edited.output = AiCommandStore::Output::Chat;
+    const auto copyId = store.add(edited);
+    AiCommandStore reloaded(path.toStdString());
+    const auto *original = reloaded.find("old");
+    const auto *copy = reloaded.find(copyId);
+    QVERIFY(original && copy);
+    QCOMPARE(original->output, AiCommandStore::Output::Copy);
+    QCOMPARE(copy->output, AiCommandStore::Output::Chat);
+    for (const auto *command : {original, copy}) {
+      QCOMPARE(command->reasoningEffort.value(), "xhigh");
+      QCOMPARE(command->serviceTier, AI::ServiceTier::Fast);
+    }
+
+    auto reset = *copy;
+    reset.reasoningEffort.reset();
+    reset.serviceTier = AI::ServiceTier::Standard;
+    QVERIFY(reloaded.update(reset));
+    AiCommandStore saved(path.toStdString());
+    QVERIFY(saved.find(copyId));
+    QVERIFY(!saved.find(copyId)->reasoningEffort);
+    QCOMPARE(saved.find(copyId)->serviceTier, AI::ServiceTier::Standard);
+    QCOMPARE(saved.find("old")->serviceTier, AI::ServiceTier::Fast);
+  }
+
+  void adapterFastModeUsesAdvertisedIdsAndValues() {
+    using enum AI::ServiceTier;
+    auto parsed = AI::acp::parseConfigOptions(R"([
+      {"id":"ultracode","category":"model_config","type":"boolean","currentValue":true},
+      {"id":"fast-mode","category":"model_config","type":"select","currentValue":"off",
+       "options":[{"value":"off"},{"value":"on","description":"Cooldown until midnight"}]},
+      {"id":"effort","category":"thought_level","currentValue":"high","options":[{"value":"high"}]}
+    ])");
+    QVERIFY(parsed);
+    auto options = std::move(*parsed);
+    const auto codex = AI::acp::serviceTierOption(options);
+    QVERIFY(codex);
+    QCOMPARE(codex->id, "fast-mode");
+    QCOMPARE(codex->current, Standard);
+    QCOMPARE(codex->description.value(), "Cooldown until midnight");
+    QCOMPARE(glz::write_json(codex->value(Fast)).value(), R"("on")");
+    QVERIFY(AI::acp::reasoningOptions(options));
+
+    parsed = AI::acp::parseConfigOptions(R"([
+      {"id":"fast","category":"model_config","type":"select","currentValue":"on",
+       "description":"Fast mode","options":[{"value":"on"},{"value":"off"}]}
+    ])");
+    QVERIFY(parsed);
+    options = std::move(*parsed);
+    const auto claude = AI::acp::serviceTierOption(options);
+    QVERIFY(claude);
+    QCOMPARE(claude->id, "fast");
+    QCOMPARE(claude->current, Fast);
+    QCOMPARE(claude->description.value(), "Fast mode");
+    QCOMPARE(glz::write_json(claude->value(Standard)).value(), R"("off")");
+    QVERIFY(!AI::acp::reasoningOptions(options));
+  }
+
+  void unreadableConfigOptionsAreSkipped() {
+    const auto options = AI::acp::parseConfigOptions(R"([
+      {"id":"flags","category":"model_config","type":"select","currentValue":true,
+       "options":[{"value":true},{"value":false}]},
+      {"id":"fast","category":"model_config","type":"select","currentValue":"off",
+       "description":{"text":"Fast mode"},"options":[{"value":"on"},{"value":"off"}]}
+    ])");
+    QVERIFY(options);
+    QCOMPARE(options->size(), 1);
+    const auto tier = AI::acp::serviceTierOption(*options);
+    QVERIFY(tier);
+    QCOMPARE(tier->current, AI::ServiceTier::Standard);
+    QVERIFY(!tier->description);
+    QVERIFY(!AI::acp::parseConfigOptions(R"({"id":"fast"})"));
+  }
+
+  void speedOptionsRequireUnambiguousValues() {
+    using enum AI::ServiceTier;
+    std::vector<AI::acp::ConfigOption> options{
+        {.id = "latency", .category = "speed", .type = "boolean", .currentValue = glz::raw_json{"true"}}};
+    auto tier = AI::acp::serviceTierOption(options);
+    QVERIFY(tier);
+    QCOMPARE(tier->current, Fast);
+    QCOMPARE(glz::write_json(tier->value(Standard)).value(), "false");
+    auto &option = options.front();
+    option.currentValue = glz::raw_json{R"("standard")"};
+    QVERIFY(!AI::acp::serviceTierOption(options));
+    option.type = "select";
+    option.options = std::vector<AI::acp::ConfigEntry>{{.value = "standard"}, {.value = "fast"}};
+    tier = AI::acp::serviceTierOption(options);
+    QVERIFY(tier);
+    QCOMPARE(tier->current, Standard);
+    QCOMPARE(glz::write_json(tier->value(Fast)).value(), R"("fast")");
+    option.category = "model_config";
+    QVERIFY(!AI::acp::serviceTierOption(options));
+    option.category = "speed";
+    option.options->back().value = "custom";
+    QVERIFY(!AI::acp::serviceTierOption(options));
+    option.options->back().value = "fast";
+    option.currentValue = glz::raw_json{R"("other")"};
+    QVERIFY(!AI::acp::serviceTierOption(options));
+    option.currentValue.reset();
+    QVERIFY(!AI::acp::serviceTierOption(options));
+  }
+
+  void groupedOrUnreadableSpeedOptionsStillReportFast() {
+    using enum AI::ServiceTier;
+    auto parsed = AI::acp::parseConfigOptions(R"([
+      {"id":"fast","category":"model_config","type":"select","currentValue":"on",
+       "options":[{"group":"speed","name":"Speed","options":[{"value":"off"},{"value":"on"}]}]}
+    ])");
+    QVERIFY(parsed);
+    const auto tier = AI::acp::serviceTierOption(*parsed);
+    QVERIFY(tier);
+    QCOMPARE(tier->current, Fast);
+    QCOMPARE(glz::write_json(tier->value(Standard)).value(), R"("off")");
+    QVERIFY(AI::acp::reportsFast(*parsed));
+
+    parsed = AI::acp::parseConfigOptions(R"([
+      {"id":"fast","category":"model_config","type":"select","currentValue":"on","options":[{"value":"on"}]}
+    ])");
+    QVERIFY(parsed);
+    QVERIFY(!AI::acp::serviceTierOption(*parsed));
+    QVERIFY(AI::acp::reportsFast(*parsed));
+
+    parsed = AI::acp::parseConfigOptions(R"([
+      {"id":"fast","category":"model_config","type":"select","currentValue":"off","options":[{"value":"off"}]},
+      {"id":"ultracode","category":"model_config","type":"boolean","currentValue":true}
+    ])");
+    QVERIFY(parsed);
+    QVERIFY(!AI::acp::reportsFast(*parsed));
+  }
+
+  void serviceTierChangesRequireConfirmationBeforeSpendingMore() {
+    using enum AI::ServiceTier;
+    using enum AI::acp::TierAction;
+    using AI::acp::tierAction;
+    QCOMPARE(tierAction(Standard, std::nullopt, false), Proceed);
+    QCOMPARE(tierAction(Fast, std::nullopt, false), Proceed);
+    QCOMPARE(tierAction(Standard, Standard, false), Proceed);
+    QCOMPARE(tierAction(Fast, Fast, false), Proceed);
+    QCOMPARE(tierAction(Standard, Fast, false), Set);
+    QCOMPARE(tierAction(Fast, Standard, false), Set);
+    QCOMPARE(tierAction(Standard, Fast, true), Stop);
+    QCOMPARE(tierAction(Standard, std::nullopt, true), Proceed);
+    QCOMPARE(tierAction(Standard, Standard, true), Proceed);
+    QCOMPARE(tierAction(Fast, Standard, true), Proceed);
+    QCOMPARE(tierAction(Fast, std::nullopt, true), Proceed);
   }
 
   void attachmentsStayInTranscriptOrder() {

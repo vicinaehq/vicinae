@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -8,6 +9,7 @@
 #include <QObject>
 #include <glaze/core/common.hpp>
 #include <glaze/core/meta.hpp>
+#include "services/ai/ai-model-options.hpp"
 #include "utils/json-file.hpp"
 
 /**
@@ -30,6 +32,8 @@ public:
     std::string prompt;
     std::string model;
     Output output = Output::Paste;
+    std::optional<std::string> reasoningEffort;
+    AI::ServiceTier serviceTier = AI::ServiceTier::Standard;
     std::uint64_t createdAt = 0;
     std::uint64_t updatedAt = 0;
   };

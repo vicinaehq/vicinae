@@ -1,9 +1,4 @@
 #pragma once
-#include "ai-capability.hpp"
-#include "ai-tool.hpp"
-#include "chat-image.hpp"
-#include "chat-resource.hpp"
-#include "ai-reasoning.hpp"
 #include <cstdint>
 #include <expected>
 #include <glaze/core/common.hpp>
@@ -21,6 +16,11 @@
 #include <string_view>
 #include <variant>
 #include <vector>
+#include "ai-capability.hpp"
+#include "ai-tool.hpp"
+#include "chat-image.hpp"
+#include "chat-resource.hpp"
+#include "ai-model-options.hpp"
 #include "command/preference.hpp"
 #include "common/context.hpp"
 #include "common/qt.hpp"
@@ -58,6 +58,7 @@ struct ModelRef {
 
   std::string provider;
   std::string id;
+  bool operator==(const ModelRef &) const = default;
 };
 
 struct ProviderModel : public Model {
@@ -170,6 +171,7 @@ class AbstractChatCompletionStream : public QObject {
   Q_OBJECT
 
 signals:
+  void serviceTierChanged(ServiceTier tier, const std::optional<std::string> &reason);
   void activityChanged(ResponseActivity activity) const;
   void toolCallRequested(const ToolCallPart &call) const;
   void toolActivityChanged(const ToolActivity &activity) const;
@@ -205,6 +207,10 @@ struct ChatCompletionPayload {
    */
   ThinkingMode thinking = ThinkingMode::Medium;
   std::optional<std::string> reasoningEffort;
+  // The effort was saved without seeing the model's current levels: if it is no longer offered,
+  // automatic is used instead of failing the request.
+  bool reasoningEffortPreset = false;
+  ServiceTier serviceTier = ServiceTier::Standard;
   ChatHistory messages;
   std::vector<AbstractTool *> tools;
   // A guard rather than a target: models that think may spend part of it before answering.
@@ -338,10 +344,8 @@ public:
    *
    */
   virtual void preloadModel(std::string_view modelId) {}
-  virtual void prepareReasoning(std::string_view modelId) {}
-  virtual std::optional<ReasoningOptions> reasoningOptions(std::string_view modelId) const {
-    return std::nullopt;
-  }
+  virtual void prepareModelOptions(std::string_view modelId) {}
+  virtual std::optional<ModelOptions> modelOptions(std::string_view modelId) const { return std::nullopt; }
 
   /**
    * The use announced by `preloadModel` will not happen.

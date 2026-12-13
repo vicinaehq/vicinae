@@ -32,6 +32,8 @@ public:
     std::vector<AI::ImagePart> images;
     /** A tag the prompt wraps the text in, stripped from the response if the model echoes it back. */
     std::optional<std::string> echoTag;
+    std::optional<std::string> reasoningEffort;
+    AI::ServiceTier serviceTier = AI::ServiceTier::Standard;
   };
 
   explicit TextRewrite(AI::Service &ai, QObject *parent = nullptr);

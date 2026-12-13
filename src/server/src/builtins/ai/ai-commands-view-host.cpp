@@ -52,6 +52,26 @@ std::optional<ListItemDetail> AiCommandsViewHost::displayDetail(const ItemType &
       {QStringLiteral("label"), tr("Model")},
       {QStringLiteral("value"), modelName(command).value_or(tr("Unavailable"))},
   });
+  // Settings the model no longer offers are dropped when the command runs, so they are not shown.
+  const auto ref = AI::ModelRef::fromString(command.model);
+  const auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+  const auto options = provider ? provider->modelOptions(ref->id) : std::nullopt;
+  if (command.reasoningEffort) {
+    std::optional<QString> effort;
+    if (!options) {
+      effort = QString::fromStdString(*command.reasoningEffort);
+    } else if (options->reasoning) {
+      const auto &choices = options->reasoning->choices;
+      if (const auto choice = std::ranges::find(choices, *command.reasoningEffort, &AI::ReasoningChoice::id);
+          choice != choices.end())
+        effort = QString::fromStdString(choice->name);
+    }
+    if (effort)
+      meta.append(
+          QVariantMap{{QStringLiteral("label"), tr("Reasoning effort")}, {QStringLiteral("value"), *effort}});
+  }
+  if (command.serviceTier == AI::ServiceTier::Fast && (!options || options->supportsFastMode))
+    meta.append(QVariantMap{{QStringLiteral("label"), tr("Speed")}, {QStringLiteral("value"), tr("Fast")}});
   meta.append(QVariantMap{
       {QStringLiteral("label"), tr("Output")},
       {QStringLiteral("value"), AiCommands::outputLabel(command.output)},

@@ -1,6 +1,3 @@
-#include "acp-provider.hpp"
-#include "acp-content.hpp"
-#include "acp-config.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -9,10 +6,13 @@
 #include <ranges>
 #include <span>
 #include <unordered_set>
+#include <utility>
 #include <glaze/json.hpp>
 #include <QCryptographicHash>
 #include <QProcess>
 #include <QUuid>
+#include "acp-provider.hpp"
+#include "acp-content.hpp"
 #include "common/common.hpp"
 #include "generated/version.h"
 #include "services/ai/ai-provider-types.hpp"
@@ -131,7 +131,7 @@ struct PromptParams {
 struct SetConfigOptionParams {
   std::string sessionId;
   std::string configId;
-  std::string value;
+  ConfigValue value;
 };
 
 struct SessionRef {
@@ -154,6 +154,7 @@ constexpr glz::opts LENIENT{.error_on_unknown_keys = false};
 constexpr std::string_view MCP_SERVER_NAME = "vicinae";
 constexpr auto MCP_TOOL_PREFIXES = std::to_array<std::string_view>({"mcp__vicinae__", "vicinae/"});
 constexpr std::size_t MAX_TOOL_OUTPUT = std::size_t{16} * 1024;
+constexpr int INVALID_PARAMS = -32602;
 constexpr std::string_view CANCELLED = R"({"outcome":{"outcome":"cancelled"}})";
 constexpr std::string_view DEFAULT_MODEL = "default";
 constexpr auto FAST_MARKERS = std::to_array<std::string_view>({"haiku", "mini", "flash", "fast"});
@@ -387,10 +388,12 @@ class AcpChatStream : public AbstractChatCompletionStream {
 public:
   AcpChatStream(AcpProvider *provider, std::optional<std::string> sessionId, std::string modelId,
                 std::vector<acp::PromptBlock> prompt, QByteArray history, ChatMessage message, Model model,
-                bool oneShot, std::optional<std::string> reasoningEffort, ThinkingMode thinking)
+                const ChatCompletionPayload &payload)
       : m_provider(provider), m_sessionId(std::move(sessionId)), m_modelId(std::move(modelId)),
         m_prompt(std::move(prompt)), m_history(std::move(history)), m_message(std::move(message)),
-        m_reasoningEffort(std::move(reasoningEffort)), m_thinking(thinking), m_oneShot(oneShot) {
+        m_reasoningEffort(payload.reasoningEffort), m_thinking(payload.thinking),
+        m_serviceTier(payload.serviceTier), m_reasoningEffortPreset(payload.reasoningEffortPreset),
+        m_oneShot(payload.oneShot) {
     setModel(std::move(model));
   }
 
@@ -443,6 +446,20 @@ public:
   void setSessionId(std::string id) { m_sessionId = std::move(id); }
   const std::string &modelId() const { return m_modelId; }
   const std::optional<std::string> &reasoningEffort() const { return m_reasoningEffort; }
+  bool reasoningEffortPreset() const { return m_reasoningEffortPreset; }
+  ServiceTier serviceTier() const { return m_serviceTier; }
+
+  void setServiceTierFailure(std::string reason) { m_serviceTierFailure = std::move(reason); }
+
+  void reportServiceTier(const std::optional<acp::ServiceTierOption> &option) {
+    if (!option && m_serviceTier != ServiceTier::Fast) return;
+    const auto tier = option ? option->current : ServiceTier::Standard;
+    auto reason = std::exchange(m_serviceTierFailure, std::nullopt);
+    if (tier == ServiceTier::Standard && m_serviceTier == ServiceTier::Fast && !reason && option)
+      reason = option->description;
+    emit serviceTierChanged(tier, reason);
+  }
+
   ThinkingMode thinking() const { return m_thinking; }
   std::string promptJson() const { return toJson(acp::PromptParams{*m_sessionId, m_prompt}); }
   QByteArray fingerprint() const { return chainExchange(m_history, m_message, m_text); }
@@ -567,6 +584,9 @@ private:
   std::vector<Permission> m_permissions;
   std::optional<std::string> m_reasoningEffort;
   ThinkingMode m_thinking;
+  ServiceTier m_serviceTier;
+  std::optional<std::string> m_serviceTierFailure;
+  bool m_reasoningEffortPreset = false;
   bool m_oneShot = false;
   bool m_active = false;
 };
@@ -641,8 +661,10 @@ void AcpProvider::configure(const PreferenceValues &values) {
   m_name = std::move(name);
   stop("The agent was reconfigured.");
   m_models.clear();
-  m_reasoning.clear();
+  m_modelOptions.clear();
   m_preparingModels.clear();
+  m_undiscoveredModels.clear();
+  m_previousModelOptions.clear();
   m_modelOption.reset();
   m_defaultModel.reset();
   m_available = false;
@@ -779,6 +801,13 @@ void AcpProvider::stop(const std::string &reason) {
     }));
 
   m_sessions.clear();
+  // A restarted agent may offer different options: they are discovered again once it runs.
+  for (auto &[model, options] : m_modelOptions)
+    m_previousModelOptions.insert_or_assign(model, std::move(options));
+  for (const auto &model : m_undiscoveredModels)
+    m_previousModelOptions.insert_or_assign(model, std::nullopt);
+  m_modelOptions.clear();
+  m_undiscoveredModels.clear();
 }
 
 void AcpProvider::request(std::string_view method, std::string params, ResponseHandler handler,
@@ -880,8 +909,11 @@ AcpProvider::Session *AcpProvider::findSession(std::string_view id) {
 
 void AcpProvider::newSession(std::function<void(std::expected<std::string, RpcError>)> handler) {
   if (m_sessions.size() >= MAX_SESSIONS) {
+    // Unused sessions go first so that discovery never closes a conversation.
     auto idle = m_sessions | std::views::filter([](const Session &session) { return !session.busy; });
-    if (const auto oldest = std::ranges::min_element(idle, {}, &Session::lastUsed); oldest != idle.end())
+    if (const auto oldest = std::ranges::min_element(
+            idle, {}, [](const Session &session) { return std::pair(!session.fresh, session.lastUsed); });
+        oldest != idle.end())
       closeSession(oldest->id);
   }
 
@@ -900,20 +932,23 @@ void AcpProvider::newSession(std::function<void(std::expected<std::string, RpcEr
         }
         if (present(result->configOptions)) readModels(result->configOptions->str);
         if (m_models.empty()) readModels("[]");
+        // Busy while its settings are read: views they update may open sessions that evict idle ones.
         m_sessions.emplace_back(Session{
             .id = result->sessionId,
             .fingerprint = QByteArray{},
             .model = m_defaultModel.value_or(std::string{}),
+            .busy = true,
         });
         readSessionConfig(result->sessionId,
                           present(result->configOptions) ? result->configOptions->str : "[]");
+        if (auto *session = findSession(result->sessionId)) session->busy = false;
         handler(std::move(result->sessionId));
       },
       STARTUP_TIMEOUT);
 }
 
 void AcpProvider::readModels(std::string_view json) {
-  auto options = fromJson<std::vector<acp::ConfigOption>>(json);
+  auto options = acp::parseConfigOptions(json);
   if (!options) return;
 
   const auto option = std::ranges::find_if(*options, [](const acp::ConfigOption &option) {
@@ -960,65 +995,120 @@ void AcpProvider::readModels(std::string_view json) {
 
 void AcpProvider::readSessionConfig(const std::string &sessionId, std::string_view json) {
   auto *session = findSession(sessionId);
-  const auto options = fromJson<std::vector<acp::ConfigOption>>(json);
-  if (!session || !options) return;
+  if (!session) return;
+  const auto options = acp::parseConfigOptions(json);
+  if (!options) {
+    qWarning() << "ACP agent" << m_id << "sent unreadable session settings";
+    return;
+  }
   for (const auto &option : *options) {
     if (option.category == "model" && present(option.currentValue))
       if (auto model = fromJson<std::string>(option.currentValue->str)) session->model = std::move(*model);
   }
   session->reasoning = acp::reasoningOptions(*options);
-  const auto previous = m_reasoning.find(session->model);
-  if (previous != m_reasoning.end() && previous->second == session->reasoning) return;
-  m_reasoning[session->model] = session->reasoning;
-  emit modelsUpdated();
+  session->serviceTier = acp::serviceTierOption(*options);
+  session->reportsFast = acp::reportsFast(*options);
+  ++session->configRevision;
+  if (!session->fresh && session->prompting && session->stream)
+    session->stream->reportServiceTier(session->serviceTier);
+  ModelOptions discovered{session->reasoning, session->serviceTier.has_value()};
+  const auto shown = modelOptions(session->model);
+  if (session->fresh) {
+    m_previousModelOptions.erase(session->model);
+  } else {
+    // A chat's live selection is not a default, and an option it loses for a while (Fast during a
+    // cooldown) stays offered to the other chats: it only refreshes the reasoning choices.
+    const auto known = m_modelOptions.find(session->model);
+    if (known == m_modelOptions.end()) {
+      // Discovery could not tell what this model offers: the chat's settings are the best source.
+      m_undiscoveredModels.erase(session->model);
+    } else {
+      discovered.supportsFastMode = discovered.supportsFastMode || known->second.supportsFastMode;
+      if (const auto &reasoning = known->second.reasoning; discovered.reasoning && reasoning)
+        discovered.reasoning->current = reasoning->current;
+    }
+  }
+  const bool changed = shown != discovered;
+  m_modelOptions.insert_or_assign(session->model, std::move(discovered));
+  if (changed) emit modelsUpdated();
 }
 
 void AcpProvider::applyModelSwitch(const std::string &sessionId, const std::string &model,
                                    std::string_view result) {
   auto *session = findSession(sessionId);
   if (!session) return;
-  session->model = model;
   if (auto config = fromJson<acp::ConfigResult>(result); config && present(config->configOptions)) {
+    session->model = model;
     readSessionConfig(sessionId, config->configOptions->str);
     return;
   }
-  session->reasoning = reasoningOptions(model);
+  // An agent may have sent the new configuration in a notification before replying.
+  if (session->model == model) return;
+  // Unconfirmed: fall back to what discovery knows. The last known speed option is kept so that
+  // Standard is still requested explicitly if the agent carried Fast over to the new model.
+  const auto defaults = modelOptions(model);
+  session->model = model;
+  session->reasoning = defaults ? defaults->reasoning : std::nullopt;
+  if (defaults && !defaults->supportsFastMode && session->serviceTier &&
+      session->serviceTier->current == ServiceTier::Standard)
+    session->serviceTier.reset();
 }
 
-std::optional<ReasoningOptions> AcpProvider::reasoningOptions(std::string_view modelId) const {
-  const auto entry = m_reasoning.find(std::string(modelId));
-  return entry == m_reasoning.end() ? std::nullopt : entry->second;
-}
-
-void AcpProvider::prepareReasoning(std::string_view modelId) {
+std::optional<ModelOptions> AcpProvider::modelOptions(std::string_view modelId) const {
   const std::string model(modelId);
-  if (!m_available || m_reasoning.contains(model) || !m_preparingModels.emplace(model).second) return;
+  if (const auto entry = m_modelOptions.find(model); entry != m_modelOptions.end()) return entry->second;
+  if (const auto entry = m_previousModelOptions.find(model); entry != m_previousModelOptions.end())
+    return entry->second;
+  return std::nullopt;
+}
+
+void AcpProvider::dropPreviousModelOptions(const std::string &model) {
+  const auto previous = m_previousModelOptions.extract(model);
+  if (!previous.empty() && previous.mapped() != modelOptions(model)) emit modelsUpdated();
+}
+
+void AcpProvider::prepareModelOptions(std::string_view modelId) {
+  const std::string model(modelId);
+  if (!m_available || m_modelOptions.contains(model) || m_undiscoveredModels.contains(model) ||
+      (!m_ready && m_previousModelOptions.contains(model)) || !m_preparingModels.emplace(model).second)
+    return;
   connectAgent([this, model](std::expected<void, ProviderStatus> ready) {
     if (!ready) {
       m_preparingModels.erase(model);
       return;
     }
     newSession([this, model](std::expected<std::string, RpcError> id) {
+      // A failed session (sign-in needed, timeout) says nothing about the model: retry later.
       if (!id) {
         m_preparingModels.erase(model);
         return;
       }
       auto *session = findSession(*id);
       if (!session || session->model == model || !m_modelOption) {
-        m_reasoning.try_emplace(model, std::nullopt);
+        if (session) m_modelOptions.try_emplace(model);
         m_preparingModels.erase(model);
         updateIdle();
+        if (session) dropPreviousModelOptions(model);
         return;
       }
       session->busy = true;
       request(
           "session/set_config_option", toJson(acp::SetConfigOptionParams{*id, *m_modelOption, model}),
           [this, id = *id, model](Response response) {
+            // Only a confirmed switch tells what the model supports.
             if (response) applyModelSwitch(id, model, *response);
+            if (!m_modelOptions.contains(model)) {
+              // Timeouts and a stopped agent (code 0) or a missing sign-in may clear up: retry those later.
+              const bool definitive =
+                  response || (response.error().code != 0 && response.error().code != AUTH_REQUIRED);
+              if (definitive) m_undiscoveredModels.emplace(model);
+              if (!response) closeSession(id);
+            }
             if (auto *session = findSession(id)) session->busy = false;
-            m_reasoning.try_emplace(model, std::nullopt);
             m_preparingModels.erase(model);
             updateIdle();
+            if (m_modelOptions.contains(model) || m_undiscoveredModels.contains(model))
+              dropPreviousModelOptions(model);
           },
           STARTUP_TIMEOUT);
     });
@@ -1054,8 +1144,14 @@ void AcpProvider::runTurn(AcpChatStream *stream) {
         stream->complete(id.error().code == AUTH_REQUIRED ? signInMessage() : id.error().message);
         return;
       }
+      auto *session = findSession(*id);
+      if (!session) {
+        stream->complete(tr("The agent closed the conversation, send your message again.").toStdString());
+        updateIdle();
+        return;
+      }
       stream->setSessionId(*id);
-      prompt(*findSession(*id), stream);
+      prompt(*session, stream);
     });
   });
 }
@@ -1066,88 +1162,122 @@ void AcpProvider::prompt(Session &session, AcpChatStream *stream) {
   session.stream = stream;
   session.lastUsed = std::chrono::steady_clock::now();
 
-  const auto send = [this, id = session.id] {
-    auto *session = findSession(id);
-    if (!session) return;
-    if (!session->stream || !session->stream->active()) {
-      session->busy = false;
-      session->stream = nullptr;
-      updateIdle();
-      return;
-    }
-    request("session/prompt", session->stream->promptJson(),
-            [this, id](Response response) { finishTurn(id, std::move(response)); });
+  configureTurn(session.id, Step::Model);
+}
+
+void AcpProvider::configureTurn(std::string id, Step step) {
+  auto *session = findSession(id);
+  if (!session) return;
+  auto *stream = session->stream.data();
+  if (!stream || !stream->active()) {
+    session->busy = false;
+    session->stream = nullptr;
+    updateIdle();
+    return;
+  }
+
+  const auto setOption = [this, &id, revision = session->configRevision](const std::string &option,
+                                                                         acp::ConfigValue value, Step next) {
+    request(
+        "session/set_config_option", toJson(acp::SetConfigOptionParams{id, option, value}),
+        [this, id, next, value, revision](Response response) {
+          auto *session = findSession(id);
+          if (!session) return;
+          auto *stream = session->stream.data();
+          if (!response) {
+            // Fast may disappear while the request is in flight. A rejected downgrade is never safe.
+            if (next == Step::Send && response.error().code == INVALID_PARAMS && stream &&
+                stream->serviceTier() == ServiceTier::Fast &&
+                (!session->serviceTier || session->serviceTier->current == ServiceTier::Standard)) {
+              stream->setServiceTierFailure(response.error().message);
+              configureTurn(id, next);
+              return;
+            }
+            finishTurn(id, std::move(response));
+            return;
+          }
+          if (next == Step::Reasoning) {
+            applyModelSwitch(id, std::get<std::string>(value), *response);
+          } else if (auto result = fromJson<acp::ConfigResult>(*response);
+                     result && present(result->configOptions)) {
+            readSessionConfig(id, result->configOptions->str);
+          } else if (session->configRevision == revision) {
+            // A bare acknowledgement must not overwrite an intervening config_option_update.
+            if (next == Step::Tier && session->reasoning)
+              session->reasoning->current = std::get<std::string>(value);
+            if (next == Step::Send && session->serviceTier)
+              session->serviceTier->current = value == session->serviceTier->value(ServiceTier::Fast)
+                                                  ? ServiceTier::Fast
+                                                  : ServiceTier::Standard;
+          }
+          configureTurn(id, next);
+        },
+        STARTUP_TIMEOUT);
   };
 
-  const auto configureReasoning = [this, id = session.id, send] {
-    auto *session = findSession(id);
-    if (!session || !session->stream || !session->stream->active()) {
-      send();
-      return;
-    }
-    const auto &stream = session->stream;
-    auto effort = stream->reasoningEffort();
-    if (!session->reasoning) {
-      send();
-      return;
-    }
+  if (step == Step::Model && m_modelOption && stream->modelId() != session->model) {
+    setOption(*m_modelOption, stream->modelId(), Step::Reasoning);
+    return;
+  }
+
+  if (step <= Step::Reasoning && session->reasoning) {
     const auto &options = *session->reasoning;
+    auto effort = stream->reasoningEffort();
+    if (effort && stream->reasoningEffortPreset() && !options.offers(*effort)) effort.reset();
     if (!effort) {
       const auto requested = stream->thinking() == ThinkingMode::None   ? "none"
                              : stream->thinking() == ThinkingMode::Low  ? "low"
                              : stream->thinking() == ThinkingMode::High ? "high"
                                                                         : "medium";
-      if (std::ranges::contains(options.choices, requested, &ReasoningChoice::id)) effort = requested;
+      if (options.offers(requested)) effort = requested;
     }
-    if (!effort || effort == options.current) {
-      send();
+    if (effort && effort != options.current) {
+      if (!options.offers(*effort)) {
+        finishTurn(id,
+                   std::unexpected(RpcError{.message = tr("The selected reasoning level is no longer "
+                                                          "available. Choose another level and try again.")
+                                                           .toStdString()}));
+        return;
+      }
+      setOption(options.id, *effort, Step::Tier);
       return;
     }
-    if (!std::ranges::contains(options.choices, *effort, &ReasoningChoice::id)) {
-      finishTurn(id, std::unexpected(RpcError{.message = tr("The selected reasoning level is no longer "
-                                                            "available. Choose another level and try again.")
-                                                             .toStdString()}));
-      return;
-    }
-    request(
-        "session/set_config_option", toJson(acp::SetConfigOptionParams{id, options.id, *effort}),
-        [this, id, effort = *effort, send](Response response) {
-          if (!response) {
-            finishTurn(id, std::move(response));
-            return;
-          }
-          if (auto *session = findSession(id); session && session->reasoning)
-            session->reasoning->current = effort;
-          if (auto result = fromJson<acp::ConfigResult>(*response); result && present(result->configOptions))
-            readSessionConfig(id, result->configOptions->str);
-          send();
-        },
-        STARTUP_TIMEOUT);
-  };
-
-  const auto &model = stream->modelId();
-  if (!m_modelOption || model == session.model) {
-    configureReasoning();
-    return;
   }
 
-  request(
-      "session/set_config_option", toJson(acp::SetConfigOptionParams{session.id, *m_modelOption, model}),
-      [this, id = session.id, model, configureReasoning](Response response) {
-        if (response) {
-          applyModelSwitch(id, model, *response);
-          configureReasoning();
-        } else {
-          finishTurn(id, std::move(response));
-        }
-      },
-      STARTUP_TIMEOUT);
+  const auto &tier = session->serviceTier;
+  auto current = tier.transform([](const auto &option) { return option.current; });
+  // A speed option Vicinae cannot read must not hide that Fast is on, and without one it cannot be turned
+  // off.
+  if (!current && session->reportsFast) current = ServiceTier::Fast;
+  switch (acp::tierAction(stream->serviceTier(), current, step == Step::Send || !tier)) {
+  case acp::TierAction::Set:
+    setOption(tier->id, tier->value(stream->serviceTier()), Step::Send);
+    return;
+  case acp::TierAction::Stop:
+    finishTurn(id, std::unexpected(
+                       RpcError{.message = tr("The agent could not turn off Fast mode.").toStdString()}));
+    return;
+  case acp::TierAction::Proceed:
+    break;
+  }
+
+  session->prompting = true;
+  stream->reportServiceTier(tier);
+  if (!session->stream || !session->stream->active()) {
+    session->prompting = false;
+    session->busy = false;
+    updateIdle();
+    return;
+  }
+  request("session/prompt", stream->promptJson(),
+          [this, id](Response response) { finishTurn(id, std::move(response)); });
 }
 
 void AcpProvider::finishTurn(const std::string &sessionId, Response response) {
   auto *session = findSession(sessionId);
   if (!session) return;
 
+  session->prompting = false;
   const auto stream = std::exchange(session->stream, nullptr);
   const bool active = stream && stream->active();
   session->busy = false;
@@ -1176,7 +1306,7 @@ void AcpProvider::cancelTurn(const std::string &sessionId) {
                                toJson(acp::SessionRef{sessionId})));
 }
 
-void AcpProvider::closeSession(const std::string &sessionId) {
+void AcpProvider::closeSession(std::string sessionId) {
   if (m_supportsClose) request("session/close", toJson(acp::SessionRef{sessionId}));
   std::erase_if(m_sessions, [&](const Session &session) { return session.id == sessionId; });
 }
@@ -1259,7 +1389,7 @@ AcpProvider::createChatCompletion(std::string_view modelId, const ChatCompletion
 
   return std::make_shared<AcpChatStream>(this, session ? std::optional(session->id) : std::nullopt, model->id,
                                          std::move(prompt), std::move(fingerprint), std::move(message),
-                                         *model, payload.oneShot, payload.reasoningEffort, payload.thinking);
+                                         *model, payload);
 }
 
 QFuture<TranscriptionResult> AcpProvider::transcribe(Audio::Recording, const TranscriptionOptions &) {

@@ -80,6 +80,33 @@ Item {
                 }
 
                 FormField {
+                    visible: root.host.reasoningItems.length > 0
+                    stacked: true
+                    label: qsTr("Reasoning effort")
+
+                    SearchableDropdown {
+                        items: root.host.reasoningItems
+                        currentItem: root.host.currentReasoning
+                        Accessible.name: qsTr("Reasoning effort: %1").arg(root.host.currentReasoning.displayName ?? "")
+                        onActivated: item => root.host.selectReasoning(item.id)
+                    }
+                }
+
+                FormField {
+                    visible: root.host.supportsFastMode
+                    stacked: true
+                    info: qsTr("Fast mode may use more credits.")
+
+                    FormCheckbox {
+                        label: qsTr("Fast mode")
+                        Binding on checked {
+                            value: root.host.fastMode
+                        }
+                        onToggled: root.host.fastMode = checked
+                    }
+                }
+
+                FormField {
                     stacked: true
                     label: qsTr("Output")
 
