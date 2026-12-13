@@ -130,10 +130,11 @@ std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) co
   pin->setShortcut(Keybind::PinAction);
 
   if (isCopyable) {
-    auto copy = new CopyClipboardSelection(entry.id);
+    const bool canPaste = pasteService->supportsPaste();
+    auto copy = new CopyClipboardSelection(entry.id, !canPaste && m_defaultAction == DefaultAction::Paste);
     copy->addShortcut(Keybind::CopyAction);
 
-    if (pasteService->supportsPaste()) {
+    if (canPaste) {
       auto paste = new PasteClipboardSelection(entry.id);
       paste->addShortcut(Keybind::PasteAction);
       if (m_defaultAction == DefaultAction::Copy) {

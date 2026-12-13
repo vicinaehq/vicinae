@@ -26,19 +26,22 @@ public:
 class CopyClipboardSelection : public AbstractAction {
   Q_DECLARE_TR_FUNCTIONS(CopyClipboardSelection)
   QString m_id;
+  bool m_pasteFallback;
   void execute(ApplicationContext *ctx) override {
     auto clipman = ctx->services->clipman();
     auto toast = ctx->services->toastService();
     if (clipman->copySelectionRecord(m_id, {.concealed = true})) {
-      ctx->navigation->showHud(tr("Selection copied to clipboard"));
+      ctx->navigation->showHud(m_pasteFallback ? tr("Copied. Automatic paste is unavailable. Paste manually.")
+                                               : tr("Selection copied to clipboard"));
       return;
     }
     toast->failure(tr("Failed to copy to clipboard"));
   }
 
 public:
-  CopyClipboardSelection(const QString &id)
-      : AbstractAction(tr("Copy to clipboard"), BuiltinIcon::CopyClipboard), m_id(id) {}
+  CopyClipboardSelection(const QString &id, bool pasteFallback)
+      : AbstractAction(tr("Copy to clipboard"), BuiltinIcon::CopyClipboard), m_id(id),
+        m_pasteFallback(pasteFallback) {}
 };
 
 /**
