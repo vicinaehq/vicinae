@@ -25,6 +25,15 @@ inline wl_surface *getWindowSurface(QWindow *win) {
   return static_cast<wl_surface *>(iface->nativeResourceForWindow("surface", win));
 }
 
+// Pushes pending requests (e.g. a surface unmap) to the compositor right away instead of letting
+// them sit in the client buffer until the next event loop iteration.
+inline void flushDisplay() {
+  if (!Environment::isWaylandSession()) return;
+  if (auto *wayland = qApp->nativeInterface<QNativeInterface::QWaylandApplication>()) {
+    wl_display_flush(wayland->display());
+  }
+}
+
 inline QRegion roundedRegion(QRect rect, int radius) {
   QRegion region(rect);
   const int x0 = rect.x();
