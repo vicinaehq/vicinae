@@ -21,7 +21,6 @@ namespace root_search {
 const QHash<int, QByteArray> &customRoleNames() {
   static const QHash<int, QByteArray> roles = {
       {Alias, "alias"},
-      {IsActive, "isActive"},
       {AccessoryText, "accessoryText"},
       {AccessoryColor, "accessoryColor"},
       {IsCalculator, "isCalculator"},
@@ -36,16 +35,9 @@ const QHash<int, QByteArray> &customRoleNames() {
 
 const QHash<int, QVariant> &customRoleDefaults() {
   static const QHash<int, QVariant> defaults = {
-      {Alias, QString()},
-      {IsActive, false},
-      {AccessoryText, QString()},
-      {AccessoryColor, QString()},
-      {IsCalculator, false},
-      {CalcQuestion, QString()},
-      {CalcQuestionUnit, QString()},
-      {CalcAnswer, QString()},
-      {CalcAnswerUnit, QString()},
-      {IsFile, false},
+      {Alias, QString()},      {AccessoryText, QString()},  {AccessoryColor, QString()},
+      {IsCalculator, false},   {CalcQuestion, QString()},   {CalcQuestionUnit, QString()},
+      {CalcAnswer, QString()}, {CalcAnswerUnit, QString()}, {IsFile, false},
   };
   return defaults;
 }
@@ -291,8 +283,6 @@ QVariant RootFavoritesSection::customData(int i, int role) const {
     auto meta = m_manager->itemMetadata(m_items[i]->uniqueId());
     return QString::fromStdString(meta.alias.value_or(""));
   }
-  case IsActive:
-    return m_items[i]->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].get(), role);
@@ -353,8 +343,6 @@ QVariant RootResultsSection::customData(int i, int role) const {
   switch (role) {
   case Alias:
     return QString::fromStdString(m_items[i].meta.alias.value_or(""));
-  case IsActive:
-    return m_items[i].item->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].item.get(), role);
@@ -458,8 +446,6 @@ std::optional<ImageURL> RootFallbackSection::itemIcon(int i) const {
 QVariant RootFallbackSection::customData(int i, int role) const {
   if (std::cmp_greater_equal(i, m_items.size()) || !m_items[i]) return {};
   switch (role) {
-  case IsActive:
-    return m_items[i]->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].get(), role);

@@ -51,7 +51,7 @@ signals:
   void folderChanged();
 
 private:
-  void refreshFolders();
+  void refreshFolders(const BrowserExtensionService::BrowserInfo *browser);
 
   std::string m_browserId;
   int m_tabId;

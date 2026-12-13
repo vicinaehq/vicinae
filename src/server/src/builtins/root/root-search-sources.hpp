@@ -17,7 +17,6 @@ struct NewsItem;
 
 enum RootSearchRole {
   Alias = Qt::UserRole + 50,
-  IsActive,
   AccessoryText,
   AccessoryColor,
   IsCalculator,
@@ -49,6 +48,11 @@ QString resolveAccessoryColor(const std::optional<ColorLike> &color);
 class RootItemSection : public SectionSource {
 public:
   virtual const RootItem *rootItem(int i) const = 0;
+
+  bool isActive(int i) const override {
+    const auto *item = rootItem(i);
+    return item && item->isActive();
+  }
 
   bool isDraggable(int i) const override {
     const auto *item = rootItem(i);

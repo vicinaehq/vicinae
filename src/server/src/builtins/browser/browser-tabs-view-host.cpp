@@ -1,5 +1,3 @@
-#include <unordered_map>
-
 #include "builtins/browser/browser-tabs-view-host.hpp"
 #include "builtins/browser/browser-tabs-model.hpp"
 #include "service-registry.hpp"
@@ -32,11 +30,8 @@ void BrowserTabsViewHost::setCategoryFilter(int index) {
 }
 
 void BrowserTabsViewHost::refreshBrowserFilters() {
-  const auto browsers = context()->services->browserExtension()->browsers();
-  std::unordered_map<std::string, int> labelCounts;
-  labelCounts.reserve(browsers.size());
-  for (const auto &browser : browsers)
-    ++labelCounts[browser.name];
+  const auto *service = context()->services->browserExtension();
+  const auto browsers = service->browsers();
 
   QStringList options{tr("All browsers")};
   options.reserve(browsers.size() + 1);
@@ -44,10 +39,7 @@ void BrowserTabsViewHost::refreshBrowserFilters() {
   browserIds.reserve(browsers.size());
   int selectedIndex = 0;
   for (const auto &browser : browsers) {
-    QString label = browser.name.empty() ? tr("Browser") : QString::fromStdString(browser.name);
-    if (labelCounts[browser.name] > 1)
-      label += QStringLiteral(" (%1)").arg(QString::fromStdString(browser.id.substr(0, 8)));
-    options << label;
+    options << service->browserLabel(browser);
     browserIds.emplace_back(browser.id);
     if (m_selectedBrowserId && *m_selectedBrowserId == browser.id)
       selectedIndex = static_cast<int>(browserIds.size());

@@ -4,6 +4,12 @@ const vm = require("node:vm");
 
 const script = readFileSync(require.resolve("../chrome/background.js"), "utf8");
 
+for (const path of ["../chrome/manifest.json", "../manifest.firefox.json"]) {
+  const manifest = require(path);
+  assert.ok(manifest.optional_permissions.includes("bookmarks"));
+  assert.ok(!manifest.permissions.includes("bookmarks"));
+}
+
 async function start(saved, browserInfo) {
   const sent = [];
   let onMessage;
@@ -20,6 +26,7 @@ async function start(saved, browserInfo) {
       getManifest: () => ({ version: "1.2.3" }),
       connectNative: () => ({
         postMessage: (message) => sent.push(message),
+        disconnect() {},
         onMessage: {
           addListener: (listener) => {
             onMessage = listener;
@@ -98,6 +105,15 @@ async function start(saved, browserInfo) {
   assert.equal(first.sent.at(-1).data.protocolVersion, 2);
   first.onMessage({ id: first.sent.at(-1).id, result: {} });
   assert.equal(first.sent.at(-1).method, "browser/tabs-changed");
+
+  first.onPopupMessage({ type: "disconnect_connection" });
+  const sentCount = first.sent.length;
+  first.onPopupMessage({ type: "profile_name_changed", name: "Home" }, (value) => {
+    response = value;
+  });
+  assert.equal(response.success, false);
+  await new Promise(setImmediate);
+  assert.equal(first.sent.length, sentCount);
 
   saved.profileName = "Work";
   const restarted = await start(saved);

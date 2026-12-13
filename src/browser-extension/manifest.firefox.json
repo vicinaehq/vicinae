@@ -16,7 +16,6 @@
   "permissions": [
     "nativeMessaging",
     "tabs",
-    "bookmarks",
     "storage"
   ],
   "optional_permissions": [

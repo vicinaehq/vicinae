@@ -120,9 +120,11 @@ TEST_CASE_METHOD(BrowserServiceTest,
       std::vector<ipc_gen::BrowserBookmarkFolderInfo>{{.id = "folder", .path = {"Bookmarks bar", "Empty"}}});
   peer->foldersPromise.finish();
   QCoreApplication::processEvents();
-  REQUIRE(service.browsers().front().folders.size() == 1);
-  CHECK(service.browsers().front().folders.front().id == "folder");
-  CHECK(service.browsers().back().folders.empty());
+  const auto &folders = service.browsers().front().folders;
+  REQUIRE(folders);
+  REQUIRE(folders->size() == 1);
+  CHECK(folders->front().id == "folder");
+  CHECK_FALSE(service.browsers().back().folders);
 
   REQUIRE(service.bookmarkTab("one", 7, "Edited", "https://edited.example", "folder").result());
   REQUIRE(peer->savedBookmark);
@@ -130,7 +132,38 @@ TEST_CASE_METHOD(BrowserServiceTest,
   CHECK(peer->savedBookmark->title == "Edited");
   CHECK(peer->savedBookmark->url == "https://edited.example");
   service.setPermissions("one", {});
-  CHECK(service.browsers().front().folders.empty());
+  CHECK_FALSE(service.browsers().front().folders);
+}
+
+TEST_CASE_METHOD(BrowserServiceTest, "failed folder requests retry without refetching cached bookmarks") {
+  auto peer = std::make_shared<TestBrowserPeer>();
+  service.registerBrowser({.id = "one", .permissions = std::vector<std::string>{"bookmarks"}, .peer = peer});
+  service.fetchBookmarks("one");
+  peer->bookmarksPromise.addResult(std::vector<ipc_gen::BrowserBookmarkInfo>{});
+  peer->bookmarksPromise.finish();
+  peer->foldersPromise.addResult(std::unexpected(std::string("Failed to load folders")));
+  peer->foldersPromise.finish();
+  QCoreApplication::processEvents();
+  REQUIRE(service.browsers().front().bookmarks);
+  REQUIRE_FALSE(service.browsers().front().folders);
+
+  peer->foldersPromise = QPromise<TestBrowserPeer::Folders::Type>{};
+  peer->foldersPromise.start();
+  service.fetchBookmarks("one");
+  service.fetchBookmarks("one");
+  CHECK(peer->bookmarksCalls == 1);
+  CHECK(peer->foldersCalls == 2);
+  CHECK(service.isFetchingBookmarks());
+
+  peer->foldersPromise.addResult(std::vector<ipc_gen::BrowserBookmarkFolderInfo>{});
+  peer->foldersPromise.finish();
+  QCoreApplication::processEvents();
+  REQUIRE(service.browsers().front().folders);
+  CHECK(service.browsers().front().folders->empty());
+  CHECK_FALSE(service.isFetchingBookmarks());
+  service.fetchBookmarks("one");
+  CHECK(peer->bookmarksCalls == 1);
+  CHECK(peer->foldersCalls == 2);
 }
 
 TEST_CASE_METHOD(BrowserServiceTest, "revoked bookmark permission ignores pending folder responses") {
@@ -143,7 +176,7 @@ TEST_CASE_METHOD(BrowserServiceTest, "revoked bookmark permission ignores pendin
   peer->bookmarksPromise.addResult(std::vector<ipc_gen::BrowserBookmarkInfo>{});
   peer->bookmarksPromise.finish();
   QCoreApplication::processEvents();
-  CHECK(service.browsers().front().folders.empty());
+  CHECK_FALSE(service.browsers().front().folders);
   CHECK_FALSE(service.browsers().front().bookmarks);
 }
 
@@ -155,14 +188,19 @@ TEST_CASE_METHOD(BrowserServiceTest, "tab actions validate targets and propagate
   CHECK(service.setPinned("missing", 7, true).result().error() == "No such browser");
   CHECK(service.setPinned("outdated", 7, true).result().error() ==
         BrowserExtensionService::OUTDATED_EXTENSION_ERROR);
-  CHECK(service.setPinned("one", 99, true).result().error() == "No such tab");
-  REQUIRE(service.setPinned("one", 7, true).result());
-  CHECK(peer->pinnedTab == 7);
+  REQUIRE(service.setPinned("one", 99, true).result());
+  CHECK(peer->pinnedTab == 99);
   CHECK(peer->pinnedValue);
+  CHECK(service.setMuted("one", 99, true).result());
+  CHECK(service.bookmarkTab("one", 99).result().error() == "No such tab");
   CHECK(service.bookmarkTab("one", 7, {}, "invalid").result().error() == "Invalid bookmark URL");
   CHECK_FALSE(peer->savedBookmark);
+  REQUIRE(service.bookmarkTab("one", 7).result());
+  REQUIRE(peer->savedBookmark);
+  CHECK(peer->savedBookmark->title == "Example");
+  CHECK(peer->savedBookmark->url == "https://example.com");
   peer->actionError = "Browser rejected action";
-  CHECK(service.duplicateTab("one", 7).result().error() == "Browser rejected action");
+  CHECK(service.duplicateTab("one", 99).result().error() == "Browser rejected action");
 }
 
 TEST_CASE_METHOD(BrowserServiceTest, "disconnecting a stale browser peer preserves the reconnected profile") {
@@ -207,10 +245,12 @@ TEST_CASE("same-named browsers show short IDs on tab rows") {
 
   const auto filtered = service.tabs("abcdef01-first");
   REQUIRE(filtered.size() == 1);
-  CHECK(filtered.front().displayBrowserLabel(QStringLiteral("Browser")) ==
-        QStringLiteral("Firefox (abcdef01)"));
-  CHECK(service.tabs("12345678-second").front().browserShortId == "12345678");
+  CHECK(filtered.front().showBrowserLabel);
+  CHECK(filtered.front().browserLabel == "Firefox (abcdef01)");
+  CHECK(filtered.front().browserLabel == service.browserLabel(service.browsers().front()).toStdString());
+  CHECK(service.tabs("12345678-second").front().browserLabel == "Firefox (12345678)");
 
   service.unregisterBrowser("12345678-second");
-  CHECK(service.tabs().front().displayBrowserLabel(QStringLiteral("Browser")) == QStringLiteral("Firefox"));
+  CHECK_FALSE(service.tabs().front().showBrowserLabel);
+  CHECK(service.tabs().front().browserLabel == "Firefox");
 }

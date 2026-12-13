@@ -1,7 +1,5 @@
 #include "builtins/browser/bookmark-tab-form-view-host.hpp"
 
-#include <algorithm>
-
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
@@ -30,37 +28,28 @@ void BookmarkTabFormViewHost::initialize() {
       new StaticAction(tr("Save bookmark"), BuiltinIcon::Bookmark, [this]() { submit(); }));
   setActions(std::move(panel));
 
-  auto *browser = context()->services->browserExtension();
-  const auto fetchFolders = [this, browser]() {
-    refreshFolders();
-    const auto browsers = browser->browsers();
-    const auto it =
-        std::ranges::find_if(browsers, [this](const auto &info) { return info.id == m_browserId; });
-    if (it != browsers.end() && it->hasPermission(BrowserExtensionService::BOOKMARKS_PERMISSION))
-      browser->fetchBookmarks(m_browserId);
-  };
-  connect(browser, &BrowserExtensionService::bookmarksChanged, this,
-          &BookmarkTabFormViewHost::refreshFolders);
-  connect(browser, &BrowserExtensionService::browsersChanged, this, fetchFolders);
-  fetchFolders();
+  auto *service = context()->services->browserExtension();
+  connect(service, &BrowserExtensionService::bookmarksChanged, this,
+          [this, service]() { refreshFolders(service->browser(m_browserId)); });
+  connect(service, &BrowserExtensionService::browsersChanged, this,
+          [this, service]() { service->fetchBookmarks(m_browserId); });
 
-  const auto browsers = browser->browsers();
-  const auto it = std::ranges::find_if(browsers, [this](const auto &info) { return info.id == m_browserId; });
-  if (it != browsers.end() && !it->isOutdated() &&
-      !it->hasPermission(BrowserExtensionService::BOOKMARKS_PERMISSION)) {
-    browser->requestPermission(m_browserId, BrowserExtensionService::BOOKMARKS_PERMISSION);
+  const auto *browser = service->browser(m_browserId);
+  refreshFolders(browser);
+  if (!browser) return;
+  if (browser->hasPermission(BrowserExtensionService::BOOKMARKS_PERMISSION)) {
+    service->fetchBookmarks(m_browserId);
+  } else if (browser->canRequestPermission(BrowserExtensionService::BOOKMARKS_PERMISSION)) {
+    service->requestPermission(m_browserId, BrowserExtensionService::BOOKMARKS_PERMISSION);
     context()->navigation->showHud(tr("Check your browser to allow access"));
   }
 }
 
-void BookmarkTabFormViewHost::refreshFolders() {
-  auto *service = context()->services->browserExtension();
-  const auto browsers = service->browsers();
-  const auto it = std::ranges::find_if(browsers, [this](const auto &info) { return info.id == m_browserId; });
+void BookmarkTabFormViewHost::refreshFolders(const BrowserExtensionService::BrowserInfo *browser) {
   QVariantList items{
       QVariantMap{{QStringLiteral("id"), QString()}, {QStringLiteral("displayName"), tr("Browser default")}}};
-  if (it != browsers.end()) {
-    for (const auto &folder : it->folders) {
+  if (browser && browser->folders) {
+    for (const auto &folder : *browser->folders) {
       QStringList parts;
       parts.reserve(folder.path.size());
       for (const auto &part : folder.path)
@@ -93,10 +82,9 @@ void BookmarkTabFormViewHost::submit() {
   m_urlError.clear();
   emit errorsChanged();
 
-  const auto browsers = context()->services->browserExtension()->browsers();
-  const auto browser =
-      std::ranges::find_if(browsers, [this](const auto &info) { return info.id == m_browserId; });
-  if (browser != browsers.end() && !browser->isOutdated() &&
+  auto *service = context()->services->browserExtension();
+  const auto *browser = service->browser(m_browserId);
+  if (browser && !browser->isOutdated() &&
       !browser->hasPermission(BrowserExtensionService::BOOKMARKS_PERMISSION)) {
     context()->services->toastService()->failure(tr("Allow bookmark access in your browser first"));
     return;
@@ -104,9 +92,7 @@ void BookmarkTabFormViewHost::submit() {
 
   const std::optional<std::string> folderId =
       m_folderId.isEmpty() ? std::nullopt : std::optional(m_folderId.toStdString());
-  context()
-      ->services->browserExtension()
-      ->bookmarkTab(m_browserId, m_tabId, m_title.toStdString(), url.toStdString(), folderId)
+  service->bookmarkTab(m_browserId, m_tabId, m_title.toStdString(), url.toStdString(), folderId)
       .then(this, [this](const std::expected<void, std::string> &result) {
         if (!result) {
           context()->services->toastService()->failure(

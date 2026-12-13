@@ -104,6 +104,7 @@ strip:
 .PHONY: strip
 
 test:
+	node --test src/browser-extension/tests/*.test.cjs
 	./$(BIN_DIR)/vicinae-glyph-tests
 	./$(BIN_DIR)/vicinae-fuzzy-tests
 	#./$(BIN_DIR)/vicinae-server-tests

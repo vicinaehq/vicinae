@@ -123,7 +123,7 @@ void RootSearchModel::setFilter(const QString &text) {
   }
   m_fileSearchDebounce.stop();
 
-  rerunSearch();
+  bool const directMatch = rerunSearch();
 }
 
 void RootSearchModel::refresh() {
