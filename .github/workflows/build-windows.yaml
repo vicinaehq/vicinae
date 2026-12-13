@@ -26,6 +26,9 @@ on:
         default: false
   workflow_call:
     inputs:
+      arch:
+        type: string
+        default: x64
       tag:
         type: string
         default: ""
