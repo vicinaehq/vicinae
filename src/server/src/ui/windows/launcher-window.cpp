@@ -318,6 +318,8 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
   connect(nav, &NavigationController::invalidCompletionFired, this,
           &LauncherWindow::completerValidationFailed);
 
+  connect(nav, &NavigationController::frameCaptureRequested, this, &LauncherWindow::captureFrame);
+
   if (m_hudBridge) {
     connect(nav, &NavigationController::showHudRequested, m_hudBridge, &HudBridge::show);
     connect(nav, &NavigationController::dictationHudRequested, m_hudBridge, &HudBridge::showDictation);

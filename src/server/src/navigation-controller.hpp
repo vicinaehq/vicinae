@@ -122,6 +122,7 @@ signals:
   void showHudRequested(const QString &title, const std::optional<ImageURL> &icon);
   void dictationHudRequested(DictationSession *session);
   void activityHudRequested(HudActivity *activity);
+  void frameCaptureRequested();
 
   void completionValuesChanged(const ArgumentValues &values) const;
 
@@ -239,6 +240,7 @@ public:
   void showHud(const QString &title, const std::optional<ImageURL> &icon = std::nullopt);
   void showDictationHud(DictationSession *session);
   void showActivityHud(HudActivity *activity);
+  void captureFrame() { emit frameCaptureRequested(); }
 
   void launch(const std::shared_ptr<AbstractCmd> &cmd);
   void launch(const std::shared_ptr<AbstractCmd> &cmd, const ArgumentValues &arguments);
