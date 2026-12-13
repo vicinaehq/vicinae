@@ -4,6 +4,7 @@
 #include "ui/views/drag-utils.hpp"
 #include "ui/views/section-grid-model.hpp"
 #include "services/navigation/list-navigation.hpp"
+#include "ui/views/view-utils.hpp"
 
 SectionGridModel::SectionGridModel(QObject *parent) : QAbstractListModel(parent) {
   connect(&ThemeService::instance(), &ThemeService::themeChanged, this, [this]() {

@@ -9,6 +9,9 @@
 #include <QTimer>
 #include "services/ai/cli/cli-process.hpp"
 #include "bash-tool.hpp"
+#include <glaze/json/read.hpp>
+#include <glaze/json/write.hpp>
+#include "common/json.hpp"
 
 namespace {
 

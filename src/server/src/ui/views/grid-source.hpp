@@ -7,9 +7,9 @@
 #include <optional>
 #include <string_view>
 
+#include "ui/action-panel/action-panel-state.hpp"
 #include "ui/views/view-scope.hpp"
-#include "ui/views/view-utils.hpp"
-class ActionPanelState;
+#include "ui/image/url.hpp"
 
 class GridSource {
 public:
@@ -45,7 +45,7 @@ public:
 
   void setOnChanged(std::function<void()> cb) { m_onChange = std::move(cb); }
 
-  QString imageSourceFor(const ImageURL &url) const { return qml::imageSourceFor(url); }
+  QString imageSourceFor(const ImageURL &url) const { return url.toString(); }
 
 private:
   ViewScope m_scope;

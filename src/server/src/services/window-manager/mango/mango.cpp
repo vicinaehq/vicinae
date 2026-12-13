@@ -6,7 +6,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
+#include <glaze/util/key_transformers.hpp>
 #include <optional>
 #include <qlogging.h>
 #include <qstring.h>

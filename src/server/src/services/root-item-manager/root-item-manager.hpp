@@ -3,13 +3,12 @@
 #include "command/argument.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "command/command-types.hpp"
-#include "config/config.hpp"
 #include "common/entrypoint.hpp"
-#include "navigation-controller.hpp"
 #include "services/local-storage/local-storage-service.hpp"
 #include "services/local-storage/scoped-local-storage.hpp"
 #include "services/root-item-manager/search-history.hpp"
 #include "services/root-item-manager/visit-tracker.hpp"
+#include "ui/action-panel/action-panel-state.hpp"
 #include "ui/image/url.hpp"
 #include "command/preference.hpp"
 #include "command/settings-page.hpp"
@@ -26,8 +25,14 @@
 #include <qhash.h>
 #include <qtmetamacros.h>
 
+struct ApplicationContext;
 struct RootItemMetadata;
 class ExtensionRootProvider;
+
+namespace config {
+struct ConfigValue;
+class Manager;
+} // namespace config
 
 struct RootItemPrefixSearchOptions {
   bool includeDisabled = false;

@@ -47,6 +47,20 @@ Here are a few rules to keep in mind:
 - Constants: use `UPPER_SNAKE_CASE` for `constexpr` and `static const` values.
 - Do not overuse comments, only add them when they provide actual value
 
+## Headers and compile time
+
+Most of the build time is spent parsing headers and instantiating templates, so a heavy include in a widely used header is paid by every file that includes it. Keep it in mind for headers included across the codebase (navigation, views, commands, preferences, services):
+
+- A header includes only what its declarations need. Forward-declare types that are only used by pointer, by reference, as a `std::unique_ptr`/`std::shared_ptr` member or in a function signature, and include the full header in the `.cpp`. A `.cpp` includes what it uses itself, instead of relying on what another header happens to pull in.
+- Inline bodies that need a heavy type (calling into `CommandController`, `AbstractCmd`, the config manager...) go in the `.cpp`. Same for destructors of classes holding `std::unique_ptr`s to forward-declared types.
+- Keep glaze out of widely included headers. Use the narrowest glaze header (`glaze/core/common.hpp` for `glz::meta`, `glaze/json/generic.hpp` for `glz::generic`, `glaze/json.hpp` for reading and writing JSON, `glaze/util/key_transformers.hpp` for `glz::snake_case`). Include `glaze/glaze.hpp` only where BEVE or another non-JSON format is used, since it pulls them all in. `glz::read_json`/`glz::write_json` calls belong in `.cpp` files. If a widely used struct needs to carry JSON, hold it through a small forward-declared wrapper (see `LaunchContext`).
+- The same goes for Qt GUI headers: a header that only needs an enum or a small type from a heavy class gets it from a small header of its own (see `ui/image/image-mask.hpp`, which keeps `<QPainter>` out of `ui/image/url.hpp`).
+- Figura's `glaze-qt` generator writes the JSON (de)serialization and the method bodies to a generated `.cpp` next to the header, so including a generated IPC header stays cheap. Keep new generated code out of line the same way.
+- Small value types and forward-declaration headers (`command/preference-fwd.hpp`) are cheaper to include than the header defining the full class.
+- Only reach for a pimpl when a widely included class has heavy private members, and measure first.
+
+To see how many files depend on a header, run `ninja -C <build dir> -t deps | grep -c <header>`.
+
 ## Linting and formatting
 
 We format all our code using `clang-format`. We have a `make format` rule that will automatically format the entire codebase if necessary.

@@ -1,7 +1,6 @@
 #pragma once
-#include "command/preference-schema.hpp"
+#include "command/preference-fwd.hpp"
 #include "keyboard/keyboard.hpp"
-#include "services/app-service/app-preferences.hpp"
 #include "ui/image/url.hpp"
 #include <QProcess>
 #include <memory>
@@ -11,6 +10,8 @@
 #include <qobject.h>
 #include <qtmetamacros.h>
 #include <qurl.h>
+
+struct AppPreferences;
 
 class AbstractApplication {
 public:
@@ -177,27 +178,7 @@ public:
    * Preferences that are specific to this provider (e.g. launch prefix on XDG).
    * The root provider merges these with its own UI preferences when exposing them to the user.
    */
-  PreferenceList preferences() const {
-    auto list = describePreferences<AppPreferences>();
-
-    for (auto &pref : list) {
-      if (pref.name() != QStringLiteral("paths")) continue;
-      auto data = pref.data();
-      auto *picker = std::get_if<Preference::DirectoryPickerData>(&data);
-      if (!picker) continue;
-      picker->lockedPaths.clear();
-      for (const auto &path : defaultSearchPaths()) {
-#ifdef Q_OS_WIN
-        picker->lockedPaths.emplace_back(QString::fromStdWString(path.wstring()));
-#else
-        picker->lockedPaths.emplace_back(QString::fromStdString(path.string()));
-#endif
-      }
-      pref.setData(*picker);
-    }
-
-    return list;
-  }
+  PreferenceList preferences() const;
 
   virtual void applyPreferences(const AppPreferences &preferences) { (void)preferences; }
 

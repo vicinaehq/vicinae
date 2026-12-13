@@ -13,6 +13,7 @@
 #include "theme/colors.hpp"
 #include "ui/action-panel/action.hpp"
 #include "ui/views/view-utils.hpp"
+#include "command/command-controller.hpp"
 
 namespace {
 

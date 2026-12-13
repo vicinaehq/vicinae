@@ -30,12 +30,23 @@ function(figura_compile)
 		list(APPEND CMD_ARGS --namespace ${ARG_NAMESPACE})
 	endif()
 
+	set(OUTPUTS ${GENFILE})
+
+	# glaze-qt keeps declarations in the header and writes the JSON (de)serialization to a source file,
+	# so that the many files including the header do not instantiate it.
+	if (ARG_LANG STREQUAL "glaze-qt")
+		get_filename_component(GENNAME ${ARG_OUTPUT} NAME_WE)
+		set(GENSRC ${GENOUT}/${GENNAME}.cpp)
+		list(APPEND CMD_ARGS --source "${GENSRC}")
+		list(APPEND OUTPUTS ${GENSRC})
+	endif()
+
 	add_custom_command(
-	  OUTPUT ${GENFILE}
+	  OUTPUT ${OUTPUTS}
 	  COMMAND ${CMD_ARGS}
 	  DEPENDS ${ARG_PROTO} ${CODEGEN_BIN}
 	  COMMENT "figura codegen client"
 	)
 
-	set(SRCS ${SRCS} ${GENFILE} PARENT_SCOPE)
+	set(SRCS ${SRCS} ${OUTPUTS} PARENT_SCOPE)
 endfunction()

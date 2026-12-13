@@ -3,7 +3,7 @@
 #include <glaze/core/reflect.hpp>
 #include <thread>
 #include <unistd.h>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include "server.hpp"
 #include "ipc-client.hpp"
 #include "common/common.hpp"

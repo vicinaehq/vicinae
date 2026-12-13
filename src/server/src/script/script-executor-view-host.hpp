@@ -1,6 +1,7 @@
 #pragma once
 #include <QtQml/qqmlregistration.h>
 #include "ui/views/bridge-view.hpp"
+#include <QDateTime>
 #include <QTimer>
 #include <optional>
 

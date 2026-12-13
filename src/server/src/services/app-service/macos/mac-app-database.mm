@@ -1,5 +1,6 @@
 #include "mac-app-database.hpp"
 #include "services/app-service/abstract-app-db.hpp"
+#include "services/app-service/app-preferences.hpp"
 
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>

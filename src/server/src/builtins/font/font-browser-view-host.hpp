@@ -6,6 +6,7 @@
 #include "ui/views/view-scope.hpp"
 #include <QCoreApplication>
 #include <QStringList>
+#include "command/command-controller.hpp"
 
 class FontBrowserViewHost : public ViewHostBase {
   Q_OBJECT

@@ -3,6 +3,8 @@
 #include "service-registry.hpp"
 #include "services/toast/toast-service.hpp"
 #include "ui/action-panel/action.hpp"
+#include "services/local-storage/local-storage-service.hpp"
+#include "navigation-controller.hpp"
 
 std::optional<ImageURL> LocalStorageNamespaceSection::displayIcon(const QString &) const {
   return ImageURL::builtin(BuiltinIcon::Coin);

@@ -1,6 +1,6 @@
 #pragma once
 #include "theme/theme.hpp"
-#include "ui/image/omni-painter.hpp"
+#include "ui/image/image-mask.hpp"
 #include <filesystem>
 #include <qstring.h>
 #include <variant>
@@ -14,7 +14,7 @@ struct ExtensionImageModel {
   std::variant<QString, ThemedIconSource> source;
   std::optional<std::variant<QString, ThemedIconSource>> fallback;
   std::optional<ColorLike> tintColor;
-  std::optional<OmniPainter::ImageMaskType> mask;
+  std::optional<ImageMask::ImageMaskType> mask;
 };
 
 struct ExtensionFileIconModel {

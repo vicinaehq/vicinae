@@ -1,5 +1,6 @@
 #include "builtins/system/system-run-view-host.hpp"
 #include "builtins/system/system-run-model.hpp"
+#include "command/command-controller.hpp"
 #include <sstream>
 #ifndef Q_OS_WIN
 #include "xdgpp/desktop-entry/exec.hpp"

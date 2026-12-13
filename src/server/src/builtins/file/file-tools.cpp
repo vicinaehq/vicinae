@@ -6,6 +6,8 @@
 #include <QtConcurrent/QtConcurrent>
 #include "file-tools.hpp"
 #include "services/files-service/file-service.hpp"
+#include <glaze/json/read.hpp>
+#include <glaze/json/write.hpp>
 
 namespace fs = std::filesystem;
 

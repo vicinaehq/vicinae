@@ -2,6 +2,8 @@
 #include <QDateTime>
 #include "clipboard-tools.hpp"
 #include "services/clipboard/clipboard-service.hpp"
+#include <glaze/json/read.hpp>
+#include <glaze/json/write.hpp>
 
 template <> struct glz::meta<ClipboardOfferKind> {
   using enum ClipboardOfferKind;

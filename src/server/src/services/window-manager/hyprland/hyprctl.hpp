@@ -18,7 +18,7 @@
 #include <qdebug.h>
 #include <unistd.h>
 #include <expected>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include <optional>
 
 namespace Hyprland {

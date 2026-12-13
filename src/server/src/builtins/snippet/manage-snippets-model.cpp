@@ -6,6 +6,7 @@
 #include "services/snippet/snippet-copy.hpp"
 #include "services/snippet/snippet-service.hpp"
 #include "services/toast/toast-service.hpp"
+#include "navigation-controller.hpp"
 
 QString ManageSnippetsSection::displayTitle(const snippet::SerializedSnippet &item) const {
   return QString::fromStdString(item.name);

@@ -1,5 +1,5 @@
 #include <format>
-#include <glaze/glaze.hpp>
+#include <glaze/json.hpp>
 #include <QCoreApplication>
 #include <qprocess.h>
 #include <string_view>

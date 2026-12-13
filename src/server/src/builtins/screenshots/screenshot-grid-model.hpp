@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QCoreApplication>
 #include <array>
 #include <vector>
 #include "services/screenshots/screenshot.hpp"

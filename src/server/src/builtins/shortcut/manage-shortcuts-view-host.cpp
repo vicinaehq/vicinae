@@ -7,6 +7,7 @@
 #include <QClipboard>
 #include <QDateTime>
 #include <QUuid>
+#include "navigation-controller.hpp"
 
 QUrl ManageShortcutsViewHost::qmlComponentUrl() const { return qml::componentUrl(u"DetailListView"); }
 

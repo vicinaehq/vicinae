@@ -1,28 +1,28 @@
 #pragma once
 #include <QtQml/qqmlregistration.h>
 #include "common/qt.hpp"
+#include "common/types.hpp"
 #include "common/entrypoint.hpp"
 #include "command/argument.hpp"
-#include "command/command-controller.hpp"
-#include "command/command.hpp"
 #include "command/command-types.hpp"
-#include "ui/action-panel/action.hpp"
 #include "ui/action-panel/action-panel-state.hpp"
-#include "ui/alert/dialog.hpp"
 #include "ui/image/url.hpp"
 #include <QString>
 #include <QPointer>
 #include <QTimer>
 #include <chrono>
 #include <cstdint>
-#include <numeric>
-#include <qevent.h>
 
+class AbstractCmd;
+struct ApplicationContext;
+class CommandContext;
+class CommandController;
 class DictationSession;
 class HudActivity;
 class BaseView;
 class DialogContentWidget;
 class ActionPanelView;
+class QEvent;
 class QWindow;
 class QQuickItem;
 
@@ -40,8 +40,6 @@ struct CloseWindowOptions {
 struct PopToRootOptions {
   bool clearSearch = true;
 };
-
-using ArgumentValues = std::vector<std::pair<QString, QString>>;
 
 struct ActivateEntrypointOptions {
   LaunchProps props;
@@ -74,10 +72,7 @@ public:
     LaunchProps launchProps;
     size_t viewCount;
 
-    ~CommandFrame() {
-      context->unload();
-      qDebug() << "Unloading command" << QString::fromStdString(command->uniqueId());
-    }
+    ~CommandFrame();
   };
 
   struct ViewState {

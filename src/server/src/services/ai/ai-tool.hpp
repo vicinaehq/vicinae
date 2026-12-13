@@ -1,18 +1,11 @@
 #pragma once
 #include <expected>
-#include <format>
 #include <functional>
 #include <glaze/core/common.hpp>
-#include <glaze/core/meta.hpp>
-#include <glaze/core/reflect.hpp>
-#include <glaze/json/read.hpp>
-#include <glaze/json/schema.hpp>
-#include <glaze/json/write.hpp>
 #include <QByteArrayView>
 #include <qfuture.h>
 #include <string>
 #include <optional>
-#include "common/json.hpp"
 
 namespace AI {
 struct ToolOutput {

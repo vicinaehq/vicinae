@@ -6,7 +6,7 @@
 #include "vicinae.hpp"
 #include <glaze/core/common.hpp>
 #include <glaze/core/reflect.hpp>
-#include <glaze/json.hpp>
+#include <glaze/json/generic.hpp>
 #include <glaze/util/key_transformers.hpp>
 #include <iostream>
 #include <qdatetime.h>

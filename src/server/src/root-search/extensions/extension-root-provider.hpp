@@ -1,5 +1,6 @@
 #pragma once
 #include "command/command-types.hpp"
+#include "command/command.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include <QCoreApplication>
 #include "common/entrypoint.hpp"

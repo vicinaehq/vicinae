@@ -1,5 +1,6 @@
 #pragma once
 #include "command/command-types.hpp"
+#include "command/launch-context.hpp"
 #include "extension/extension-command.hpp"
 #include "generated/tsapi.hpp"
 #include "navigation-controller.hpp"
@@ -13,7 +14,8 @@ namespace {
 LaunchProps transformApiLaunchProps(const tsapi::LaunchCommandOptions &options) {
   LaunchProps props;
 
-  props.launchContext = options.context;
+  if (options.context)
+    props.launchContext = std::make_shared<const LaunchContext>(LaunchContext{.data = *options.context});
 
   if (auto t = options.fallbackText) props.fallbackText = QString::fromStdString(t.value());
   if (auto args = options.arguments; args && args->is_object()) {

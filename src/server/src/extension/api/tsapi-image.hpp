@@ -28,10 +28,10 @@ struct TsapiImage {
     if (image.mask) {
       switch (*image.mask) {
       case tsapi::ImageMask::Circle:
-        model.mask = OmniPainter::ImageMaskType::CircleMask;
+        model.mask = ImageMask::CircleMask;
         break;
       case tsapi::ImageMask::RoundedRectangle:
-        model.mask = OmniPainter::ImageMaskType::RoundedRectangleMask;
+        model.mask = ImageMask::RoundedRectangleMask;
         break;
       default:
         break;

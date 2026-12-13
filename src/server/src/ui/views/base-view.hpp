@@ -1,12 +1,11 @@
 #pragma once
 #include "command/argument.hpp"
-#include "command/command-controller.hpp"
-#include "command/command-types.hpp"
-#include "ui/action-panel/action.hpp"
 #include <QObject>
 #include <vector>
 
-class ApplicationContext;
+class AbstractAction;
+struct ApplicationContext;
+class CommandController;
 class ActionPanelState;
 class ActionPanelView;
 class Toast;
@@ -37,8 +36,8 @@ public:
   bool isLoading() const;
 
   virtual QString initialSearchPlaceholderText() const { return QString(); }
-  virtual QString initialNavigationTitle() const { return command()->info().name(); }
-  virtual ImageURL initialNavigationIcon() const { return command()->info().iconUrl(); }
+  virtual QString initialNavigationTitle() const;
+  virtual ImageURL initialNavigationIcon() const;
 
   virtual void initialize();
   void activate();

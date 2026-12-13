@@ -1,5 +1,6 @@
 #include <QQuickWindow>
 #include "chat-window.hpp"
+#include "command/launch-context.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
 #include "services/paste/paste-service.hpp"
@@ -163,7 +164,8 @@ void ChatWindow::openSettings() { m_context.settings->openTab(QStringLiteral("ai
 
 void ChatWindow::searchConversations(QQuickItem *toggleAnchor) {
   const ActivateEntrypointOptions options{
-      .props = {.launchContext = LaunchContext::object_t{{"openInWindow", true}}},
+      .props = {.launchContext = std::make_shared<const LaunchContext>(
+                    LaunchContext{.data = glz::generic::object_t{{"openInWindow", true}}})},
       .toggleAnchor = toggleAnchor};
   if (!m_context.navigation->activateEntrypoint({"ai", "conversations"}, options)) {
     setError(tr("Could not open conversation search."));

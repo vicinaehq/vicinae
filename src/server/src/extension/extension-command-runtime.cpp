@@ -2,6 +2,7 @@
 #include "extension-command-runtime.hpp"
 #include "extension/extension-preferences.hpp"
 #include "command/command-types.hpp"
+#include "command/launch-context.hpp"
 #include "common/context.hpp"
 #include "extension/views/extension-error-view-host.hpp"
 #include "extension/api/application-service.hpp"
@@ -162,7 +163,7 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
   opts.owner_or_author_name = m_command->author().toStdString();
   opts.is_raycast = m_command->isRaycast();
   opts.preferences = preferenceValues;
-  opts.launch_context = props.launchContext;
+  if (props.launchContext) opts.launch_context = props.launchContext->data;
 
   if (m_toolCall) {
     opts.arguments = m_toolCall->input;

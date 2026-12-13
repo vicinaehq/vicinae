@@ -13,6 +13,7 @@
 #include "ui/image/url.hpp"
 #include "ui/views/view-utils.hpp"
 #include <QCoreApplication>
+#include "command/command.hpp"
 
 namespace {
 

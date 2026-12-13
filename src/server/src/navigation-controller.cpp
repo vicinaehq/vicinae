@@ -10,6 +10,8 @@
 #include "navigation-controller.hpp"
 #include "ui/windows/launcher-window-platform.hpp"
 #include "command/command-controller.hpp"
+#include "command/command.hpp"
+#include "ui/alert/dialog.hpp"
 #include "extension/extension-command.hpp"
 #include "service-registry.hpp"
 #include "extension/views/missing-preference-view-host.hpp"
@@ -168,6 +170,11 @@ void NavigationController::confirmAlert(const QString &title, const QString &des
 }
 
 void NavigationController::clearSearchText() { setSearchText(""); }
+
+NavigationController::CommandFrame::~CommandFrame() {
+  context->unload();
+  qDebug() << "Unloading command" << QString::fromStdString(command->uniqueId());
+}
 
 NavigationController::ViewState::~ViewState() {
   // Defer deletion so the C++ host outlives StackView's QML item cleanup.

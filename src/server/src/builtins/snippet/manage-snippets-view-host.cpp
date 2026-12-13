@@ -7,6 +7,7 @@
 #include "ui/views/view-utils.hpp"
 #include <QDateTime>
 #include <ranges>
+#include "navigation-controller.hpp"
 
 ManageSnippetsViewHost::ManageSnippetsViewHost() {
   m_emptyTitle = tr("No snippets");

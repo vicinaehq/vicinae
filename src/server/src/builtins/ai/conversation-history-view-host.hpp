@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QLocale>
 #include "builtins/ai/quick-ai-view-host.hpp"
+#include "command/launch-context.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "navigation-controller.hpp"
 #include "service-registry.hpp"
@@ -11,6 +12,7 @@
 #include "ui/action-panel/action-panel-state.hpp"
 #include "ui/views/mono-list-view-host.hpp"
 #include "ui/windows/chat-window-controller.hpp"
+#include "command/command-controller.hpp"
 
 template <> struct fuzzy::FuzzySearchable<AI::ConversationInfo> {
   static fuzzy::Match score(const AI::ConversationInfo &conversation, const fuzzy::Query &query) {
@@ -24,8 +26,8 @@ class ConversationHistoryViewHost : public MonoListViewHost<AI::ConversationInfo
 public:
   void onMount() override {
     const auto &launch = command()->launchProps().launchContext;
-    if (launch && launch->contains("openInWindow")) {
-      if (const auto *value = launch->at("openInWindow").get_if<bool>()) m_openInWindow = *value;
+    if (launch && launch->data.contains("openInWindow")) {
+      if (const auto *value = launch->data.at("openInWindow").get_if<bool>()) m_openInWindow = *value;
     }
     setSearchPlaceholderText(tr("Filter conversations..."));
     reload();

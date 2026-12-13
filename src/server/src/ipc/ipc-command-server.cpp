@@ -284,8 +284,6 @@ std::expected<ArgumentValues, std::string> buildLaunchArguments(const Entrypoint
   return arguments;
 }
 
-LaunchContext makeLaunchContext(const ipc_gen::LaunchCommandRequest &req) { return LaunchContext{}; }
-
 } // namespace
 
 ipc_gen::Result<ipc_gen::PingResponse>::Future IpcService::ping() {
@@ -400,7 +398,6 @@ IpcService::launchCommand(ipc_gen::LaunchCommandRequest req) {
 
   LaunchProps props{
       .arguments = std::move(arguments).value(),
-      .launchContext = makeLaunchContext(req),
       .fallbackText = req.query.transform(QString::fromStdString),
       .cwd = req.cwd.transform(QString::fromStdString),
       .source = LaunchSource::External,

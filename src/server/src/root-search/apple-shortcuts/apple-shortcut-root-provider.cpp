@@ -4,6 +4,7 @@
 
 #include "apple-shortcut-root-provider.hpp"
 #include "actions/root-search-actions.hpp"
+#include "navigation-controller.hpp"
 #include "service-registry.hpp"
 #include "services/toast/toast-service.hpp"
 

@@ -11,6 +11,7 @@
 #include <utility>
 #include "utils.hpp"
 #include "config.hpp"
+#include <glaze/json/prettify.hpp>
 
 namespace fs = std::filesystem;
 

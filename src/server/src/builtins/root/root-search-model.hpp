@@ -8,6 +8,8 @@
 #include <string>
 
 class AppService;
+class CalculatorService;
+class FileService;
 class NewsService;
 class RootItemManager;
 class UpdateService;

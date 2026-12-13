@@ -2,7 +2,7 @@
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "extension/model/image-model.hpp"
 #include "theme/theme.hpp"
-#include "ui/image/omni-painter.hpp"
+#include "ui/image/image-mask.hpp"
 #include <QUrl>
 #include <cstdint>
 #include <filesystem>
@@ -65,7 +65,7 @@ static std::vector<std::pair<QString, SemanticColor>> colorTints = {
 class ImageURL {
 public:
   ImageURL &circle() {
-    setMask(OmniPainter::CircleMask);
+    setMask(ImageMask::CircleMask);
     return *this;
   }
 
@@ -117,7 +117,7 @@ public:
   const QString &name() const;
   std::optional<ColorLike> backgroundTint() const;
   const std::optional<ColorLike> &fillColor() const;
-  OmniPainter::ImageMaskType mask() const;
+  ImageMask::ImageMaskType mask() const;
   // Builtin icon name overlaid as a small badge in the bottom-right corner.
   const std::optional<QString> &badge() const;
 
@@ -125,7 +125,7 @@ public:
   void setName(const QString &name);
 
   ImageURL &setFill(const std::optional<ColorLike> &color);
-  ImageURL &setMask(OmniPainter::ImageMaskType mask);
+  ImageURL &setMask(ImageMask::ImageMaskType mask);
   ImageURL &setBackgroundTint(const ColorLike &tint);
   ImageURL &setBadge(BuiltinIcon icon);
   ImageURL &setBadge(const QString &builtinName);
@@ -165,7 +165,7 @@ private:
   bool _isValid = false;
   QString _name;
   std::optional<ColorLike> _bgTint;
-  OmniPainter::ImageMaskType _mask = OmniPainter::ImageMaskType::NoMask;
+  ImageMask::ImageMaskType _mask = ImageMask::ImageMaskType::NoMask;
   std::optional<QString> _fallback;
   std::optional<ColorLike> _fillColor = std::nullopt;
   std::optional<QString> _badge;
