@@ -47,10 +47,13 @@
 #include "ui/views/base-view.hpp"
 #include "ui/action-panel/action-panel-state.hpp"
 #include <QCursor>
+#include <QDateTime>
+#include <QDir>
 #include <QGuiApplication>
 #include <QQmlContext>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QStandardPaths>
 #include <QWindow>
 #include <QKeyEvent>
 #include <utility>
@@ -756,6 +759,11 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
     }
   }
 
+  if (const Keyboard::Shortcut capture(Keybind::CaptureFrame); capture.isValid() && press.matches(capture)) {
+    captureFrame();
+    return true;
+  }
+
   if (m_actionPanel->activateBoundAction(press)) return true;
 
   if (press.matches(Keyboard::Shortcut(Keybind::OpenSettings))) {
@@ -765,6 +773,34 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
   }
 
   return false;
+}
+
+void LauncherWindow::captureFrame() {
+  if (!m_window) return;
+
+  m_capturing = true;
+  emit capturingChanged();
+  const QImage frame = m_window->grabWindow();
+  m_capturing = false;
+  emit capturingChanged();
+
+  const qreal dpr = m_window->effectiveDevicePixelRatio();
+  const QRectF rect = m_window->property("launcherRect").toRectF();
+  const QRect pixels =
+      QRectF(rect.topLeft() * dpr, rect.size() * dpr).toAlignedRect().intersected(frame.rect());
+  const QDir dir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+  const QString path = dir.filePath(
+      QStringLiteral("vicinae-%1.png").arg(QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz")));
+  auto *toast = m_ctx.services->toastService();
+
+  if (pixels.isEmpty() || !dir.mkpath(".") || !frame.copy(pixels).save(path)) {
+    qWarning() << "Failed to capture launcher frame to" << path;
+    toast->failure(tr("Failed to capture frame"));
+    return;
+  }
+
+  qInfo() << "Captured launcher frame to" << path;
+  toast->success(tr("Frame captured"), path);
 }
 
 void LauncherWindow::setCommandHeld(bool held) {

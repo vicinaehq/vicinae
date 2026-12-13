@@ -64,6 +64,7 @@ private:
   Q_PROPERTY(bool searchRedacted READ searchRedacted NOTIFY searchRedactedChanged)
   Q_PROPERTY(bool statusBarVisible READ statusBarVisible NOTIFY statusBarVisibleChanged)
   Q_PROPERTY(bool compacted READ compacted NOTIFY compactedChanged)
+  Q_PROPERTY(bool capturing READ capturing NOTIFY capturingChanged)
   Q_PROPERTY(bool hasCompleter READ hasCompleter NOTIFY completerChanged)
   Q_PROPERTY(bool popOnBackspace READ popOnBackspace)
   Q_PROPERTY(QVariantList completerArgs READ completerArgs NOTIFY completerChanged)
@@ -113,6 +114,7 @@ public:
   bool searchRedacted() const { return m_searchRedacted; }
   bool statusBarVisible() const { return m_statusBarVisible; }
   bool compacted() const { return m_compacted; }
+  bool capturing() const { return m_capturing; }
   bool hasCompleter() const { return m_hasCompleter; }
   bool popOnBackspace();
   QVariantList completerArgs() const { return m_completerArgs; }
@@ -188,6 +190,7 @@ signals:
   void dragActiveAnchorChanged();
   void filePickingChanged();
   void rootSearchChanged();
+  void capturingChanged();
 
 private:
   bool eventFilter(QObject *obj, QEvent *event) override;
@@ -213,6 +216,7 @@ private:
   void buildFooterMenu();
   void setCommandHeld(bool held);
   void syncCommandHeld(const QKeyEvent *event);
+  void captureFrame();
 
   ApplicationContext &m_ctx;
   ActionPanelController *m_actionPanel;
@@ -226,6 +230,7 @@ private:
   QString m_defaultWindowTitle;
   QString m_pendingWindowTitle;
   bool m_compacted = false;
+  bool m_capturing = false;
   void refreshQuickAIAvailability();
   void updateCanAskAI();
 
