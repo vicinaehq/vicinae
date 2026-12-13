@@ -2,12 +2,14 @@
 #include "ui/qml-engine-scope.hpp"
 #include "common/context.hpp"
 #include "ui/image/image-url.hpp"
+#include "ui/windows/launcher-placement.hpp"
 #include <QObject>
 #include <QQmlApplicationEngine>
 #include <QTimer>
 #include <QPoint>
 #include <QRect>
 #include <QVariantList>
+#include <memory>
 #include <qtmetamacros.h>
 
 class ActionPanelController;
@@ -124,7 +126,7 @@ public:
   bool filePicking() const { return m_pendingLauncherFileChoice; }
   int lsLayer() const { return m_lsLayer; }
   int lsKeyboardInteractivity() const { return m_lsKeyboardInteractivity; }
-  static bool canPositionWindow();
+  bool canPositionWindow() const;
   bool commandHeld() const { return m_commandHeld; }
 
   Q_INVOKABLE void expand();
@@ -140,7 +142,6 @@ public:
   Q_INVOKABLE void positionOnCursorScreen();
   Q_INVOKABLE bool restoreWindowPosition();
   Q_INVOKABLE void prepareShow();
-  Q_INVOKABLE void finalizeShow();
   Q_INVOKABLE void beginWindowDrag();
   Q_INVOKABLE void updateWindowDrag();
   Q_INVOKABLE void endWindowDrag();
@@ -221,12 +222,12 @@ private:
 
   QQmlApplicationEngine m_engine;
   QQuickWindow *m_window = nullptr;
+  std::unique_ptr<LauncherPlacement> m_placement;
   QString m_defaultWindowTitle;
   QString m_pendingWindowTitle;
   bool m_compacted = false;
   void refreshQuickAIAvailability();
   void updateCanAskAI();
-  void updateCanAskAI(const QString &searchText);
 
   bool m_atRoot = true;
   bool m_quickAIAvailable = false;
@@ -273,6 +274,7 @@ private:
   QObject *m_overlayHost = nullptr;
 
   bool m_closeOnFocusLoss = false;
+  bool m_cloakedWhileHidden = false;
   int m_lsLayer = 2;                 // LayerShellQt::Window::LayerTop
   int m_lsKeyboardInteractivity = 2; // LayerShellQt::Window::KeyboardInteractivityOnDemand
   bool m_hasCompleter = false;

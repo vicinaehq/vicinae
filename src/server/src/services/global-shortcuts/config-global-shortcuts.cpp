@@ -27,6 +27,8 @@ void ConfigGlobalShortcuts::apply() {
   }
 
   for (const auto &[provider, providerData] : cfg.providers) {
+    if (!providerData.enabled.value_or(true)) { continue; }
+
     for (const auto &[entrypoint, item] : providerData.entrypoints) {
       if (!item.shortcut || item.shortcut->empty()) { continue; }
       if (item.enabled.has_value() && !*item.enabled) { continue; }

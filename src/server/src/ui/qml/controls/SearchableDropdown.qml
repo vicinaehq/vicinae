@@ -82,7 +82,7 @@ Item {
         height: root.compact ? 28 : implicitHeight
         radius: root.compact ? 6 : 8
         color: root.flat && !root.readOnly && (buttonMouseArea.containsMouse || completionPopup.visible) ? Config.withAlpha(Theme.foreground, 0.08) : "transparent"
-        border.color: Config.withAlpha(root.hasError ? Theme.inputBorderError : (root.activeFocus || completionPopup.visible ? Theme.inputBorderFocus : (root.compact ? Theme.divider : Theme.inputBorder)), Config.surfaceOpacity)
+        border.color: root.hasError ? FormInputStyle.errorBorder : (root.activeFocus || completionPopup.visible ? FormInputStyle.focusBorder : (root.compact ? FormInputStyle.compactBorder : FormInputStyle.border))
         border.width: !root.flat || root.hasError || root.activeFocus ? 1 : 0
 
         RowLayout {

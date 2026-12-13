@@ -1,13 +1,16 @@
 #pragma once
+#include <QtConcurrent/QtConcurrent>
+#include <format>
 #include "generated/tsapi.hpp"
 #include "services/app-service/app-service.hpp"
+#include "services/trash/abstract-trash.hpp"
 
 class ExtApplicationService : public tsapi::AbstractApplication {
   using Void = tsapi::Result<void>;
 
 public:
-  ExtApplicationService(tsapi::RpcTransport &transport, AppService &appDb)
-      : tsapi::AbstractApplication(transport), m_appDb(appDb) {}
+  ExtApplicationService(tsapi::RpcTransport &transport, AppService &appDb, const AbstractTrash &trash)
+      : tsapi::AbstractApplication(transport), m_appDb(appDb), m_trash(trash) {}
 
   tsapi::Result<std::vector<tsapi::Application>>::Future list(std::optional<std::string> target) override {
     auto apps = target ? m_appDb.findOpeners(QString::fromStdString(*target)) : m_appDb.list();
@@ -62,6 +65,19 @@ public:
     return tsapi::Result<bool>::ok(ok);
   }
 
+  Void::Future trash(std::vector<std::string> paths) override {
+    return QtConcurrent::run([&trash = m_trash, paths = std::move(paths)] -> Void::Type {
+      std::string failed;
+      for (const auto &path : paths) {
+        if (trash.moveToTrash(QString::fromStdString(path).toStdU16String())) continue;
+        if (!failed.empty()) failed += ", ";
+        failed += path;
+      }
+      if (failed.empty()) return {};
+      return std::unexpected(std::format("Could not move to trash: {}", failed));
+    });
+  }
+
 private:
   static tsapi::Application appToTsapi(const ::AbstractApplication &app) {
     return {.id = app.id().toStdString(),
@@ -71,4 +87,5 @@ private:
   }
 
   AppService &m_appDb;
+  const AbstractTrash &m_trash;
 };

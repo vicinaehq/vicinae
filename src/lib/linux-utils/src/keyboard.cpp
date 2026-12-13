@@ -1,5 +1,7 @@
 #include <array>
+#include <cerrno>
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <print>
 #include <unistd.h>
@@ -91,6 +93,28 @@ void UInputKeyboard::buildCharMap(const xkb_rule_names *rules) {
 
 void UInputKeyboard::setKeymap(const xkb_rule_names *rules) { buildCharMap(rules); }
 
+bool UInputKeyboard::isGrabbed() const {
+  std::array<char, 64> sysname{};
+  if (ioctl(m_fd, UI_GET_SYSNAME(sysname.size()), sysname.data()) < 0) return false;
+
+  std::error_code ec;
+  for (const auto &entry :
+       std::filesystem::directory_iterator(std::filesystem::path("/sys/class/input") / sysname.data(), ec)) {
+    const auto name = entry.path().filename().string();
+    if (!name.starts_with("event")) continue;
+
+    const int fd = open(("/dev/input/" + name).c_str(), O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return false;
+
+    // our own grab, if it succeeds, is released on close
+    const bool grabbed = ioctl(fd, EVIOCGRAB, 1) == -1 && errno == EBUSY;
+    close(fd);
+    return grabbed;
+  }
+
+  return false;
+}
+
 void UInputKeyboard::sendKey(int code, int mods) {
   applyMods(mods);
   usleep(mods ? MODIFIER_DELAY_US : m_keyDelayUs);
@@ -131,6 +155,7 @@ void UInputKeyboard::keydown(int code) {
   ev.code = code;
   ev.value = 1;
   emit(m_fd, ev);
+  if (m_keyPressHandler) { m_keyPressHandler(code); }
 }
 
 void UInputKeyboard::sendKey(int code) {

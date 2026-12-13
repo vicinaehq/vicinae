@@ -1,5 +1,5 @@
 import { environment, type LaunchProps } from "@vicinae/api";
-import { createRenderer, serializeViews, type ViewData } from "../reconciler";
+import { createRenderer, type RenderBatch } from "../reconciler";
 import { type ComponentType, Suspense } from "react";
 import * as React from "react";
 import { NavigationProvider } from "../navigation-provider";
@@ -49,8 +49,8 @@ const App: React.FC<{ component: ComponentType; launchProps: LaunchProps }> = ({
 export default async function (data: extensionServer.LaunchEventData) {
 	const module = await import(pathToFileURL(data.entrypoint).href);
 	const Component = module.default.default;
-	const sendRender = (views: ViewData[]) => {
-		globalState.client.UI.render(serializeViews(views));
+	const sendRender = (batch: RenderBatch) => {
+		globalState.client.UI.render(JSON.stringify(batch));
 	};
 	const renderer = createRenderer({
 		onInitialRender: sendRender,

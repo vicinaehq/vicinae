@@ -1,12 +1,12 @@
-import React, { ReactNode, useRef } from "react";
+import React, { ReactNode, useId } from "react";
 import { type Image, type ImageLike, serializeProtoImage } from "../image";
-import { randomUUID } from "crypto";
 import { EmptyView } from "./empty-view";
 import { type ColorLike, serializeColorLike } from "../color";
 import { Dropdown } from "./dropdown";
 import { useEventCounted } from "../hooks/use-event-counted";
 import { usePagination } from "./pagination";
 import { Clipboard } from "../clipboard";
+import { Deferred } from "./deferred";
 
 enum GridInset {
 	Zero = "zero",
@@ -181,6 +181,14 @@ export namespace Grid {
 	}
 }
 
+// Raycast also accepts a numeric string, which extensions pass straight from dropdown preferences.
+const parseColumns = (columns?: number) => {
+	const value: unknown = columns;
+	if (typeof value !== "string") return columns;
+	const count = Number.parseInt(value, 10);
+	return count > 0 ? count : undefined;
+};
+
 const GridRoot: React.FC<Grid.Props> = ({
 	searchBarAccessory,
 	children,
@@ -200,6 +208,8 @@ const GridRoot: React.FC<Grid.Props> = ({
 	) {
 		props.filtering = props.enableFiltering;
 	}
+
+	props.columns = parseColumns(props.columns);
 
 	if (props.columns === undefined && itemSize) {
 		props.columns = {
@@ -244,8 +254,8 @@ const GridItem: React.FC<Grid.Item.Props> = ({
 	id: propsId,
 	...props
 }) => {
-	const generatedId = useRef(randomUUID());
-	const id = propsId ?? generatedId.current;
+	const generatedId = useId();
+	const id = propsId ?? generatedId;
 
 	// Remove value wrapper
 	const innerContent =
@@ -294,7 +304,7 @@ const GridItem: React.FC<Grid.Item.Props> = ({
 			id={id}
 		>
 			{detail}
-			{actions}
+			{actions ? <Deferred>{actions}</Deferred> : null}
 		</grid-item>
 	);
 };
@@ -303,12 +313,14 @@ const GridSection: React.FC<Grid.Section.Props> = ({
 	fit,
 	aspectRatio,
 	inset,
+	columns,
 	...props
 }) => {
 	const nativeProps: React.JSX.IntrinsicElements["grid-section"] = {
 		fit,
 		aspectRatio: aspectRatio ? aspectRatioMap[aspectRatio] : aspectRatio,
 		inset,
+		columns: parseColumns(columns),
 		...props,
 	};
 

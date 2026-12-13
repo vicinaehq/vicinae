@@ -8,9 +8,13 @@
 #include "extension/views/extension-form-model.hpp"
 #include "extension/views/extension-grid-model.hpp"
 #include "extension/views/extension-list-model.hpp"
+#include <QKeyEvent>
 #include <QTimer>
+#include <memory>
 #include <qtmetamacros.h>
+#include <string>
 #include <variant>
+#include <vector>
 
 class ExtensionViewHost : public ViewHostBase {
   Q_OBJECT
@@ -72,6 +76,7 @@ public:
   Q_INVOKABLE void onLoadMore();
 
 signals:
+  void deferredRequested(const std::vector<std::string> &mount, const std::vector<std::string> &release);
   void selectFirstOnResetChanged();
   void viewTypeChanged();
   void isLoadingChanged();
@@ -100,6 +105,9 @@ private:
   void handleDebouncedSearch();
   void updateDropdown(const DropdownModel *dropdown);
   void applyControlledSearchText(const EventCounted<std::string> &incoming);
+  void watchDeferredActions(const DeferredActionsLoader &loader);
+  bool actionsPending() const;
+  void replayHeldKeys();
 
   template <typename T> T *activeModel() const {
     auto p = std::get_if<T *>(&m_model);
@@ -132,4 +140,6 @@ private:
   QString m_dropdownPlaceholder;
   std::optional<std::string> m_dropdownOnChange;
   std::optional<PaginationModel> m_pagination;
+  // presses that act on the action panel, received while the panel of the selected item was loading
+  std::vector<std::unique_ptr<QKeyEvent>> m_heldKeys;
 };

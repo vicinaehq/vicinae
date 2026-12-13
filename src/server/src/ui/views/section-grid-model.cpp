@@ -235,14 +235,21 @@ void SectionGridModel::select(int section, int item) {
   int sourceIdx, itemIdx;
   if (resolveSelection(section, item, sourceIdx, itemIdx)) {
     m_sources[sourceIdx]->onSelected(itemIdx);
-
-    auto panel = m_sources[sourceIdx]->actionPanel(itemIdx);
-    if (panel) {
-      m_scope.setActions(std::move(panel));
-    } else {
-      m_scope.clearActions();
-    }
+    applyActionPanel(sourceIdx, itemIdx);
   }
+}
+
+void SectionGridModel::applyActionPanel(int sourceIdx, int itemIdx) {
+  const auto *source = m_sources.at(sourceIdx);
+  auto panel = source->actionPanel(itemIdx);
+
+  if (panel) {
+    m_scope.setActions(std::move(panel));
+  } else if (!source->actionPanelPending(itemIdx)) {
+    m_scope.clearActions();
+  }
+
+  emit actionPanelRefreshed();
 }
 
 void SectionGridModel::startDrag(int section, int item, QObject *dragSource) {
@@ -278,14 +285,7 @@ void SectionGridModel::activateSelected() { m_scope.executePrimaryAction(); }
 void SectionGridModel::refreshActionPanel() {
   if (m_selSection >= 0 && m_selItem >= 0) {
     int sourceIdx, itemIdx;
-    if (resolveSelection(m_selSection, m_selItem, sourceIdx, itemIdx)) {
-      auto panel = m_sources[sourceIdx]->actionPanel(itemIdx);
-      if (panel) {
-        m_scope.setActions(std::move(panel));
-      } else {
-        m_scope.clearActions();
-      }
-    }
+    if (resolveSelection(m_selSection, m_selItem, sourceIdx, itemIdx)) applyActionPanel(sourceIdx, itemIdx);
   }
 }
 

@@ -82,7 +82,7 @@ FocusScope {
             radius: 8
             opacity: root.readOnly ? 0.5 : 1.0
             color: "transparent"
-            border.color: Config.withAlpha(root.hasError ? Theme.inputBorderError : focusItem.activeFocus ? Theme.inputBorderFocus : Theme.inputBorder, Config.surfaceOpacity)
+            border.color: root.hasError ? FormInputStyle.errorBorder : focusItem.activeFocus ? FormInputStyle.focusBorder : FormInputStyle.border
             border.width: 1
 
             RowLayout {
@@ -154,7 +154,7 @@ FocusScope {
                     anchors.fill: parent
                     radius: 6
                     color: "transparent"
-                    border.color: Config.withAlpha(Theme.inputBorder, Config.surfaceOpacity)
+                    border.color: FormInputStyle.border
                     border.width: 1
                 }
 
@@ -205,7 +205,7 @@ FocusScope {
                     anchors.fill: parent
                     radius: 6
                     color: "transparent"
-                    border.color: Config.withAlpha(Theme.inputBorder, Config.surfaceOpacity)
+                    border.color: FormInputStyle.border
                     border.width: 1
                 }
 
@@ -261,6 +261,7 @@ FocusScope {
             }
 
             ViciButton {
+                id: addButton
                 anchors.fill: parent
                 radius: 6
                 text: root._directoriesOnly ? qsTr("+ Add folder…") : qsTr("+ Add file…")
@@ -268,6 +269,14 @@ FocusScope {
                 variant: "ghost"
                 bordered: true
                 activeFocusOnTab: !root.readOnly
+
+                Binding {
+                    target: addButton
+                    property: "border.color"
+                    when: FormInputStyle.material
+                    value: addButton.showFocus ? FormInputStyle.focusBorder : FormInputStyle.border
+                }
+
                 onClicked: {
                     forceActiveFocus();
                     root._openDialog();

@@ -152,6 +152,12 @@
 			"title": "AI Features",
 			"description": "Test extension AI features",
 			"mode": "view"
+		},
+		{
+			"name": "trash",
+			"title": "Trash Playground",
+			"description": "Move test files to the trash",
+			"mode": "view"
 		}
 	],
 	"preferences": [],

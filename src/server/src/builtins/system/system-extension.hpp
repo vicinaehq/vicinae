@@ -13,7 +13,10 @@
 #include "utils.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/toast/toast-service.hpp"
+#include "services/trash/abstract-trash.hpp"
+#include "ui/alert/alert.hpp"
 #include <QCoreApplication>
+#include <QtConcurrent/QtConcurrent>
 
 #ifndef Q_OS_WIN
 #include "xdgpp/desktop-entry/exec.hpp"
@@ -22,6 +25,8 @@
 #endif
 
 namespace {
+
+const QColor SYSTEM_COMMAND_TINT = QColor(128, 132, 138);
 
 class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
   Q_DECLARE_TR_FUNCTIONS(SystemRunCommand)
@@ -101,6 +106,81 @@ class SystemBrowseApps : public TypedViewCommand<BrowseAppsViewHost, BrowseAppsP
   }
 };
 
+class EmptyTrashCommand : public BuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(EmptyTrashCommand)
+
+  QString id() const override { return "empty-trash"; }
+  QString name() const override { return tr("Empty Trash"); }
+  QString description() const override { return tr("Permanently delete everything in the Trash"); }
+  std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::Trash)
+        .setBackgroundTint(SYSTEM_COMMAND_TINT)
+        .setBadge(BuiltinIcon::Xmark);
+  }
+
+  void execute(CommandController &ctrl) const override {
+    auto *ctx = ctrl.context();
+    const auto &trash = *ctx->services->trash();
+
+    QtConcurrent::run([&trash] {
+      return trash.itemCount();
+    }).then(ctx->navigation.get(), [ctx, &trash](std::optional<std::size_t> count) {
+      // A permission prompt (macOS asking to control Finder) can have closed the window while counting.
+      if (!ctx->navigation->isWindowOpened()) ctx->navigation->showWindow();
+
+      if (count == 0) {
+        ctx->services->toastService()->setToast(tr("Trash is already empty"), ToastStyle::Info);
+        return;
+      }
+
+      auto *alert = new CallbackAlertWidget;
+      alert->setTitle(tr("Empty Trash?"));
+      alert->setMessage(count
+                            ? tr("%n item(s) will be permanently deleted.", nullptr, static_cast<int>(*count))
+                            : tr("Everything in the Trash will be permanently deleted."));
+      alert->setConfirmText(tr("Empty Trash"), SemanticColor::Red);
+      alert->setConfirmCallback([ctx, &trash] {
+        auto *toast = ctx->services->toastService();
+        toast->dynamic(tr("Emptying Trash…"));
+        QtConcurrent::run([&trash] { return trash.empty(); }).then(ctx->navigation.get(), [toast](bool ok) {
+          if (ok) {
+            toast->success(tr("Trash emptied"));
+          } else {
+            toast->failure(tr("Could not empty the Trash"));
+          }
+        });
+      });
+      ctx->navigation->setDialog(alert);
+    });
+  }
+};
+
+class OpenTrashCommand : public BuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(OpenTrashCommand)
+
+  QString id() const override { return "open-trash"; }
+  QString name() const override { return tr("Open Trash"); }
+  QString description() const override { return tr("Open the Trash in the file manager"); }
+  std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::Trash)
+        .setBackgroundTint(SYSTEM_COMMAND_TINT)
+        .setBadge(BuiltinIcon::ArrowNe);
+  }
+
+  void execute(CommandController &ctrl) const override {
+    auto *ctx = ctrl.context();
+
+    if (!ctx->services->trash()->open()) {
+      ctx->services->toastService()->failure(tr("Could not open the Trash"));
+      return;
+    }
+
+    ctx->navigation->closeWindow({.clearRootSearch = true});
+  }
+};
+
 #ifdef Q_OS_LINUX
 class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost> {
   Q_DECLARE_TR_FUNCTIONS(SetDefaultTerminal)
@@ -109,7 +189,7 @@ class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost>
   QString name() const override { return tr("Set Default Terminal"); }
   QString description() const override { return tr("Change the default system terminal"); }
   std::vector<QString> keywords() const override { return {}; }
-  ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(QColor(128, 132, 138)); }
+  ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(SYSTEM_COMMAND_TINT); }
 };
 
 class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
@@ -120,7 +200,7 @@ class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
   QString description() const override { return tr("Change the default system web browser"); }
   std::vector<QString> keywords() const override { return {}; }
   ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(QColor(128, 132, 138));
+    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(SYSTEM_COMMAND_TINT);
   }
 };
 #endif
@@ -141,6 +221,8 @@ public:
   SystemExtension() {
     registerCommand<SystemRunCommand>();
     registerCommand<SystemBrowseApps>();
+    registerCommand<EmptyTrashCommand>();
+    registerCommand<OpenTrashCommand>();
     if (const auto executable = BashTool::executablePath()) {
       registerTool({.id = "bash",
                     .title = tr("Bash"),

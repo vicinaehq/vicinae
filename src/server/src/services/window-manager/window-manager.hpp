@@ -2,6 +2,8 @@
 #include "abstract-window-manager.hpp"
 #include "services/app-service/abstract-app-db.hpp"
 
+class AppService;
+
 class WindowManager : public QObject {
   Q_OBJECT
 
@@ -25,7 +27,7 @@ public:
 
   bool isOnActiveWorkspace(const AbstractWindowManager::AbstractWindow &window) const;
 
-  WindowManager();
+  explicit WindowManager(const AppService &appService);
 
 private:
   static std::vector<std::unique_ptr<AbstractWindowManager>> createCandidates();
@@ -43,4 +45,5 @@ private:
   std::optional<AbstractWindowManager::WorkspaceList> m_workspaces;
 
   std::unique_ptr<AbstractWindowManager> m_provider;
+  const AppService &m_appService;
 };

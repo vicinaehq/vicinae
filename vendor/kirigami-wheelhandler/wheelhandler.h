@@ -199,8 +199,8 @@ class WheelHandler : public QObject
 
     /*!
      * This property holds whether an inertia animation continues scrolling after a touchpad
-     * gesture ends. The default value is true. Only relevant on platforms without system
-     * momentum events (macOS delivers its own).
+     * gesture ends. The default value is true (false on macOS, where the OS delivers its
+     * own momentum events).
      *
      * Unlike upstream, the animation is re-clamped against the target's live bounds on every
      * tick; the upstream implementation only bounds it once when the gesture ends, which
@@ -287,7 +287,7 @@ private:
     void setScrolling(bool scrolling);
     void startInertiaScrolling();
     void clampInertiaAnimation(QPropertyAnimation &animation, bool vertical);
-    bool scrollFlickable(QPointF pixelDelta, QPointF angleDelta = {}, Qt::KeyboardModifiers modifiers = Qt::NoModifier);
+    bool scrollFlickable(QPointF pixelDelta, QPointF angleDelta = {}, Qt::KeyboardModifiers modifiers = Qt::NoModifier, bool animate = true);
 
     QPointer<QQuickItem> m_flickable;
     QPointer<QQuickItem> m_verticalScrollBar;
@@ -311,7 +311,11 @@ private:
     bool m_blockTargetWheel = true;
     bool m_scrollFlickableTarget = true;
     bool m_smoothScroll = true;
+#ifdef Q_OS_MACOS
+    bool m_inertiaScroll = false;
+#else
     bool m_inertiaScroll = true;
+#endif
     // Same as QXcbWindow.
     constexpr static Qt::KeyboardModifiers m_defaultHorizontalScrollModifiers = Qt::AltModifier;
     // Same as QScrollBar/QAbstractSlider.

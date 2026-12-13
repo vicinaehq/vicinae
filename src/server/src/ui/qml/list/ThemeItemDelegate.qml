@@ -43,7 +43,7 @@ SelectableDelegate {
 
             Text {
                 text: root.itemTitle
-                color: root.selected ? Theme.listItemSelectionFg : Theme.foreground
+                color: root.selected ? root.appearance.selectedText : Theme.foreground
                 font.pointSize: Theme.regularFontSize
                 elide: Text.ElideRight
                 maximumLineCount: 1

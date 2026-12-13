@@ -154,7 +154,7 @@ Item {
                                 Text {
                                     text: delegateLoader.title
                                     textFormat: Text.PlainText
-                                    color: itemDelegate.selected ? Theme.listItemSelectionFg : Theme.foreground
+                                    color: itemDelegate.selected ? itemDelegate.appearance.selectedText : Theme.foreground
                                     font.pointSize: Theme.regularFontSize
                                     elide: Text.ElideRight
                                     maximumLineCount: 1

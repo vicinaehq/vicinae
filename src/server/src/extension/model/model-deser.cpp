@@ -1,6 +1,9 @@
 #include "extension/model/model-deser.hpp"
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -289,11 +292,24 @@ struct EmptyViewModelWire {
   std::vector<SingleAPChild> children;
 };
 
-using ListItemChild = std::variant<ActionPannelModelWire, DetailModelWire>;
+struct DeferredWire {
+  bool mounted = false;
+  std::string onMount;
+  std::vector<SingleAPChild> children;
+};
+
+using ItemActionsChild = std::variant<ActionPannelModelWire, DeferredWire>;
+
+template <> struct glz::meta<ItemActionsChild> {
+  static constexpr std::string_view tag = TAG;
+  static constexpr auto ids = std::array{"action-panel", "deferred"};
+};
+
+using ListItemChild = std::variant<ActionPannelModelWire, DetailModelWire, DeferredWire>;
 
 template <> struct glz::meta<ListItemChild> {
   static constexpr std::string_view tag = TAG;
-  static constexpr auto ids = std::array{"action-panel", "list-item-detail"};
+  static constexpr auto ids = std::array{"action-panel", "list-item-detail", "deferred"};
 };
 
 struct ClipboardContentWire {
@@ -365,7 +381,7 @@ struct GridItemViewModelWire {
   std::optional<std::string> tooltip;
   std::vector<std::string> keywords;
   std::optional<ClipboardContentWire> dragContent;
-  std::vector<SingleAPChild> children;
+  std::vector<ItemActionsChild> children;
 };
 
 struct GridSectionModelWire {
@@ -795,6 +811,14 @@ static std::optional<Clipboard::Content> toClipboardContent(std::optional<Clipbo
   return std::nullopt;
 }
 
+static void takeDeferredActions(DeferredWire &w, std::optional<DeferredActions> &deferred,
+                                std::optional<ActionPannelModel> &panel) {
+  deferred = DeferredActions{.handler = std::move(w.onMount), .mounted = w.mounted};
+  for (auto &child : w.children) {
+    panel = toActionPannelModel(std::move(std::get<ActionPannelModelWire>(child)));
+  }
+}
+
 static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
   ListItemViewModel m;
   m.changed = true;
@@ -811,7 +835,8 @@ static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
   for (auto &child : w.children) {
     match(
         child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },
-        [&](DetailModelWire &c) { m.detail = toDetailModel(std::move(c)); });
+        [&](DetailModelWire &c) { m.detail = toDetailModel(std::move(c)); },
+        [&](DeferredWire &c) { takeDeferredActions(c, m.deferredActions, m.actionPannel); });
   }
   return m;
 }
@@ -821,12 +846,22 @@ static ListSectionModel toListSectionModel(ListSectionModelWire w) {
   m.title = std::move(w.title);
   m.subtitle = std::move(w.subtitle);
   m.children.reserve(w.children.size());
-  for (size_t i = 0; i < w.children.size(); ++i) {
-    auto item = toListItemViewModel(std::move(w.children[i]));
-    if (item.id.empty()) item.id = std::to_string(i);
-    m.children.emplace_back(std::move(item));
+  for (auto &child : w.children) {
+    m.children.emplace_back(std::make_shared<const ListItemViewModel>(toListItemViewModel(std::move(child))));
   }
   return m;
+}
+
+static void addListChild(ListModel &m, ListWireChild &child) {
+  match(
+      child,
+      [&](ListItemViewModelWire &c) {
+        m.items.emplace_back(std::make_shared<const ListItemViewModel>(toListItemViewModel(std::move(c))));
+      },
+      [&](ListSectionModelWire &c) { m.items.emplace_back(toListSectionModel(std::move(c))); },
+      [&](ActionPannelModelWire &c) { m.actions = toActionPannelModel(std::move(c)); },
+      [&](EmptyViewModelWire &c) { m.emptyView = toEmptyViewModel(std::move(c)); },
+      [&](DropdownModelWire &c) { m.searchBarAccessory = toDropdownModel(std::move(c)); });
 }
 
 static ListModel toListModel(ListModelWire &w) {
@@ -847,20 +882,8 @@ static ListModel toListModel(ListModelWire &w) {
   }
 
   m.items.reserve(w.children.size());
-  size_t index = 0;
   for (auto &child : w.children) {
-    match(
-        child,
-        [&](ListItemViewModelWire &c) {
-          auto item = toListItemViewModel(std::move(c));
-          if (item.id.empty()) item.id = std::to_string(index);
-          m.items.emplace_back(std::move(item));
-        },
-        [&](ListSectionModelWire &c) { m.items.emplace_back(toListSectionModel(std::move(c))); },
-        [&](ActionPannelModelWire &c) { m.actions = toActionPannelModel(std::move(c)); },
-        [&](EmptyViewModelWire &c) { m.emptyView = toEmptyViewModel(std::move(c)); },
-        [&](DropdownModelWire &c) { m.searchBarAccessory = toDropdownModel(std::move(c)); });
-    ++index;
+    addListChild(m, child);
   }
 
   return m;
@@ -876,8 +899,9 @@ static GridItemViewModel toGridItemViewModel(GridItemViewModelWire w) {
   m.keywords = std::move(w.keywords);
   m.dragContent = toClipboardContent(std::move(w.dragContent));
   for (auto &child : w.children) {
-    if (auto *ap = std::get_if<ActionPannelModelWire>(&child))
-      m.actionPannel = toActionPannelModel(std::move(*ap));
+    match(
+        child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },
+        [&](DeferredWire &c) { takeDeferredActions(c, m.deferredActions, m.actionPannel); });
   }
   return m;
 }
@@ -891,12 +915,22 @@ static GridSectionModel toGridSectionModel(GridSectionModelWire w) {
   m.fit = w.fit;
   m.inset = w.inset;
   m.children.reserve(w.children.size());
-  for (size_t i = 0; i < w.children.size(); ++i) {
-    auto item = toGridItemViewModel(std::move(w.children[i]));
-    if (item.id.empty()) item.id = std::to_string(i);
-    m.children.emplace_back(std::move(item));
+  for (auto &child : w.children) {
+    m.children.emplace_back(std::make_shared<const GridItemViewModel>(toGridItemViewModel(std::move(child))));
   }
   return m;
+}
+
+static void addGridChild(GridModel &m, GridWireChild &child) {
+  match(
+      child,
+      [&](GridItemViewModelWire &c) {
+        m.items.emplace_back(std::make_shared<const GridItemViewModel>(toGridItemViewModel(std::move(c))));
+      },
+      [&](GridSectionModelWire &c) { m.items.emplace_back(toGridSectionModel(std::move(c))); },
+      [&](ActionPannelModelWire &c) { m.actions = toActionPannelModel(std::move(c)); },
+      [&](EmptyViewModelWire &c) { m.emptyView = toEmptyViewModel(std::move(c)); },
+      [&](DropdownModelWire &c) { m.searchBarAccessory = toDropdownModel(std::move(c)); });
 }
 
 static GridModel toGridModel(GridModelWire &w) {
@@ -921,20 +955,8 @@ static GridModel toGridModel(GridModelWire &w) {
   }
 
   m.items.reserve(w.children.size());
-  size_t index = 0;
   for (auto &child : w.children) {
-    match(
-        child,
-        [&](GridItemViewModelWire &c) {
-          auto item = toGridItemViewModel(std::move(c));
-          if (item.id.empty()) item.id = std::to_string(index);
-          m.items.emplace_back(std::move(item));
-        },
-        [&](GridSectionModelWire &c) { m.items.emplace_back(toGridSectionModel(std::move(c))); },
-        [&](ActionPannelModelWire &c) { m.actions = toActionPannelModel(std::move(c)); },
-        [&](EmptyViewModelWire &c) { m.emptyView = toEmptyViewModel(std::move(c)); },
-        [&](DropdownModelWire &c) { m.searchBarAccessory = toDropdownModel(std::move(c)); });
-    ++index;
+    addGridChild(m, child);
   }
 
   return m;
@@ -1182,65 +1204,166 @@ template <> struct glz::meta<RootWireModel> {
   static constexpr auto ids = std::array{"list", "grid", "detail", "form"};
 };
 
-struct ViewEntry {
-  bool dirty = true;
-  std::optional<RootWireModel> root;
-};
+namespace {
 
-struct RenderPayload {
-  std::vector<ViewEntry> views;
-};
+/**
+ * Builds the model of a view from the node table. An item is only parsed when nothing was made of its
+ * subtree yet: the result stays on its node until the extension changes something below it.
+ */
+class ViewParser {
+public:
+  explicit ViewParser(RenderTree &tree) : m_tree(tree) {}
 
-ParsedRenderData parseRenderPayload(std::string_view json) {
-  auto t0 = std::chrono::steady_clock::now();
+  bool failed() const { return m_failed; }
 
-  thread_local RenderPayload payload;
-  payload.views.clear();
+  RenderModel view(const RenderTree::Node &root) {
+    const auto type = nodeType(root);
 
-  if (auto err = glz::read<PARSE_OPTS>(payload, json)) {
-    qWarning() << "parseRenderPayload: failed:" << QString::fromStdString(glz::format_error(err, json));
-    return {};
+    if (type == "list") return list(root);
+    if (type == "grid") return grid(root);
+
+    auto wire = read<RootWireModel>(root, Extent::Whole);
+    return match(
+        wire, [](ListModelWire &w) -> RenderModel { return toListModel(w); },
+        [](GridModelWire &w) -> RenderModel { return toGridModel(w); },
+        [](RootDetailModelWire &w) -> RenderModel { return toRootDetailModel(w); },
+        [](FormModelWire &w) -> RenderModel { return toFormModel(w); });
   }
 
-  auto t1 = std::chrono::steady_clock::now();
+private:
+  enum class Extent : std::uint8_t { Own, Whole };
 
-  ParsedRenderData result;
-  result.items.reserve(payload.views.size());
+  // nodes are serialized with their type first
+  static std::string_view nodeType(const RenderTree::Node &node) {
+    static constexpr std::string_view PREFIX = R"({"$t":")";
+    const std::string_view props = node.props;
+    if (!props.starts_with(PREFIX)) return {};
 
-  for (auto &view : payload.views) {
-    RenderRoot rr;
-    rr.dirty = view.dirty;
+    const auto end = props.find('"', PREFIX.size());
+    return end == std::string_view::npos ? std::string_view{}
+                                         : props.substr(PREFIX.size(), end - PREFIX.size());
+  }
 
-    if (!view.root.has_value()) {
-      rr.root = InvalidModel{QString("Empty view root")};
-      result.items.emplace_back(std::move(rr));
-      continue;
+  // reads either the props of the node alone, or the node with everything below it
+  template <typename Wire> Wire read(const RenderTree::Node &node, Extent extent) {
+    Wire wire{};
+    std::string_view json = node.props;
+
+    if (extent == Extent::Whole) {
+      m_buffer.clear();
+      m_tree.write(m_buffer, node);
+      json = m_buffer;
     }
 
-    match(
-        *view.root,
-        [&](ListModelWire &w) {
-          auto model = toListModel(w);
-          model.dirty = view.dirty;
-          rr.root = std::move(model);
-        },
-        [&](GridModelWire &w) {
-          auto model = toGridModel(w);
-          model.dirty = view.dirty;
-          rr.root = std::move(model);
-        },
-        [&](RootDetailModelWire &w) { rr.root = toRootDetailModel(w); },
-        [&](FormModelWire &w) { rr.root = toFormModel(w); });
+    if (const auto err = glz::read<PARSE_OPTS>(wire, json)) {
+      qWarning() << "parseRenderViews: failed:" << QString::fromStdString(glz::format_error(err, json));
+      m_failed = true;
+    }
 
-    result.items.emplace_back(std::move(rr));
+    return wire;
   }
 
-  auto t2 = std::chrono::steady_clock::now();
-  auto parseMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
-  auto convertMs = std::chrono::duration<double, std::milli>(t2 - t1).count();
-  qDebug().nospace() << "[PERF] parseRenderPayload: glaze=" << parseMs << "ms, convert=" << convertMs
-                     << "ms, total=" << (parseMs + convertMs)
-                     << "ms, json=" << (json.size() / 1024.0 / 1024.0) << "MB";
+  template <typename Item, typename Wire, typename Convert>
+  std::shared_ptr<const Item> item(RenderTree::Node &node, Convert convert) {
+    if (!node.parsed) {
+      auto wire = read<Wire>(node, Extent::Whole);
+      if (m_failed) return std::make_shared<const Item>();
+      node.parsed = std::make_shared<const Item>(convert(std::move(wire)));
+    }
+
+    return std::static_pointer_cast<const Item>(node.parsed);
+  }
+
+  ListItemPtr listItem(RenderTree::Node &node) {
+    return item<ListItemViewModel, ListItemViewModelWire>(node, toListItemViewModel);
+  }
+
+  GridItemPtr gridItem(RenderTree::Node &node) {
+    return item<GridItemViewModel, GridItemViewModelWire>(node, toGridItemViewModel);
+  }
+
+  template <typename Fn> void forEachChild(const RenderTree::Node &node, Fn fn) {
+    for (const auto id : node.children) {
+      if (auto *child = m_tree.find(id)) fn(*child);
+    }
+  }
+
+  ListModel list(const RenderTree::Node &root) {
+    auto wire = read<ListModelWire>(root, Extent::Own);
+    auto model = toListModel(wire);
+    model.items.reserve(root.children.size());
+
+    forEachChild(root, [&](RenderTree::Node &child) {
+      const auto type = nodeType(child);
+
+      if (type == "list-item") {
+        model.items.emplace_back(listItem(child));
+      } else if (type == "list-section") {
+        auto section = toListSectionModel(read<ListSectionModelWire>(child, Extent::Own));
+        section.children.reserve(child.children.size());
+        forEachChild(child, [&](RenderTree::Node &node) { section.children.emplace_back(listItem(node)); });
+        model.items.emplace_back(std::move(section));
+      } else {
+        auto other = read<ListWireChild>(child, Extent::Whole);
+        addListChild(model, other);
+      }
+    });
+
+    return model;
+  }
+
+  GridModel grid(const RenderTree::Node &root) {
+    auto wire = read<GridModelWire>(root, Extent::Own);
+    auto model = toGridModel(wire);
+    model.items.reserve(root.children.size());
+
+    forEachChild(root, [&](RenderTree::Node &child) {
+      const auto type = nodeType(child);
+
+      if (type == "grid-item") {
+        model.items.emplace_back(gridItem(child));
+      } else if (type == "grid-section") {
+        auto section = toGridSectionModel(read<GridSectionModelWire>(child, Extent::Own));
+        section.children.reserve(child.children.size());
+        forEachChild(child, [&](RenderTree::Node &node) { section.children.emplace_back(gridItem(node)); });
+        model.items.emplace_back(std::move(section));
+      } else {
+        auto other = read<GridWireChild>(child, Extent::Whole);
+        addGridChild(model, other);
+      }
+    });
+
+    return model;
+  }
+
+  RenderTree &m_tree;
+  std::string m_buffer;
+  bool m_failed = false;
+};
+
+} // namespace
+
+ParsedRenderData parseRenderViews(RenderTree &tree, std::span<const RenderTree::View> views) {
+  const auto start = std::chrono::steady_clock::now();
+  ViewParser parser(tree);
+  ParsedRenderData result;
+  result.items.reserve(views.size());
+
+  for (const auto &view : views) {
+    const auto *root = view.dirty ? tree.find(view.root) : nullptr;
+
+    if (root) {
+      result.items.emplace_back(RenderRoot{.dirty = true, .root = parser.view(*root)});
+    } else {
+      result.items.emplace_back(
+          RenderRoot{.dirty = view.dirty, .root = InvalidModel{QStringLiteral("Empty view root")}});
+    }
+  }
+
+  if (parser.failed()) return {};
+
+  const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+  qDebug().nospace() << "[PERF] parseRenderViews: " << elapsed.count() << "ms";
 
   return result;
 }

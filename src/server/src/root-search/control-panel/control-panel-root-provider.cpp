@@ -181,9 +181,7 @@ EntrypointId WinControlPanelRootItem::uniqueId() const {
   return EntrypointId("control-panel", id.toStdString());
 }
 
-AccessoryList WinControlPanelRootItem::accessories() const {
-  return {{.text = tr("Control Panel"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList WinControlPanelRootItem::accessories() const { return {{.text = tr("Control Panel")}}; }
 
 std::vector<std::pair<QString, QString>> WinControlPanelRootItem::settingsMetadata() const {
   return {{tr("Name"), m_applet.displayName}, {tr("Where"), "shell:" + m_applet.parsingName}};
@@ -223,9 +221,7 @@ EntrypointId WinControlPanelTaskRootItem::uniqueId() const {
   return EntrypointId("control-panel", ("task." + m_task.taskId).toStdString());
 }
 
-AccessoryList WinControlPanelTaskRootItem::accessories() const {
-  return {{.text = tr("Control Panel"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList WinControlPanelTaskRootItem::accessories() const { return {{.text = tr("Control Panel")}}; }
 
 std::vector<std::pair<QString, QString>> WinControlPanelTaskRootItem::settingsMetadata() const {
   return {{tr("Name"), m_task.displayName}, {tr("Task ID"), m_task.taskId}};

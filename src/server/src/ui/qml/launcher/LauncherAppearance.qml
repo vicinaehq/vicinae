@@ -3,6 +3,7 @@ import QtQuick
 import Vicinae
 
 QtObject {
+    property bool active: true
     property color windowBackground: Config.withAlpha(Theme.background, Config.windowOpacity)
     property Component dividerComponent: null
     property int searchBarHeight: 60

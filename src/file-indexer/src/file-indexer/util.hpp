@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -30,7 +31,10 @@ inline std::filesystem::path cacheDir() { return xdgpp::cacheHome() / "vicinae" 
 inline std::filesystem::path databasePath() { return cacheDir() / "file-indexer.db"; }
 
 inline std::filesystem::path normalizePath(const std::filesystem::path &path) {
-  return std::filesystem::absolute(path).lexically_normal();
+  auto normalized = std::filesystem::absolute(path).lexically_normal();
+  // "/a/b/" keeps an empty last component that never compares equal to the "/a/b" entries we walk
+  if (!normalized.has_filename() && normalized.has_relative_path()) { normalized = normalized.parent_path(); }
+  return normalized;
 }
 
 inline std::vector<std::filesystem::path> normalizePaths(std::vector<std::filesystem::path> paths) {
@@ -79,6 +83,12 @@ inline std::vector<std::filesystem::path> compactSubtrees(std::vector<std::files
 
   return compacted;
 }
+inline std::int64_t unixSeconds(std::filesystem::file_time_type time) {
+  using namespace std::chrono;
+  return static_cast<std::int64_t>(
+      duration_cast<seconds>(clock_cast<system_clock>(time).time_since_epoch()).count());
+}
+
 inline std::optional<int64_t> fileSizeBytesFor(const std::filesystem::path &path, bool isDirectory) {
   if (isDirectory) return std::nullopt;
 

@@ -2,7 +2,11 @@
 #include "extension/extension-action-list-view.hpp"
 #include "navigation-controller.hpp"
 #include "ui/views/view-utils.hpp"
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QWindow>
 #include <chrono>
+#include <utility>
 
 static const std::chrono::milliseconds THROTTLE_DEBOUNCE_DURATION(300);
 
@@ -120,11 +124,13 @@ void ExtensionViewHost::switchViewType(const RenderModel &model) {
   if (std::holds_alternative<ListModel>(model)) {
     auto *m = new ExtensionListModel(notify, this);
     m->setScope(ViewScope(context(), this));
+    watchDeferredActions(m->deferredActions());
     m_model = m;
     setSearchInteractive(true);
   } else if (std::holds_alternative<GridModel>(model)) {
     auto *m = new ExtensionGridModel(notify, this);
     m->setScope(ViewScope(context(), this));
+    watchDeferredActions(m->deferredActions());
     m_model = m;
     setSearchInteractive(true);
   } else if (std::holds_alternative<RootDetailModel>(model)) {
@@ -271,7 +277,50 @@ void ExtensionViewHost::handleDebouncedSearch() {
   }
 }
 
-bool ExtensionViewHost::inputFilter(QKeyEvent *event) { return ViewHostBase::inputFilter(event); }
+static bool actsOnActionPanel(const QKeyEvent &event) {
+  switch (event.key()) {
+  case Qt::Key_Return:
+  case Qt::Key_Enter:
+    return true;
+  case Qt::Key_Control:
+  case Qt::Key_Shift:
+  case Qt::Key_Alt:
+  case Qt::Key_Meta:
+    return false;
+  default:
+    return event.modifiers().testAnyFlags(Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+  }
+}
+
+void ExtensionViewHost::watchDeferredActions(const DeferredActionsLoader &loader) {
+  connect(&loader, &DeferredActionsLoader::requested, this, &ExtensionViewHost::deferredRequested);
+  connect(&loader, &DeferredActionsLoader::pendingChanged, this, &ExtensionViewHost::replayHeldKeys);
+}
+
+bool ExtensionViewHost::actionsPending() const {
+  if (const auto *list = activeModel<ExtensionListModel>()) return list->deferredActions().pending();
+  if (const auto *grid = activeModel<ExtensionGridModel>()) return grid->deferredActions().pending();
+  return false;
+}
+
+// a press that acts on the action panel waits for the one of the selected item to be loaded
+bool ExtensionViewHost::inputFilter(QKeyEvent *event) {
+  if (actionsPending() && actsOnActionPanel(*event)) {
+    m_heldKeys.emplace_back(event->clone());
+    return true;
+  }
+
+  return ViewHostBase::inputFilter(event);
+}
+
+void ExtensionViewHost::replayHeldKeys() {
+  if (actionsPending()) return;
+
+  auto *window = QGuiApplication::focusWindow();
+  for (const auto &key : std::exchange(m_heldKeys, {})) {
+    if (window) QCoreApplication::sendEvent(window, key.get());
+  }
+}
 
 void ExtensionViewHost::beforePop() {
   if (auto *list = activeModel<ExtensionListModel>()) {

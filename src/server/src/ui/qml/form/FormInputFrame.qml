@@ -23,7 +23,7 @@ Item {
         anchors.fill: parent
         radius: root.radius
         color: "transparent"
-        border.color: Config.withAlpha(root.hasError ? Theme.inputBorderError : root.focused ? Theme.inputBorderFocus : Theme.inputBorder, Config.surfaceOpacity)
+        border.color: root.hasError ? FormInputStyle.errorBorder : root.focused ? FormInputStyle.focusBorder : FormInputStyle.border
         border.width: 1
         opacity: root.dimmed ? 0.5 : 1.0
     }

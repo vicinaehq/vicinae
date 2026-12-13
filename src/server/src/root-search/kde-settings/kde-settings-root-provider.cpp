@@ -18,9 +18,7 @@ EntrypointId KdeSettingsRootItem::uniqueId() const {
   return EntrypointId("kde-settings", m_app->id().remove(".desktop").toStdString());
 }
 
-AccessoryList KdeSettingsRootItem::accessories() const {
-  return {{.text = tr("KDE Settings"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList KdeSettingsRootItem::accessories() const { return {{.text = tr("KDE Settings")}}; }
 
 std::vector<QString> KdeSettingsRootItem::keywords() const { return m_app->keywords(); }
 

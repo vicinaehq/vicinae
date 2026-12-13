@@ -104,6 +104,7 @@ public:
 
 signals:
   void selectionChanged();
+  void actionPanelRefreshed();
   void emptyViewChanged();
   void columnsChanged();
   void aspectRatioChanged();
@@ -116,6 +117,9 @@ protected:
 
   bool resolveSelection(int section, int item, int &sourceIdx, int &itemIdx) const;
   const std::vector<GridSource *> &sources() const { return m_sources; }
+  int totalItemCount() const;
+  int toGlobal(int section, int item) const;
+  void fromGlobal(int globalIdx, int &section, int &item) const;
 
 private:
   struct SectionInfo {
@@ -146,9 +150,7 @@ private:
   int sectionColumns(int sectionIdx) const;
   int nextNonEmptySection(int sectionIdx, int direction) const;
   void selectSectionBoundary(int sectionIdx, bool endOfSection, bool revealHeader = true);
-  int totalItemCount() const;
-  int toGlobal(int section, int item) const;
-  void fromGlobal(int globalIdx, int &section, int &item) const;
+  void applyActionPanel(int sourceIdx, int itemIdx);
 
   ViewScope m_scope;
   std::vector<GridSource *> m_sources;

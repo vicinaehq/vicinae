@@ -29,6 +29,7 @@ private:
   QSocketNotifier *m_notifier = new QSocketNotifier(QSocketNotifier::Type::Read, this);
   std::array<char, 1 << 16> m_buf;
   std::string m_message;
+  std::string m_activeWindow;
 
   Q_OBJECT
 };

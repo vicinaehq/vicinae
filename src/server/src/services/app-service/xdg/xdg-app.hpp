@@ -14,9 +14,13 @@ public:
 
   const xdgpp::DesktopFile &data() const { return m_entry; }
 
-  bool displayable() const override { return m_entry.shouldBeShownInCurrentContext(); }
+  bool displayable() const override;
 
   bool isTerminalApp() const override { return m_entry.terminal(); }
+  bool acceptsUrls() const override {
+    auto const exec = m_entry.exec();
+    return exec && (exec->contains("%u") || exec->contains("%U"));
+  }
   bool isTerminalEmulator() const override { return m_entry.hasCategory("TerminalEmulator"); }
   std::filesystem::path path() const override { return m_entry.path(); };
   QString description() const override { return QString::fromStdString(m_entry.comment().value_or("")); }

@@ -5,6 +5,7 @@
 #include <qnamespace.h>
 #include <ranges>
 #include "dummy-window-manager.hpp"
+#include "services/app-service/app-service.hpp"
 #include "services/window-manager/abstract-window-manager.hpp"
 #include "vicinae.hpp"
 #ifdef Q_OS_LINUX
@@ -12,6 +13,7 @@
 #include "gnome/gnome-window-manager.hpp"
 #include "services/window-manager/kde/kde-window-manager.hpp"
 #include "niri/niri.hpp"
+#include "mango/mango.hpp"
 #include "x11/x11-window-manager.hpp"
 #include "wayland/wayland.hpp"
 #endif
@@ -32,6 +34,7 @@ std::vector<std::unique_ptr<AbstractWindowManager>> WindowManager::createCandida
   candidates.emplace_back(std::make_unique<KDE::WindowManager>());
   candidates.emplace_back(std::make_unique<X11WindowManager>());
   candidates.emplace_back(std::make_unique<Niri::WindowManager>());
+  candidates.emplace_back(std::make_unique<Mango::WindowManager>());
 
   // this implementation is good enough for most standalone wayland compositors
   candidates.emplace_back(std::make_unique<WaylandWindowManager>());
@@ -135,8 +138,10 @@ bool WindowManager::isOnActiveWorkspace(const AbstractWindowManager::AbstractWin
 
 AbstractWindowManager::WindowList WindowManager::findAppWindows(const AbstractApplication &app) const {
   return m_windows | std::views::filter([&](auto &&win) {
-           return app.matchesWindowClass(win->wmClass()) ||
-                  app.displayName().compare(win->title(), Qt::CaseInsensitive) == 0;
+           if (app.matchesWindowClass(win->wmClass())) return true;
+           // title fallback for windows whose class doesn't identify any known app
+           return app.displayName().compare(win->title(), Qt::CaseInsensitive) == 0 &&
+                  !m_appService.findByClass(win->wmClass());
          }) |
          std::ranges::to<std::vector>();
 }
@@ -148,7 +153,7 @@ void WindowManager::updateWindowCache() {
 
 bool WindowManager::isCapable() const { return m_provider->id() != "dummy"; }
 
-WindowManager::WindowManager() {
+WindowManager::WindowManager(const AppService &appService) : m_appService(appService) {
   m_provider = createProvider();
   updateWindowCache();
   updateFocusMemory();

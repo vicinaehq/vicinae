@@ -10,3 +10,6 @@ type names were prefixed to avoid clashing with QtQuick's own WheelHandler.
 The touchpad inertia animation is exposed as an `inertiaScroll` property and
 re-clamped against the target's live bounds on every animation tick, working
 around https://bugs.kde.org/show_bug.cgi?id=508229.
+On macOS (`Q_OS_MACOS`), `inertiaScroll` defaults to `false` (the OS provides
+momentum events) and precise `pixelDelta` events apply directly without smooth-scroll
+animation.

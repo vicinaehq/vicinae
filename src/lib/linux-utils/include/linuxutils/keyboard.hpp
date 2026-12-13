@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -55,6 +56,10 @@ public:
   void typeText(std::string_view text);
   void setKeyDelay(int us) { m_keyDelayUs = us; }
   void setKeymap(const xkb_rule_names *rules);
+  void setKeyPressHandler(std::function<void(int code)> handler) { m_keyPressHandler = std::move(handler); }
+
+  // another program holding an exclusive grab is the one forwarding our keys, through its own device
+  bool isGrabbed() const;
 
   int fd() const { return m_fd; }
   std::optional<std::string> error() const { return m_error; }
@@ -82,5 +87,6 @@ private:
   xkb_context *m_xkbCtx = nullptr;
   xkb_keymap *m_xkbKeymap = nullptr;
   std::array<KeyRecord, CHARMAP_SIZE> m_charMap{};
+  std::function<void(int code)> m_keyPressHandler;
 };
 } // namespace linuxutils

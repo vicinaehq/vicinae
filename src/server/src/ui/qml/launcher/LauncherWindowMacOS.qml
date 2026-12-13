@@ -4,7 +4,9 @@ import Vicinae
 
 LauncherWindow {
     id: root
-    appearance: LauncherAppearanceMacOS {}
+    appearance: LauncherAppearanceMacOS {
+        active: root.active
+    }
     searchBarComponent: SearchBarMacOS {
         commandView: root.commandView
     }
@@ -24,7 +26,6 @@ LauncherWindow {
     maximumHeight: _contentH
 
     onAboutToShow: Launcher.prepareShow()
-    onShown: Launcher.finalizeShow()
 
     MacOSWindow.enabled: true
     MacOSWindow.cornerRadius: cornerRadius

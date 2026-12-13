@@ -3,6 +3,13 @@ import QtQuick
 import Vicinae
 
 QtObject {
+    readonly property color hover: Config.withAlpha(Theme.foreground, Theme.isDark ? 0.045 : 0.035)
+
+    function selection(active: bool): color {
+        const opacity = Theme.isDark ? (active ? 0.08 : 0.05) : (active ? 0.08 : 0.045);
+        return Config.withAlpha(Theme.foreground, opacity);
+    }
+
     function tint(color: color, opacity: real): color {
         if (!Config.blurEnabled || opacity <= 0 || opacity >= 1)
             return Config.withAlpha(color, opacity);

@@ -15,6 +15,7 @@
 #include <sys/epoll.h>
 #include <unistd.h>
 #include <algorithm>
+#include <utility>
 
 static constexpr size_t MAX_BUFFER_SIZE = 32;
 static constexpr uint32_t MAX_MESSAGE_SIZE = 64 * 1024;
@@ -87,6 +88,9 @@ SnippetService::SnippetService(snippet_gen::RpcTransport &transport)
       m_keymap(xkb_keymap_new_from_names(m_xkb, nullptr, XKB_KEYMAP_COMPILE_NO_FLAGS)),
       m_kbState(xkb_state_new(m_keymap)) {
   m_text.reserve(MAX_BUFFER_SIZE);
+  m_keyboard.setKeyPressHandler([this](int code) {
+    if (m_mirrored) { m_echoes.push_back(code); }
+  });
 }
 
 std::vector<std::string> SnippetService::enumerateDevices(const char *property) {
@@ -142,6 +146,7 @@ std::expected<void, std::string> SnippetService::resetContext() {
 std::expected<void, std::string> SnippetService::injectExpand(snippet_gen::InjectExpandRequest req) {
   using Mod = linuxutils::UInputKeyboard::Modifier;
 
+  m_mirrored = m_keyboard.isGrabbed();
   m_keyboard.repeatKey(KEY_BACKSPACE, req.charsToDelete);
 
   if (req.prePasteDelayUs > 0) { usleep(req.prePasteDelayUs); }
@@ -163,6 +168,7 @@ std::expected<void, std::string> SnippetService::injectExpand(snippet_gen::Injec
 }
 
 std::expected<void, std::string> SnippetService::injectUndo(snippet_gen::InjectUndoRequest req) {
+  m_mirrored = m_keyboard.isGrabbed();
   drainInputEvents();
 
   for (int i = 0; i < req.backspaceCount; ++i) {
@@ -179,6 +185,7 @@ std::expected<void, std::string> SnippetService::injectUndo(snippet_gen::InjectU
 
 std::expected<void, std::string> SnippetService::injectPaste(snippet_gen::InjectPasteRequest req) {
   using Mod = linuxutils::UInputKeyboard::Modifier;
+  m_mirrored = m_keyboard.isGrabbed();
   m_keyboard.sendKey(KEY_V, static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
   return {};
 }
@@ -198,6 +205,7 @@ void SnippetService::drainInputEvents() {
     while (poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
       input_event ev{};
       if (read(dev.fd, &ev, sizeof(ev)) < static_cast<ssize_t>(sizeof(ev))) break;
+      consumeEcho(ev);
     }
   }
 }
@@ -215,8 +223,23 @@ bool SnippetService::checkInputInterrupt() {
     if (read(fd, &ev, sizeof(ev)) < static_cast<ssize_t>(sizeof(ev))) continue;
 
     if (it->type == DeviceType::Pointer) return true;
+    if (consumeEcho(ev)) continue;
     if (ev.type == EV_KEY && ev.value == 1) return true;
   }
+  return false;
+}
+
+// a program grabbing our virtual keyboard re-emits what we inject through its own device: recognize
+// these keys by their order so they are not mistaken for user input
+bool SnippetService::consumeEcho(const input_event &ev) {
+  if (m_echoes.empty() || ev.type != EV_KEY || ev.value != 1) return false;
+
+  if (std::cmp_equal(ev.code, m_echoes.front())) {
+    m_echoes.pop_front();
+    return true;
+  }
+
+  m_echoes.clear();
   return false;
 }
 
@@ -433,6 +456,7 @@ void SnippetService::listen(snippet_gen::Server &rpcServer) {
 
       if (it->type == DeviceType::Pointer) continue;
       if (inputEv.type != EV_KEY) { continue; }
+      if (consumeEcho(inputEv)) continue;
 
       const xkb_keycode_t keycode = inputEv.code + 8;
 

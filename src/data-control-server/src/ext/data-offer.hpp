@@ -2,6 +2,7 @@
 #include "wayland/display.hpp"
 #include "selection.hpp"
 #include "ext-data-control-v1-client-protocol.h"
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -22,7 +23,7 @@ public:
    * The caller is responsible for the cleaning of this file after they are done
    * processing it.
    */
-  std::string receive(const std::string &mime) override;
+  std::optional<std::string> receive(const std::string &mime) override;
   const std::vector<std::string> &mimes() const override;
   ext_data_control_offer_v1 *pointer() const { return _offer; }
 

@@ -45,7 +45,7 @@ SelectableDelegate {
                 anchors.verticalCenterOffset: -10
                 text: root.highlight(root.calcQuestion)
                 textFormat: Text.StyledText
-                color: root.selected ? Theme.listItemSelectionFg : Theme.foreground
+                color: root.selected ? root.appearance.selectedText : Theme.foreground
                 font.pointSize: Theme.regularFontSize * 1.5
                 font.weight: Font.Medium
                 elide: Text.ElideRight
@@ -59,7 +59,7 @@ SelectableDelegate {
                 anchors.bottomMargin: 16
                 width: Math.min(implicitWidth, parent.width)
                 text: root.calcQuestionUnit || qsTr("Expression")
-                contentColor: root.selected ? Theme.listItemSelectionFg : Theme.foreground
+                contentColor: root.selected ? root.appearance.selectedText : Theme.foreground
             }
         }
 
@@ -104,7 +104,7 @@ SelectableDelegate {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: -10
                 text: root.calcAnswer
-                color: root.selected ? Theme.listItemSelectionFg : Theme.foreground
+                color: root.selected ? root.appearance.selectedText : Theme.foreground
                 font.pointSize: Theme.regularFontSize * 1.5
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -118,7 +118,7 @@ SelectableDelegate {
                 anchors.bottomMargin: 16
                 width: Math.min(implicitWidth, parent.width)
                 text: root.calcAnswerUnit || qsTr("Result")
-                contentColor: root.selected ? Theme.listItemSelectionFg : Theme.foreground
+                contentColor: root.selected ? root.appearance.selectedText : Theme.foreground
             }
         }
     }

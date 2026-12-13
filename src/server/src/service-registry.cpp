@@ -1,5 +1,7 @@
+#include "services/notes/notes-store.hpp"
 #include "services/ai/conversation-store.hpp"
 #include "service-registry.hpp"
+#include "services/ai-commands/ai-command-store.hpp"
 #include "services/dictation/dictation-service.hpp"
 #ifdef Q_OS_LINUX
 #include "services/input-server/linux-input-server.hpp"
@@ -16,6 +18,7 @@
 #include "services/browser-extension-service.hpp"
 #include "services/power-manager/power-manager.hpp"
 #include "services/tray-host/abstract-tray-host.hpp"
+#include "services/trash/abstract-trash.hpp"
 #include "services/script-command/script-command-service.hpp"
 #include "services/shortcut/shortcut-service.hpp"
 #include "services/calculator-service/calculator-service.hpp"
@@ -41,6 +44,7 @@
 #include "services/file-chooser/file-chooser-service.hpp"
 #include "services/news/news-service.hpp"
 #include "services/ai/ai-service.hpp"
+#include "services/ai/background-queue.hpp"
 #include "services/ai/tool-registry.hpp"
 #include "extension/headless-command-runner.hpp"
 #include "services/local-model-registry/local-model-registry.hpp"
@@ -77,6 +81,7 @@ OAuthService *ServiceRegistry::oauthService() const { return m_oauthService.get(
 PowerManager *ServiceRegistry::powerManager() const { return m_powerManager.get(); }
 
 AbstractTrayHost *ServiceRegistry::trayHost() const { return m_trayHost.get(); }
+AbstractTrash *ServiceRegistry::trash() const { return m_trash.get(); }
 
 ScriptCommandService *ServiceRegistry::scriptDb() const { return m_scriptCommandService.get(); }
 
@@ -116,6 +121,12 @@ void ServiceRegistry::setTools(std::unique_ptr<AI::ToolRegistry> registry) { m_t
 
 void ServiceRegistry::setAI(std::unique_ptr<AI::Service> service) { m_ai = std::move(service); }
 
+AI::BackgroundQueue *ServiceRegistry::aiBackgroundQueue() const { return m_aiBackgroundQueue.get(); }
+
+void ServiceRegistry::setAiBackgroundQueue(std::unique_ptr<AI::BackgroundQueue> queue) {
+  m_aiBackgroundQueue = std::move(queue);
+}
+
 LocalModelRegistry *ServiceRegistry::localModels() const { return m_localModels.get(); }
 
 void ServiceRegistry::setLocalModels(std::unique_ptr<LocalModelRegistry> registry) {
@@ -126,6 +137,12 @@ DictationService *ServiceRegistry::dictation() const { return m_dictation.get();
 
 void ServiceRegistry::setDictation(std::unique_ptr<DictationService> service) {
   m_dictation = std::move(service);
+}
+
+AiCommandStore *ServiceRegistry::aiCommands() const { return m_aiCommands.get(); }
+
+void ServiceRegistry::setAiCommands(std::unique_ptr<AiCommandStore> store) {
+  m_aiCommands = std::move(store);
 }
 
 UpdateService *ServiceRegistry::updateService() const { return m_updateService.get(); }
@@ -143,6 +160,8 @@ void ServiceRegistry::setPowerManager(std::unique_ptr<PowerManager> powman) {
 void ServiceRegistry::setTrayHost(std::unique_ptr<AbstractTrayHost> service) {
   m_trayHost = std::move(service);
 }
+
+void ServiceRegistry::setTrash(std::unique_ptr<AbstractTrash> service) { m_trash = std::move(service); }
 
 void ServiceRegistry::setWindowManager(std::unique_ptr<WindowManager> manager) {
   m_windowManager = std::move(manager);
@@ -277,3 +296,6 @@ void ServiceRegistry::setGlobalShortcuts(std::unique_ptr<GlobalShortcutService> 
 }
 
 ServiceRegistry *ServiceRegistry::instance() { return s_instance; }
+
+Notes::Store *ServiceRegistry::notes() const { return m_notes.get(); }
+void ServiceRegistry::setNotes(std::unique_ptr<Notes::Store> store) { m_notes = std::move(store); }

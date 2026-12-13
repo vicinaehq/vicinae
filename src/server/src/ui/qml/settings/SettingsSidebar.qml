@@ -9,6 +9,9 @@ Item {
 
     property bool nativeSurface: false
     property real topInset: 0
+    property color selectionFill: Theme.listItemSelectionBg
+    property color selectionText: Theme.listItemSelectionFg
+    property color hoverFill: Config.withAlpha(Theme.listItemHoverBg, 1)
 
     readonly property real _searchZoneHeight: topInset + 46
     readonly property real _edgeHeight: _searchZoneHeight - 6
@@ -210,11 +213,9 @@ Item {
                     backgroundColor: root.nativeSurface ? "transparent" : Theme.background
                     color: {
                         if (navItem._selected)
-                            return Theme.listItemSelectionBg;
-                        if (itemHover.hovered && HoverActivation.active) {
-                            const h = Theme.listItemHoverBg;
-                            return Qt.rgba(h.r, h.g, h.b, root.nativeSurface ? 0.6 : 1);
-                        }
+                            return root.selectionFill;
+                        if (itemHover.hovered && HoverActivation.active)
+                            return root.hoverFill;
                         return root.nativeSurface ? "transparent" : Theme.background;
                     }
 
@@ -226,14 +227,14 @@ Item {
                         opacity: navItem._enabled ? 1.0 : 0.5
 
                         ViciImage {
-                            source: navItem.model.kind === "core" ? Img.icon(navItem.model.icon).withFillColor(navItem._selected ? Theme.listItemSelectionFg : Theme.textMuted) : navItem.model.iconSource
+                            source: navItem.model.kind === "core" ? Img.icon(navItem.model.icon).withFillColor(navItem._selected ? root.selectionText : Theme.textMuted) : navItem.model.iconSource
                             Layout.preferredWidth: 18
                             Layout.preferredHeight: 18
                         }
 
                         Text {
                             text: navItem.model.label
-                            color: navItem._selected ? Theme.listItemSelectionFg : Theme.foreground
+                            color: navItem._selected ? root.selectionText : Theme.foreground
                             font.pointSize: Theme.regularFontSize
                             elide: Text.ElideRight
                             Layout.fillWidth: true
