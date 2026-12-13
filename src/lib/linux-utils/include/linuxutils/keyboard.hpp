@@ -54,6 +54,8 @@ public:
   void sendKey(int code, int mods);
   void repeatKey(int code, int n);
   void typeText(std::string_view text);
+  // the key typing `c` without modifiers in the current keymap
+  std::optional<int> keyFor(char c) const;
   void setKeyDelay(int us) { m_keyDelayUs = us; }
   void setKeymap(const xkb_rule_names *rules);
   void setKeyPressHandler(std::function<void(int code)> handler) { m_keyPressHandler = std::move(handler); }

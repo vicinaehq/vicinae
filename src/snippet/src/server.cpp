@@ -150,7 +150,8 @@ std::expected<void, std::string> SnippetService::injectExpand(snippet_gen::Injec
   m_keyboard.repeatKey(KEY_BACKSPACE, req.charsToDelete);
 
   if (req.prePasteDelayUs > 0) { usleep(req.prePasteDelayUs); }
-  m_keyboard.sendKey(KEY_V, static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
+  m_keyboard.sendKey(m_keyboard.keyFor('v').value_or(KEY_V),
+                     static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
 
   if (req.cursorLeftMoves > 0) {
     drainInputEvents();
@@ -186,7 +187,8 @@ std::expected<void, std::string> SnippetService::injectUndo(snippet_gen::InjectU
 std::expected<void, std::string> SnippetService::injectPaste(snippet_gen::InjectPasteRequest req) {
   using Mod = linuxutils::UInputKeyboard::Modifier;
   m_mirrored = m_keyboard.isGrabbed();
-  m_keyboard.sendKey(KEY_V, static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
+  m_keyboard.sendKey(m_keyboard.keyFor('v').value_or(KEY_V),
+                     static_cast<int>(req.terminal ? (Mod::Ctrl | Mod::Shift) : Mod::Ctrl));
   return {};
 }
 

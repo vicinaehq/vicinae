@@ -173,6 +173,15 @@ void UInputKeyboard::typeText(std::string_view text) {
   }
 }
 
+std::optional<int> UInputKeyboard::keyFor(char c) const {
+  const auto idx = static_cast<unsigned char>(c);
+  if (idx >= CHARMAP_SIZE) return std::nullopt;
+
+  const auto &entry = m_charMap.at(idx);
+  if (entry.code == 0 || entry.mods != 0) return std::nullopt;
+  return static_cast<int>(entry.code);
+}
+
 void UInputKeyboard::applyMods(int mods) {
   const auto m = static_cast<Modifier>(mods);
   if ((m & Modifier::Ctrl) != Modifier::None) { keydown(KEY_LEFTCTRL); }
