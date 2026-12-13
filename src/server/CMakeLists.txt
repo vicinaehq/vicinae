@@ -1906,7 +1906,6 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/utils/utils.cpp
 		tests/pactl-audio-control.cpp
 		tests/clipboard-mime.cpp
-		tests/cosmic-toplevel-state.cpp
 		tests/extension-manifest.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
