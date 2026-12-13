@@ -15,6 +15,7 @@
 #include "niri/niri.hpp"
 #include "mango/mango.hpp"
 #include "x11/x11-window-manager.hpp"
+#include "cosmic/cosmic.hpp"
 #include "wayland/wayland.hpp"
 #endif
 #ifdef Q_OS_MACOS
@@ -35,6 +36,7 @@ std::vector<std::unique_ptr<AbstractWindowManager>> WindowManager::createCandida
   candidates.emplace_back(std::make_unique<X11WindowManager>());
   candidates.emplace_back(std::make_unique<Niri::WindowManager>());
   candidates.emplace_back(std::make_unique<Mango::WindowManager>());
+  candidates.emplace_back(std::make_unique<Cosmic::WindowManager>());
 
   // this implementation is good enough for most standalone wayland compositors
   candidates.emplace_back(std::make_unique<WaylandWindowManager>());

@@ -1249,8 +1249,12 @@ if (UNIX AND NOT APPLE)
 		src/services/window-manager/gnome/gnome-window.cpp
 		src/services/window-manager/gnome/gnome-workspace.cpp
 		src/services/window-manager/gnome/gnome-listener.cpp
-		src/services/window-manager/abstract-wayland-window-manager.cpp
-		src/services/window-manager/wayland/wayland.cpp
+	src/services/window-manager/abstract-wayland-window-manager.cpp
+	src/services/window-manager/cosmic/cosmic-toplevel-state.hpp
+	src/services/window-manager/cosmic/cosmic-toplevel-state.cpp
+	src/services/window-manager/cosmic/cosmic.hpp
+	src/services/window-manager/cosmic/cosmic.cpp
+	src/services/window-manager/wayland/wayland.cpp
 		src/services/window-manager/kde/kde-window-manager.hpp
 		src/services/window-manager/kde/kde-window-manager.cpp
 		src/services/window-manager/x11/x11-window-manager.cpp
@@ -1284,6 +1288,16 @@ if (UNIX AND NOT APPLE)
 	wayland_system_protocol(EXT_DATA_CONTROL_XML "staging/ext-data-control/ext-data-control-v1.xml")
 	wayland_system_protocol(KEYBOARD_SHORTCUTS_INHIBIT_XML "unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml")
 	wayland_system_protocol(XDG_ACTIVATION_XML "staging/xdg-activation/xdg-activation-v1.xml")
+
+	# cosmic window management: cosmic protocols reference the ext toplevel and workspace
+	# interfaces, so their symbols need to be generated as well
+	wayland_system_protocol(EXT_FOREIGN_TOPLEVEL_LIST_XML "staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml")
+	wayland_system_protocol(EXT_WORKSPACE_XML "staging/ext-workspace/ext-workspace-v1.xml")
+	wayland_generate_protocol(${EXT_FOREIGN_TOPLEVEL_LIST_XML})
+	wayland_generate_protocol(${EXT_WORKSPACE_XML})
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-workspace-unstable-v1.xml)
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-toplevel-info-unstable-v1.xml)
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-toplevel-management-unstable-v1.xml)
 
 	list(APPEND LIBS xkbcommon xkbcommon-x11)
 
@@ -1903,6 +1917,8 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/internal/keyboard/keybind-manager.cpp
 		src/services/builtin-icon/builtin-icon.hpp
 		src/services/builtin-icon/builtin-icon.cpp
+		src/services/window-manager/cosmic/cosmic-toplevel-state.hpp
+		src/services/window-manager/cosmic/cosmic-toplevel-state.cpp
 		src/services/audio-control/pactl/pactl-audio-control.cpp
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
