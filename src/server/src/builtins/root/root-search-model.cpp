@@ -7,6 +7,7 @@
 #include "services/calculator-service/calculator-service.hpp"
 #include "services/files-service/file-service.hpp"
 #include "services/news/news-service.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include "theme/theme.hpp"
 #include <algorithm>
 #include <filesystem>
@@ -62,6 +63,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
       m_appDb(scope.services()->appDb()), m_newsService(scope.services()->newsService()),
       m_updateService(scope.services()->updateService()), m_calculator(scope.services()->calculatorService()),
       m_fileService(scope.services()->fileService()), m_config(scope.services()->config()),
+      m_searchIndex(scope.services()->searchIndex()),
       m_fileSearchEnabled(m_config->value().searchFilesInRoot) {
 
   setScope(scope);
@@ -82,6 +84,9 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
 
   connect(m_manager, &RootItemManager::metadataChanged, this, &RootSearchModel::refresh);
   connect(m_manager, &RootItemManager::itemsChanged, this, &RootSearchModel::refresh);
+  if (m_searchIndex) {
+    connect(m_searchIndex, &search_index::SearchIndexService::itemsChanged, this, &RootSearchModel::refresh);
+  }
   connect(m_newsService, &NewsService::itemsChanged, this, &RootSearchModel::refresh);
   connect(m_updateService, &UpdateService::updateChanged, this, &RootSearchModel::refresh);
 
@@ -100,6 +105,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   m_newsSource = new RootNewsSection;
   m_favoritesSource = new RootFavoritesSection(m_manager);
   m_resultsSource = new RootResultsSection(m_manager);
+  m_indexSource = new RootIndexSection;
   m_filesSource = new RootFilesSection(m_appDb);
   m_fallbackSource = new RootFallbackSection(m_manager);
 
@@ -110,6 +116,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   addSource(m_newsSource);
   addSource(m_favoritesSource);
   addSource(m_resultsSource);
+  addSource(m_indexSource);
   addSource(m_filesSource);
   addSource(m_fallbackSource);
 
@@ -152,6 +159,7 @@ bool RootSearchModel::rerunSearch() {
       m_linkSource->setLink({});
       m_resultsSource->setItems({});
       m_resultsSource->setQueryEmpty(false);
+      m_indexSource->setItems({});
       m_filesSource->setFiles({{std::filesystem::path(m_query), 1.0}});
       m_newsSource->setItems({});
       m_favoritesSource->setItems({});
@@ -179,12 +187,25 @@ bool RootSearchModel::rerunSearch() {
                                                                    : std::nullopt);
     m_newsSource->setItems(m_newsService->activeItems());
     m_favoritesSource->setItems(m_manager->queryFavorites());
+    m_indexSource->setItems({});
     m_fallbackSource->setItems({});
   } else {
     m_manager->search(text, scored);
     m_updateSource->setUpdate({});
     m_newsSource->setItems({});
     m_favoritesSource->setItems({});
+
+    if (m_searchIndex && !m_searchIndex->isEmpty()) {
+      auto scoredIndex = m_searchIndex->search(m_query, {.limit = 25});
+      std::vector<search_index::IndexedItem> indexItems;
+      indexItems.reserve(scoredIndex.size());
+      for (auto &scoredItem : scoredIndex) {
+        indexItems.emplace_back(std::move(scoredItem.item));
+      }
+      m_indexSource->setItems(std::move(indexItems));
+    } else {
+      m_indexSource->setItems({});
+    }
 
     bool const awaitingFiles = fileSearchApplicable() && !m_hasFileResults;
     m_fallbackSource->setItems(awaitingFiles ? std::vector<std::shared_ptr<RootItem>>{}
