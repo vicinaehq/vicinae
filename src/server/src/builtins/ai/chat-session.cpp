@@ -351,6 +351,8 @@ void ChatSession::setInitialModel(std::string_view model, std::optional<std::str
   m_reasoningEffort = std::move(effort);
   m_presetReasoning = m_reasoningEffort.has_value();
   selectModel(QString::fromStdString(*m_reasoningModel));
+  // The model may not be listed yet, in which case selecting it does not refresh the levels.
+  refreshReasoning();
 }
 
 void ChatSession::selectModel(const QString &compositeId) {
@@ -421,8 +423,8 @@ void ChatSession::refreshReasoning() {
   if (m_selectedModel) {
     if (auto *provider = m_aiService->getProviderById(m_selectedModel->provider)) {
       provider->prepareReasoning(m_selectedModel->id);
+      if (provider->reasoningDiscovered(m_selectedModel->id)) m_presetReasoning = false;
       if (const auto options = provider->reasoningOptions(m_selectedModel->id)) {
-        m_presetReasoning = false;
         if (!m_reasoningEffort || !options->offers(*m_reasoningEffort)) m_reasoningEffort = options->current;
         QVariantList items;
         items.reserve(options->choices.size());

@@ -970,9 +970,13 @@ void AcpProvider::readSessionConfig(const std::string &sessionId, std::string_vi
       if (auto model = fromJson<std::string>(option.currentValue->str)) session->model = std::move(*model);
   }
   session->reasoning = acp::reasoningOptions(*options);
+  auto discovered = session->reasoning;
   const auto previous = m_reasoning.find(session->model);
-  if (previous != m_reasoning.end() && previous->second == session->reasoning) return;
-  m_reasoning[session->model] = session->reasoning;
+  // The level a turn chose is not a default: other conversations keep the one discovery reported.
+  if (!session->fresh && previous != m_reasoning.end() && previous->second && discovered)
+    discovered->current = previous->second->current;
+  if (previous != m_reasoning.end() && previous->second == discovered) return;
+  m_reasoning.insert_or_assign(session->model, std::move(discovered));
   emit modelsUpdated();
 }
 
@@ -991,6 +995,10 @@ void AcpProvider::applyModelSwitch(const std::string &sessionId, const std::stri
 std::optional<ReasoningOptions> AcpProvider::reasoningOptions(std::string_view modelId) const {
   const auto entry = m_reasoning.find(std::string(modelId));
   return entry == m_reasoning.end() ? std::nullopt : entry->second;
+}
+
+bool AcpProvider::reasoningDiscovered(std::string_view modelId) const {
+  return m_reasoning.contains(std::string(modelId));
 }
 
 void AcpProvider::prepareReasoning(std::string_view modelId) {

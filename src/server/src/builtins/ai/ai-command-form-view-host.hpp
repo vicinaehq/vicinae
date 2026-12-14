@@ -86,6 +86,7 @@ private:
   QString m_modelId;
   std::optional<std::string> m_reasoningEffort;
   std::optional<AI::ReasoningOptions> m_reasoningOptions;
+  bool m_reasoningDiscovered = false;
   QVariantList m_reasoningItems;
   QVariantMap m_currentReasoning;
   AiCommandStore::Output m_output = AiCommandStore::Output::Paste;

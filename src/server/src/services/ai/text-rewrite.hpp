@@ -44,6 +44,7 @@ public:
 
 private:
   void complete();
+  bool thinksLonger(const AI::ModelRef &model, const std::optional<std::string> &effort) const;
   void fail(const QString &reason);
   void release();
 

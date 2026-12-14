@@ -164,12 +164,14 @@ void AiCommandFormViewHost::refreshReasoning() {
   m_reasoningItems.clear();
   m_currentReasoning.clear();
   m_reasoningOptions.reset();
+  m_reasoningDiscovered = false;
 
   const auto ref = AI::ModelRef::fromString(m_modelId.toStdString());
   auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
   if (provider && !m_currentModel.isEmpty()) {
     provider->prepareReasoning(ref->id);
     m_reasoningOptions = provider->reasoningOptions(ref->id);
+    m_reasoningDiscovered = provider->reasoningDiscovered(ref->id);
   }
   if (m_reasoningOptions) {
     QVariantList items;
@@ -270,7 +272,8 @@ void AiCommandFormViewHost::submit() {
       .reasoningEffort = m_reasoningEffort,
   };
   // Keep the saved effort while the model's options are unknown; otherwise save what the form shows.
-  if (m_reasoningOptions && command.reasoningEffort && !m_reasoningOptions->offers(*command.reasoningEffort))
+  if (m_reasoningDiscovered && command.reasoningEffort &&
+      (!m_reasoningOptions || !m_reasoningOptions->offers(*command.reasoningEffort)))
     command.reasoningEffort.reset();
 
   if (edited) {

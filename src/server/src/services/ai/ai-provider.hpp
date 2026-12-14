@@ -345,6 +345,8 @@ public:
   virtual std::optional<ReasoningOptions> reasoningOptions(std::string_view modelId) const {
     return std::nullopt;
   }
+  /** Whether `reasoningOptions` is final for this model, rather than not discovered yet. */
+  virtual bool reasoningDiscovered(std::string_view modelId) const { return true; }
 
   /**
    * The use announced by `preloadModel` will not happen.
