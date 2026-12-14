@@ -159,7 +159,6 @@ void AiCommandFormViewHost::selectModel(const QVariantMap &item) {
   emit modelsChanged();
 }
 
-// Only the dropdown follows discovery here. The saved effort is reconciled with the options on submit.
 void AiCommandFormViewHost::refreshReasoning() {
   m_reasoningItems.clear();
   m_currentReasoning.clear();
@@ -173,15 +172,20 @@ void AiCommandFormViewHost::refreshReasoning() {
     m_reasoningOptions = provider->reasoningOptions(ref->id);
     m_reasoningDiscovered = provider->reasoningDiscovered(ref->id);
   }
-  if (m_reasoningOptions) {
+  if (m_reasoningOptions || (!m_reasoningDiscovered && m_reasoningEffort)) {
     QVariantList items;
-    items.reserve(static_cast<qsizetype>(m_reasoningOptions->choices.size()) + 1);
     items.emplaceBack(qml::makeDropdownItem(AUTOMATIC_EFFORT_ID, tr("Automatic")));
-    for (const auto &choice : m_reasoningOptions->choices) {
-      auto item =
-          qml::makeDropdownItem(QString::fromStdString(choice.id), QString::fromStdString(choice.name));
-      if (choice.id == m_reasoningEffort) m_currentReasoning = item;
-      items.emplaceBack(std::move(item));
+    if (m_reasoningOptions) {
+      for (const auto &choice : m_reasoningOptions->choices) {
+        auto item =
+            qml::makeDropdownItem(QString::fromStdString(choice.id), QString::fromStdString(choice.name));
+        if (choice.id == m_reasoningEffort) m_currentReasoning = item;
+        items.emplaceBack(std::move(item));
+      }
+    } else {
+      const auto saved = QString::fromStdString(*m_reasoningEffort);
+      m_currentReasoning = qml::makeDropdownItem(saved, saved);
+      items.emplaceBack(m_currentReasoning);
     }
     m_reasoningItems = {QVariantMap{{QStringLiteral("items"), items}}};
     if (m_currentReasoning.isEmpty()) m_currentReasoning = items.front().toMap();
@@ -190,10 +194,9 @@ void AiCommandFormViewHost::refreshReasoning() {
 }
 
 void AiCommandFormViewHost::selectReasoning(const QString &id) {
-  if (!m_reasoningOptions) return;
   if (id == AUTOMATIC_EFFORT_ID) {
     m_reasoningEffort.reset();
-  } else if (auto effort = id.toStdString(); m_reasoningOptions->offers(effort)) {
+  } else if (auto effort = id.toStdString(); m_reasoningOptions && m_reasoningOptions->offers(effort)) {
     m_reasoningEffort = std::move(effort);
   } else {
     return;
@@ -271,7 +274,6 @@ void AiCommandFormViewHost::submit() {
       .output = m_output,
       .reasoningEffort = m_reasoningEffort,
   };
-  // Keep the saved effort while the model's options are unknown; otherwise save what the form shows.
   if (m_reasoningDiscovered && command.reasoningEffort &&
       (!m_reasoningOptions || !m_reasoningOptions->offers(*command.reasoningEffort)))
     command.reasoningEffort.reset();

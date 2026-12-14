@@ -53,22 +53,15 @@ std::optional<ListItemDetail> AiCommandsViewHost::displayDetail(const ItemType &
       {QStringLiteral("value"), modelName(command).value_or(tr("Unavailable"))},
   });
   if (command.reasoningEffort) {
-    // An effort the model does not offer is dropped when the command runs, so it is not shown.
     const auto ref = AI::ModelRef::fromString(command.model);
-    auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
-    // Discovery updates the models, which reloads the list with the level's name.
-    if (provider) provider->prepareReasoning(ref->id);
-    std::optional<QString> effort;
-    if (!provider || !provider->reasoningDiscovered(ref->id)) {
-      effort = QString::fromStdString(*command.reasoningEffort);
-    } else if (const auto options = provider->reasoningOptions(ref->id)) {
+    const auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+    if (const auto options = provider ? provider->reasoningOptions(ref->id) : std::nullopt) {
       const auto choice =
           std::ranges::find(options->choices, *command.reasoningEffort, &AI::ReasoningChoice::id);
-      if (choice != options->choices.end()) effort = QString::fromStdString(choice->name);
+      if (choice != options->choices.end())
+        meta.append(QVariantMap{{QStringLiteral("label"), tr("Reasoning effort")},
+                                {QStringLiteral("value"), QString::fromStdString(choice->name)}});
     }
-    if (effort)
-      meta.append(
-          QVariantMap{{QStringLiteral("label"), tr("Reasoning effort")}, {QStringLiteral("value"), *effort}});
   }
   meta.append(QVariantMap{
       {QStringLiteral("label"), tr("Output")},

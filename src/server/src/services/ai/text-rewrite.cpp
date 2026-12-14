@@ -72,7 +72,7 @@ void TextRewrite::start(const Request &request) {
   const auto inputSize = static_cast<qsizetype>(request.prompt.size());
   AI::ChatCompletionPayload payload{.thinking = AI::ThinkingMode::None,
                                     .reasoningEffort = request.reasoningEffort,
-                                    .reasoningEffortPreset = true,
+                                    .reasoningEffortPreset = request.reasoningEffort.has_value(),
                                     .maxOutputTokens = std::max(MIN_OUTPUT_TOKENS, 2 * inputSize),
                                     .oneShot = true};
   payload.messages.reserve(2);

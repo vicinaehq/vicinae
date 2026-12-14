@@ -972,9 +972,14 @@ void AcpProvider::readSessionConfig(const std::string &sessionId, std::string_vi
   session->reasoning = acp::reasoningOptions(*options);
   auto discovered = session->reasoning;
   const auto previous = m_reasoning.find(session->model);
-  // The level a turn chose is not a default: other conversations keep the one discovery reported.
-  if (!session->fresh && previous != m_reasoning.end() && previous->second && discovered)
-    discovered->current = previous->second->current;
+  // Keep turn-specific choices local to their session.
+  if (!session->fresh && discovered) {
+    discovered->current.reset();
+    if (previous != m_reasoning.end() && previous->second) {
+      const auto &level = previous->second->current;
+      if (level && discovered->offers(*level)) discovered->current = level;
+    }
+  }
   if (previous != m_reasoning.end() && previous->second == discovered) return;
   m_reasoning.insert_or_assign(session->model, std::move(discovered));
   emit modelsUpdated();
@@ -990,6 +995,7 @@ void AcpProvider::applyModelSwitch(const std::string &sessionId, const std::stri
     return;
   }
   session->reasoning = reasoningOptions(model);
+  if (m_reasoning.try_emplace(model, std::nullopt).second) emit modelsUpdated();
 }
 
 std::optional<ReasoningOptions> AcpProvider::reasoningOptions(std::string_view modelId) const {
@@ -1004,32 +1010,35 @@ bool AcpProvider::reasoningDiscovered(std::string_view modelId) const {
 void AcpProvider::prepareReasoning(std::string_view modelId) {
   const std::string model(modelId);
   if (!m_available || m_reasoning.contains(model) || !m_preparingModels.emplace(model).second) return;
-  connectAgent([this, model](std::expected<void, ProviderStatus> ready) {
-    if (!ready) {
+  const auto finish = [this, model] {
+    if (reasoningDiscovered(model))
       m_preparingModels.erase(model);
+    else
+      QTimer::singleShot(std::chrono::seconds(2), this, [this, model] { m_preparingModels.erase(model); });
+    updateIdle();
+  };
+  connectAgent([this, model, finish](std::expected<void, ProviderStatus> ready) {
+    if (!ready) {
+      finish();
       return;
     }
-    newSession([this, model](std::expected<std::string, RpcError> id) {
+    newSession([this, model, finish](std::expected<std::string, RpcError> id) {
       if (!id) {
-        m_preparingModels.erase(model);
+        finish();
         return;
       }
       auto *session = findSession(*id);
       if (!session || session->model == model || !m_modelOption) {
-        m_reasoning.try_emplace(model, std::nullopt);
-        m_preparingModels.erase(model);
-        updateIdle();
+        finish();
         return;
       }
       session->busy = true;
       request(
           "session/set_config_option", toJson(acp::SetConfigOptionParams{*id, *m_modelOption, model}),
-          [this, id = *id, model](Response response) {
+          [this, id = *id, model, finish](Response response) {
             if (response) applyModelSwitch(id, model, *response);
             if (auto *session = findSession(id)) session->busy = false;
-            m_reasoning.try_emplace(model, std::nullopt);
-            m_preparingModels.erase(model);
-            updateIdle();
+            finish();
           },
           STARTUP_TIMEOUT);
     });
@@ -1073,7 +1082,6 @@ void AcpProvider::runTurn(AcpChatStream *stream) {
 
 void AcpProvider::prompt(Session &session, AcpChatStream *stream) {
   session.busy = true;
-  session.fresh = false;
   session.stream = stream;
   session.lastUsed = std::chrono::steady_clock::now();
 
@@ -1096,6 +1104,7 @@ void AcpProvider::prompt(Session &session, AcpChatStream *stream) {
       send();
       return;
     }
+    session->fresh = false;
     const auto &stream = session->stream;
     auto effort = stream->reasoningEffort();
     if (!session->reasoning) {

@@ -332,13 +332,13 @@ void ChatSession::sendQuery(const std::string &query) {
   m_exchanges.beginExchange(query, previews);
   auto tools = modelSupports(AI::Capability::ToolCalling) ? m_services.tools()->enabledToolNames()
                                                           : std::vector<std::string>{};
-  // Before discovery, only the effort a command chose for its first turn is sent.
-  const bool preset = std::exchange(m_presetReasoning, false) && m_currentReasoning.isEmpty();
   m_turn->options = {.model = m_selectedModel,
                      .tools = std::move(tools),
-                     .reasoningEffort =
-                         m_currentReasoning.isEmpty() && !preset ? std::nullopt : m_reasoningEffort,
-                     .reasoningEffortPreset = preset};
+                     .reasoningEffort = m_currentReasoning.isEmpty() && !m_presetReasoning
+                                            ? std::nullopt
+                                            : m_reasoningEffort,
+                     .reasoningEffortPreset = m_presetReasoning};
+  if (!m_currentReasoning.isEmpty()) m_presetReasoning = false;
   m_agent->send(std::move(message), m_turn->options);
   saveTurn();
 }
@@ -346,12 +346,10 @@ void ChatSession::sendQuery(const std::string &query) {
 void ChatSession::setInitialModel(std::string_view model, std::optional<std::string> effort) {
   const auto ref = AI::ModelRef::fromString(model);
   if (!ref) return;
-  // A command can send its first turn before the agent finishes discovering this model's options.
   m_reasoningModel = ref->toString();
   m_reasoningEffort = std::move(effort);
   m_presetReasoning = m_reasoningEffort.has_value();
   selectModel(QString::fromStdString(*m_reasoningModel));
-  // The model may not be listed yet, in which case selecting it does not refresh the levels.
   refreshReasoning();
 }
 
@@ -423,7 +421,6 @@ void ChatSession::refreshReasoning() {
   if (m_selectedModel) {
     if (auto *provider = m_aiService->getProviderById(m_selectedModel->provider)) {
       provider->prepareReasoning(m_selectedModel->id);
-      if (provider->reasoningDiscovered(m_selectedModel->id)) m_presetReasoning = false;
       if (const auto options = provider->reasoningOptions(m_selectedModel->id)) {
         if (!m_reasoningEffort || !options->offers(*m_reasoningEffort)) m_reasoningEffort = options->current;
         QVariantList items;
@@ -440,6 +437,8 @@ void ChatSession::refreshReasoning() {
         }
         m_reasoningItems = {
             QVariantMap{{QStringLiteral("title"), tr("Reasoning effort")}, {QStringLiteral("items"), items}}};
+      } else if (provider->reasoningDiscovered(m_selectedModel->id)) {
+        m_presetReasoning = false;
       }
     }
   }
@@ -451,6 +450,7 @@ void ChatSession::selectReasoning(const QString &value) {
   const auto *provider = m_aiService->getProviderById(m_selectedModel->provider);
   const auto options = provider ? provider->reasoningOptions(m_selectedModel->id) : std::nullopt;
   if (!options || !options->offers(value.toStdString())) return;
+  m_presetReasoning = false;
   m_reasoningEffort = value.toStdString();
   refreshReasoning();
 }

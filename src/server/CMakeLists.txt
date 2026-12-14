@@ -1945,6 +1945,17 @@ if(BUILD_TESTS)
 	target_include_directories(vicinae-color-tests PRIVATE src)
 	target_link_libraries(vicinae-color-tests PRIVATE Qt6::Test)
 	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-acp-tests
+		tests/acp-provider.cpp
+		src/services/ai/acp/acp-provider.cpp
+		src/services/ai/acp/acp-provider.hpp
+		src/services/ai/ai-provider.hpp
+		src/services/ai/cli/cli-process.cpp
+		src/services/ai/cli/cli-process.hpp
+		src/services/ai/history-compaction.cpp
+	)
+	target_link_libraries(vicinae-acp-tests PRIVATE vicinae::common Qt6::Test Qt6::Qml Qt6::Multimedia Qt6::Concurrent glaze::glaze)
+	target_compile_features(vicinae-acp-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
 		src/services/ai-commands/ai-command-store.cpp
