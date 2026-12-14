@@ -347,6 +347,7 @@ set(SRCS
 	./database/vicinae/migrations.qrc
 	./database/clipboard/migrations.qrc
 	./database/conversations/migrations.qrc
+	./database/search-index/migrations.qrc
 	src/services/notes/notes-preferences.hpp
 	src/services/notes/notes-store.hpp
 	src/services/notes/notes-store.cpp
@@ -501,6 +502,11 @@ set(SRCS
 	src/services/dictation/dictation-rewrite.cpp
 	src/services/ai-commands/ai-command-store.hpp
 	src/services/ai-commands/ai-command-store.cpp
+	src/services/search-index/search-index-types.hpp
+	src/services/search-index/search-index-db.hpp
+	src/services/search-index/search-index-db.cpp
+	src/services/search-index/search-index-service.hpp
+	src/services/search-index/search-index-service.cpp
 	src/services/root-item-manager/visit-tracker.cpp
 	
 	src/services/app-service/app-service.hpp
@@ -1980,4 +1986,19 @@ if(BUILD_TESTS)
 	)
 	target_link_libraries(vicinae-document-tests PRIVATE JKQTMathText6 Qt6::Quick Qt6::Svg Qt6::Test glaze::glaze)
 	target_compile_features(vicinae-document-tests PRIVATE cxx_std_23)
+	find_package(Catch2 3 REQUIRED)
+	qt_add_executable(vicinae-search-index-tests
+		tests/search-index.cpp
+		src/services/search-index/search-index-types.hpp
+		src/services/search-index/search-index-db.hpp
+		src/services/search-index/search-index-db.cpp
+		src/services/search-index/search-index-service.hpp
+		src/services/search-index/search-index-service.cpp
+		src/utils/migration-manager/migration-manager.hpp
+		src/utils/migration-manager/migration-manager.cpp
+		database/search-index/migrations.qrc
+	)
+	target_include_directories(vicinae-search-index-tests PRIVATE src src/internal src/utils)
+	target_link_libraries(vicinae-search-index-tests PRIVATE Catch2::Catch2WithMain sqlcipher Qt6::Core vicinae::fuzzy glaze::glaze)
+	target_compile_features(vicinae-search-index-tests PRIVATE cxx_std_23)
 endif()

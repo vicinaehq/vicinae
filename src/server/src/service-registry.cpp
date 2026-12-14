@@ -48,6 +48,7 @@
 #include "services/ai/tool-registry.hpp"
 #include "extension/headless-command-runner.hpp"
 #include "services/local-model-registry/local-model-registry.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include "config/config.hpp"
 
 ServiceRegistry::ServiceRegistry() { s_instance = this; }
@@ -299,3 +300,9 @@ ServiceRegistry *ServiceRegistry::instance() { return s_instance; }
 
 Notes::Store *ServiceRegistry::notes() const { return m_notes.get(); }
 void ServiceRegistry::setNotes(std::unique_ptr<Notes::Store> store) { m_notes = std::move(store); }
+
+search_index::SearchIndexService *ServiceRegistry::searchIndex() const { return m_searchIndex.get(); }
+
+void ServiceRegistry::setSearchIndex(std::unique_ptr<search_index::SearchIndexService> service) {
+  m_searchIndex = std::move(service);
+}

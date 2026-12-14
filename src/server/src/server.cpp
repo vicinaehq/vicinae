@@ -33,6 +33,7 @@
 #include "builtins/ai/ai-command-run.hpp"
 #include "root-search/ai-commands/ai-command-root-provider.hpp"
 #include "services/ai-commands/ai-command-store.hpp"
+#include "services/search-index/search-index-service.hpp"
 #ifdef Q_OS_MACOS
 #include "root-search/apple-shortcuts/apple-shortcut-root-provider.hpp"
 #include "root-search/macos-settings/macos-settings-root-provider.hpp"
@@ -450,6 +451,12 @@ int startServer(const ServerLaunchOptions &launchOpts) {
                            QCoreApplication::translate("ConversationStore", "Could not save conversation."));
                      });
     registry->setTools(std::make_unique<AI::ToolRegistry>(*registry->config(), *registry->rootItemManager()));
+    auto searchIndex =
+        std::make_unique<search_index::SearchIndexService>(Omnicast::dataDir() / "search-index.db");
+    if (auto result = searchIndex->initialize(); !result) {
+      qWarning() << "Failed to initialize search index:" << QString::fromStdString(result.error());
+    }
+    registry->setSearchIndex(std::move(searchIndex));
 
     auto root = registry->rootItemManager();
     auto builtinCommandDb = std::make_unique<CommandDatabase>(*registry);
