@@ -15,6 +15,7 @@
 #include "services/ai/ai-provider.hpp"
 #include "services/ai/ai-service.hpp"
 #include "services/ai/mcp/mcp-server.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include "ui/quick/attachment-model.hpp"
 #include "ui/views/dmenu-view-host.hpp"
 #include "utils.hpp"
@@ -195,6 +196,182 @@ ipc_gen::Result<void>::Future IpcService::mcpSend(std::string message) {
 
   m_mcp->receive(message);
   return ipc_gen::Result<void>::ok();
+}
+
+namespace {
+
+search_index::ActionType toSearchActionType(ipc_gen::IndexActionType type) {
+  switch (type) {
+  case ipc_gen::IndexActionType::OpenUrl:
+    return search_index::ActionType::OpenUrl;
+  case ipc_gen::IndexActionType::OpenPath:
+    return search_index::ActionType::OpenPath;
+  case ipc_gen::IndexActionType::CopyText:
+    return search_index::ActionType::CopyText;
+  case ipc_gen::IndexActionType::PasteText:
+    return search_index::ActionType::PasteText;
+  case ipc_gen::IndexActionType::RevealPath:
+    return search_index::ActionType::RevealPath;
+  case ipc_gen::IndexActionType::LaunchCommand:
+    return search_index::ActionType::LaunchCommand;
+  case ipc_gen::IndexActionType::Deeplink:
+    return search_index::ActionType::Deeplink;
+  }
+  return search_index::ActionType::OpenUrl;
+}
+
+ipc_gen::IndexActionType toIpcActionType(search_index::ActionType type) {
+  switch (type) {
+  case search_index::ActionType::OpenUrl:
+    return ipc_gen::IndexActionType::OpenUrl;
+  case search_index::ActionType::OpenPath:
+    return ipc_gen::IndexActionType::OpenPath;
+  case search_index::ActionType::CopyText:
+    return ipc_gen::IndexActionType::CopyText;
+  case search_index::ActionType::PasteText:
+    return ipc_gen::IndexActionType::PasteText;
+  case search_index::ActionType::RevealPath:
+    return ipc_gen::IndexActionType::RevealPath;
+  case search_index::ActionType::LaunchCommand:
+    return ipc_gen::IndexActionType::LaunchCommand;
+  case search_index::ActionType::Deeplink:
+    return ipc_gen::IndexActionType::Deeplink;
+  }
+  return ipc_gen::IndexActionType::OpenUrl;
+}
+
+search_index::IndexAction toSearchAction(const ipc_gen::IndexAction &action) {
+  return {.type = toSearchActionType(action.type),
+          .target = action.target,
+          .title = action.title,
+          .app = action.app,
+          .fallbackText = action.fallbackText,
+          .concealed = action.concealed.value_or(false)};
+}
+
+ipc_gen::IndexAction toIpcAction(const search_index::IndexAction &action) {
+  return {.type = toIpcActionType(action.type),
+          .target = action.target,
+          .title = action.title,
+          .app = action.app,
+          .fallbackText = action.fallbackText,
+          .concealed = action.concealed};
+}
+
+search_index::IndexItemInput toSearchItem(const ipc_gen::IndexItemInput &item) {
+  search_index::IndexItemInput input;
+  input.id = item.id;
+  input.title = item.title;
+  input.subtitle = item.subtitle.value_or("");
+  input.keywords = item.keywords.value_or(std::vector<std::string>{});
+  input.icon = item.icon;
+  input.action = toSearchAction(item.action);
+  if (item.updatedAt) input.updatedAt = static_cast<std::uint64_t>(*item.updatedAt);
+  return input;
+}
+
+ipc_gen::IndexSourceInfo toIpcSourceInfo(const search_index::IndexSourceInfo &info) {
+  return {.source = info.source,
+          .name = info.name,
+          .icon = info.icon,
+          .itemCount = info.itemCount,
+          .updatedAt = static_cast<std::uint32_t>(info.updatedAt)};
+}
+
+ipc_gen::IndexQueryItem toIpcQueryItem(const search_index::ScoredIndexItem &scored) {
+  const auto &item = scored.item;
+  ipc_gen::IndexQueryItem queryItem;
+  queryItem.id = item.id;
+  queryItem.source = item.source;
+  queryItem.sourceName = item.sourceName;
+  queryItem.title = item.title;
+  if (!item.subtitle.empty()) queryItem.subtitle = item.subtitle;
+  queryItem.icon = item.icon;
+  queryItem.action = toIpcAction(item.action);
+  queryItem.score = scored.score;
+  return queryItem;
+}
+
+} // namespace
+
+ipc_gen::Result<ipc_gen::IndexUpsertResponse>::Future
+IpcService::indexUpsert(ipc_gen::IndexUpsertRequest req) {
+  using Response = ipc_gen::Result<ipc_gen::IndexUpsertResponse>;
+  auto *index = m_ctx.services->searchIndex();
+  if (!index) return Response::fail("search index service unavailable");
+
+  search_index::UpsertRequest searchReq;
+  searchReq.source = req.source;
+  searchReq.sourceName = req.sourceName;
+  searchReq.sourceIcon = req.sourceIcon;
+  searchReq.replace = req.replace.value_or(false);
+  searchReq.items.reserve(req.items.size());
+  for (const auto &item : req.items) {
+    searchReq.items.emplace_back(toSearchItem(item));
+  }
+
+  auto result = index->upsert(searchReq);
+  if (!result) return Response::fail(result.error());
+
+  return Response::ok({.upserted = result->upserted, .removed = result->removed});
+}
+
+ipc_gen::Result<ipc_gen::IndexDeleteResponse>::Future
+IpcService::indexDelete(ipc_gen::IndexDeleteRequest req) {
+  using Response = ipc_gen::Result<ipc_gen::IndexDeleteResponse>;
+  auto *index = m_ctx.services->searchIndex();
+  if (!index) return Response::fail("search index service unavailable");
+
+  auto result = index->removeItems(req.source, req.ids);
+  if (!result) return Response::fail(result.error());
+
+  return Response::ok({.deleted = *result});
+}
+
+ipc_gen::Result<ipc_gen::IndexClearSourceResponse>::Future
+IpcService::indexClearSource(ipc_gen::IndexClearSourceRequest req) {
+  using Response = ipc_gen::Result<ipc_gen::IndexClearSourceResponse>;
+  auto *index = m_ctx.services->searchIndex();
+  if (!index) return Response::fail("search index service unavailable");
+
+  auto result = index->clearSource(req.source);
+  if (!result) return Response::fail(result.error());
+
+  return Response::ok({.deleted = *result});
+}
+
+ipc_gen::Result<ipc_gen::IndexListSourcesResponse>::Future IpcService::indexListSources() {
+  using Response = ipc_gen::Result<ipc_gen::IndexListSourcesResponse>;
+  auto *index = m_ctx.services->searchIndex();
+  if (!index) return Response::fail("search index service unavailable");
+
+  auto sources = index->listSources();
+  ipc_gen::IndexListSourcesResponse response;
+  response.sources.reserve(sources.size());
+  for (const auto &source : sources) {
+    response.sources.emplace_back(toIpcSourceInfo(source));
+  }
+
+  return Response::ok(std::move(response));
+}
+
+ipc_gen::Result<ipc_gen::IndexQueryResponse>::Future IpcService::indexQuery(ipc_gen::IndexQueryRequest req) {
+  using Response = ipc_gen::Result<ipc_gen::IndexQueryResponse>;
+  auto *index = m_ctx.services->searchIndex();
+  if (!index) return Response::fail("search index service unavailable");
+
+  search_index::QueryOptions opts;
+  opts.source = req.source;
+  opts.limit = static_cast<std::size_t>(req.limit.value_or(25));
+
+  auto results = index->search(req.query, opts);
+  ipc_gen::IndexQueryResponse response;
+  response.items.reserve(results.size());
+  for (const auto &scored : results) {
+    response.items.emplace_back(toIpcQueryItem(scored));
+  }
+
+  return Response::ok(std::move(response));
 }
 
 // Runs from the stream's own signals, which can't destroy it before they return

@@ -39,6 +39,12 @@ public:
   ipc_gen::Result<ipc_gen::AiListModelsResponse>::Future aiListModels() override;
   ipc_gen::Result<ipc_gen::AiAskResponse>::Future aiAsk(ipc_gen::AiAskRequest req) override;
   ipc_gen::Result<void>::Future mcpSend(std::string message) override;
+  ipc_gen::Result<ipc_gen::IndexUpsertResponse>::Future indexUpsert(ipc_gen::IndexUpsertRequest req) override;
+  ipc_gen::Result<ipc_gen::IndexDeleteResponse>::Future indexDelete(ipc_gen::IndexDeleteRequest req) override;
+  ipc_gen::Result<ipc_gen::IndexClearSourceResponse>::Future
+  indexClearSource(ipc_gen::IndexClearSourceRequest req) override;
+  ipc_gen::Result<ipc_gen::IndexListSourcesResponse>::Future indexListSources() override;
+  ipc_gen::Result<ipc_gen::IndexQueryResponse>::Future indexQuery(ipc_gen::IndexQueryRequest req) override;
 
   // set once the client identified itself as a browser extension
   const std::optional<ipc_gen::BrowserInitRequest> &browser() const { return m_browser; }

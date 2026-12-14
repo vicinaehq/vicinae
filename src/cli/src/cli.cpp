@@ -11,6 +11,7 @@
 #include "CLI11/CLI11.hpp"
 #include "config.hpp"
 #include "fs.hpp"
+#include "index.hpp"
 #include "rang/rang.hpp"
 #include "script.hpp"
 #include "common/common.hpp"
@@ -772,6 +773,7 @@ int CommandLineInterface::execute(int ac, char **av) {
   app.registerCommand<DMenuCommand>();
   app.registerCommand<ThemeCommand>();
   app.registerCommand<FileSearchCommand>();
+  app.registerCommand<IndexCommand>();
   app.registerCommand<AppCommand>();
   app.registerCommand<ConfigCommand>();
   app.registerCommand<ScriptCommand>();
