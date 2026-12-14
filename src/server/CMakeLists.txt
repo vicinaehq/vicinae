@@ -1947,6 +1947,8 @@ if(BUILD_TESTS)
 	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
+		src/services/ai-commands/ai-command-store.cpp
+		src/services/ai-commands/ai-command-store.hpp
 		src/builtins/ai/chat-conversation-model.cpp
 		src/builtins/ai/chat-conversation-model.hpp
 		src/ui/quick/document-text-images.cpp

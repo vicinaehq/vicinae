@@ -14,6 +14,7 @@
 namespace {
 
 const auto DEFAULT_ICON_ID = QStringLiteral("default");
+const auto AUTOMATIC_EFFORT_ID = QStringLiteral("@automatic");
 
 QString outputId(AiCommandStore::Output output) {
   switch (output) {
@@ -79,6 +80,7 @@ void AiCommandFormViewHost::initialize() {
     m_prompt = QString::fromStdString(m_initial->prompt);
     m_modelId = QString::fromStdString(m_initial->model);
     m_output = m_initial->output;
+    m_reasoningEffort = m_initial->reasoningEffort;
     if (auto item = m_iconModel.itemDataById(QString::fromStdString(m_initial->icon)); !item.isEmpty()) {
       m_selectedIcon = item;
     }
@@ -89,6 +91,7 @@ void AiCommandFormViewHost::initialize() {
     }
   }
 
+  connect(this, &AiCommandFormViewHost::modelsChanged, this, &AiCommandFormViewHost::refreshReasoning);
   connect(services->ai(), &AI::Service::modelsChanged, this, &AiCommandFormViewHost::rebuildModels);
   rebuildModels();
   emit formChanged();
@@ -148,9 +151,52 @@ void AiCommandFormViewHost::rebuildModels() {
 }
 
 void AiCommandFormViewHost::selectModel(const QVariantMap &item) {
-  m_modelId = item[QStringLiteral("id")].toString();
+  const auto id = item[QStringLiteral("id")].toString();
+  if (id == m_modelId) return;
+  m_modelId = id;
+  m_reasoningEffort.reset();
   m_currentModel = item;
   emit modelsChanged();
+}
+
+// Only the dropdown follows discovery here. The saved effort is reconciled with the options on submit.
+void AiCommandFormViewHost::refreshReasoning() {
+  m_reasoningItems.clear();
+  m_currentReasoning.clear();
+  m_reasoningOptions.reset();
+
+  const auto ref = AI::ModelRef::fromString(m_modelId.toStdString());
+  auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+  if (provider && !m_currentModel.isEmpty()) {
+    provider->prepareReasoning(ref->id);
+    m_reasoningOptions = provider->reasoningOptions(ref->id);
+  }
+  if (m_reasoningOptions) {
+    QVariantList items;
+    items.reserve(static_cast<qsizetype>(m_reasoningOptions->choices.size()) + 1);
+    items.emplaceBack(qml::makeDropdownItem(AUTOMATIC_EFFORT_ID, tr("Automatic")));
+    for (const auto &choice : m_reasoningOptions->choices) {
+      auto item =
+          qml::makeDropdownItem(QString::fromStdString(choice.id), QString::fromStdString(choice.name));
+      if (choice.id == m_reasoningEffort) m_currentReasoning = item;
+      items.emplaceBack(std::move(item));
+    }
+    m_reasoningItems = {QVariantMap{{QStringLiteral("items"), items}}};
+    if (m_currentReasoning.isEmpty()) m_currentReasoning = items.front().toMap();
+  }
+  emit reasoningChanged();
+}
+
+void AiCommandFormViewHost::selectReasoning(const QString &id) {
+  if (!m_reasoningOptions) return;
+  if (id == AUTOMATIC_EFFORT_ID) {
+    m_reasoningEffort.reset();
+  } else if (auto effort = id.toStdString(); m_reasoningOptions->offers(effort)) {
+    m_reasoningEffort = std::move(effort);
+  } else {
+    return;
+  }
+  refreshReasoning();
 }
 
 QVariantList AiCommandFormViewHost::outputItems() const {
@@ -221,7 +267,11 @@ void AiCommandFormViewHost::submit() {
       .prompt = prompt,
       .model = m_modelId.toStdString(),
       .output = m_output,
+      .reasoningEffort = m_reasoningEffort,
   };
+  // Keep the saved effort while the model's options are unknown; otherwise save what the form shows.
+  if (m_reasoningOptions && command.reasoningEffort && !m_reasoningOptions->offers(*command.reasoningEffort))
+    command.reasoningEffort.reset();
 
   if (edited) {
     if (!store->update(std::move(command))) {

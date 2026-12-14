@@ -8,6 +8,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <optional>
 #include <string>
+#include <string_view>
 #include "chat-conversation-model.hpp"
 #include "chat-document-model.hpp"
 #include "services/ai/agentic-loop.hpp"
@@ -76,6 +77,7 @@ public:
   explicit ChatSession(ServiceRegistry &services, QObject *parent = nullptr);
   ~ChatSession() override;
   void load(std::string id);
+  void setInitialModel(std::string_view model, std::optional<std::string> effort);
 
   QString conversationId() const {
     return m_conversation ? QString::fromStdString(m_conversation->id) : QString{};
@@ -160,4 +162,5 @@ private:
   QVariantMap m_currentReasoning;
   std::optional<std::string> m_reasoningModel;
   std::optional<std::string> m_reasoningEffort;
+  bool m_presetReasoning = false;
 };

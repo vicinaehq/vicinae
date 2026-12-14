@@ -52,6 +52,23 @@ std::optional<ListItemDetail> AiCommandsViewHost::displayDetail(const ItemType &
       {QStringLiteral("label"), tr("Model")},
       {QStringLiteral("value"), modelName(command).value_or(tr("Unavailable"))},
   });
+  if (command.reasoningEffort) {
+    // An effort the model no longer offers is dropped when the command runs, so it is not shown.
+    const auto ref = AI::ModelRef::fromString(command.model);
+    const auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+    const auto options = provider ? provider->reasoningOptions(ref->id) : std::nullopt;
+    std::optional<QString> effort;
+    if (!options) {
+      effort = QString::fromStdString(*command.reasoningEffort);
+    } else if (const auto choice =
+                   std::ranges::find(options->choices, *command.reasoningEffort, &AI::ReasoningChoice::id);
+               choice != options->choices.end()) {
+      effort = QString::fromStdString(choice->name);
+    }
+    if (effort)
+      meta.append(
+          QVariantMap{{QStringLiteral("label"), tr("Reasoning effort")}, {QStringLiteral("value"), *effort}});
+  }
   meta.append(QVariantMap{
       {QStringLiteral("label"), tr("Output")},
       {QStringLiteral("value"), AiCommands::outputLabel(command.output)},

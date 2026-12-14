@@ -205,6 +205,9 @@ struct ChatCompletionPayload {
    */
   ThinkingMode thinking = ThinkingMode::Medium;
   std::optional<std::string> reasoningEffort;
+  // The effort was saved without seeing the model's current levels: if it is no longer offered,
+  // automatic is used instead of failing the request.
+  bool reasoningEffortPreset = false;
   ChatHistory messages;
   std::vector<AbstractTool *> tools;
   // A guard rather than a target: models that think may spend part of it before answering.

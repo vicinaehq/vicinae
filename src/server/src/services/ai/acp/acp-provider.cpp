@@ -387,10 +387,11 @@ class AcpChatStream : public AbstractChatCompletionStream {
 public:
   AcpChatStream(AcpProvider *provider, std::optional<std::string> sessionId, std::string modelId,
                 std::vector<acp::PromptBlock> prompt, QByteArray history, ChatMessage message, Model model,
-                bool oneShot, std::optional<std::string> reasoningEffort, ThinkingMode thinking)
+                const ChatCompletionPayload &payload)
       : m_provider(provider), m_sessionId(std::move(sessionId)), m_modelId(std::move(modelId)),
         m_prompt(std::move(prompt)), m_history(std::move(history)), m_message(std::move(message)),
-        m_reasoningEffort(std::move(reasoningEffort)), m_thinking(thinking), m_oneShot(oneShot) {
+        m_reasoningEffort(payload.reasoningEffort), m_thinking(payload.thinking),
+        m_reasoningEffortPreset(payload.reasoningEffortPreset), m_oneShot(payload.oneShot) {
     setModel(std::move(model));
   }
 
@@ -443,6 +444,7 @@ public:
   void setSessionId(std::string id) { m_sessionId = std::move(id); }
   const std::string &modelId() const { return m_modelId; }
   const std::optional<std::string> &reasoningEffort() const { return m_reasoningEffort; }
+  bool reasoningEffortPreset() const { return m_reasoningEffortPreset; }
   ThinkingMode thinking() const { return m_thinking; }
   std::string promptJson() const { return toJson(acp::PromptParams{*m_sessionId, m_prompt}); }
   QByteArray fingerprint() const { return chainExchange(m_history, m_message, m_text); }
@@ -567,6 +569,7 @@ private:
   std::vector<Permission> m_permissions;
   std::optional<std::string> m_reasoningEffort;
   ThinkingMode m_thinking;
+  bool m_reasoningEffortPreset = false;
   bool m_oneShot = false;
   bool m_active = false;
 };
@@ -1092,18 +1095,19 @@ void AcpProvider::prompt(Session &session, AcpChatStream *stream) {
       return;
     }
     const auto &options = *session->reasoning;
+    if (effort && stream->reasoningEffortPreset() && !options.offers(*effort)) effort.reset();
     if (!effort) {
       const auto requested = stream->thinking() == ThinkingMode::None   ? "none"
                              : stream->thinking() == ThinkingMode::Low  ? "low"
                              : stream->thinking() == ThinkingMode::High ? "high"
                                                                         : "medium";
-      if (std::ranges::contains(options.choices, requested, &ReasoningChoice::id)) effort = requested;
+      if (options.offers(requested)) effort = requested;
     }
     if (!effort || effort == options.current) {
       send();
       return;
     }
-    if (!std::ranges::contains(options.choices, *effort, &ReasoningChoice::id)) {
+    if (!options.offers(*effort)) {
       finishTurn(id, std::unexpected(RpcError{.message = tr("The selected reasoning level is no longer "
                                                             "available. Choose another level and try again.")
                                                              .toStdString()}));
@@ -1259,7 +1263,7 @@ AcpProvider::createChatCompletion(std::string_view modelId, const ChatCompletion
 
   return std::make_shared<AcpChatStream>(this, session ? std::optional(session->id) : std::nullopt, model->id,
                                          std::move(prompt), std::move(fingerprint), std::move(message),
-                                         *model, payload.oneShot, payload.reasoningEffort, payload.thinking);
+                                         *model, payload);
 }
 
 QFuture<TranscriptionResult> AcpProvider::transcribe(Audio::Recording, const TranscriptionOptions &) {

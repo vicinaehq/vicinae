@@ -1,10 +1,12 @@
 #pragma once
 #include <optional>
+#include <string>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 #include "services/ai-commands/ai-command-store.hpp"
+#include "services/ai/ai-reasoning.hpp"
 #include "ui/quick/completion-model.hpp"
 #include "ui/views/bridge-view.hpp"
 
@@ -20,6 +22,8 @@ class AiCommandFormViewHost : public FormViewBase {
   Q_PROPERTY(CompletionModel *iconModel READ iconModel CONSTANT)
   Q_PROPERTY(QVariantList modelItems READ modelItems NOTIFY modelsChanged)
   Q_PROPERTY(QVariantMap currentModel READ currentModel NOTIFY modelsChanged)
+  Q_PROPERTY(QVariantList reasoningItems READ reasoningItems NOTIFY reasoningChanged)
+  Q_PROPERTY(QVariantMap currentReasoning READ currentReasoning NOTIFY reasoningChanged)
   Q_PROPERTY(QVariantList outputItems READ outputItems CONSTANT)
   Q_PROPERTY(QVariantMap currentOutput READ currentOutput NOTIFY formChanged)
   Q_PROPERTY(QString nameError READ nameError NOTIFY errorsChanged)
@@ -29,12 +33,14 @@ class AiCommandFormViewHost : public FormViewBase {
 public:
   Q_INVOKABLE void submit();
   Q_INVOKABLE void selectModel(const QVariantMap &item);
+  Q_INVOKABLE void selectReasoning(const QString &id);
   Q_INVOKABLE void selectIcon(const QVariantMap &item);
   Q_INVOKABLE void selectOutput(const QVariantMap &item);
 
 signals:
   void formChanged();
   void modelsChanged();
+  void reasoningChanged();
   void errorsChanged();
 
 public:
@@ -56,6 +62,8 @@ public:
   CompletionModel *iconModel() { return &m_iconModel; }
   QVariantList modelItems() const { return m_modelItems; }
   QVariantMap currentModel() const { return m_currentModel; }
+  QVariantList reasoningItems() const { return m_reasoningItems; }
+  QVariantMap currentReasoning() const { return m_currentReasoning; }
   QVariantList outputItems() const;
   QVariantMap currentOutput() const;
   QString nameError() const { return m_nameError; }
@@ -68,6 +76,7 @@ public:
 private:
   void buildIconItems();
   void rebuildModels();
+  void refreshReasoning();
   const AiCommandStore::Command *editedCommand() const;
 
   Mode m_mode = Mode::Create;
@@ -75,6 +84,10 @@ private:
   QString m_name;
   QString m_prompt;
   QString m_modelId;
+  std::optional<std::string> m_reasoningEffort;
+  std::optional<AI::ReasoningOptions> m_reasoningOptions;
+  QVariantList m_reasoningItems;
+  QVariantMap m_currentReasoning;
   AiCommandStore::Output m_output = AiCommandStore::Output::Paste;
   QVariantMap m_selectedIcon;
   QVariantMap m_defaultIconEntry;

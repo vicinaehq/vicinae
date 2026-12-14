@@ -138,7 +138,7 @@ Item {
         sections: root.items
         model: root.model
         showFilter: true
-        currentItemId: root.currentItem ? root.currentItem.id : ""
+        currentItemId: root.currentItem?.id ?? ""
 
         // The anchor may have been laid out since the binding last ran.
         onAboutToShow: x = root.popupX()
