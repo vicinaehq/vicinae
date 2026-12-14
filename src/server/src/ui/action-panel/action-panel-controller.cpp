@@ -186,9 +186,18 @@ bool ActionPanelController::tryShortcut(int key, int modifiers, int scanCode) {
   auto *model = qobject_cast<ActionPanelModel *>(val.value<QObject *>());
   if (!model) return false;
 
-  return model->activateByShortcut(Keyboard::KeyPress(static_cast<Qt::Key>(key),
-                                                      static_cast<Qt::KeyboardModifiers>(modifiers),
-                                                      static_cast<quint32>(scanCode)));
+  const Keyboard::KeyPress press(static_cast<Qt::Key>(key), static_cast<Qt::KeyboardModifiers>(modifiers),
+                                 static_cast<quint32>(scanCode));
+
+#ifdef Q_OS_MACOS
+  // see LauncherWindow::forwardKey
+  if (press.matches(Keyboard::Shortcut(Keybind::ToggleActionPanel))) {
+    close();
+    return true;
+  }
+#endif
+
+  return model->activateByShortcut(press);
 }
 
 bool ActionPanelController::capturesAllKeys() const {
