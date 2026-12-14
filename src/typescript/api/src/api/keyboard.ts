@@ -84,13 +84,7 @@ export type KeyEquivalent =
  * `alt` and `opt` both map to alt on every platform, the latter being the name it is given on macOS.
  */
 export type KeyModifier =
-	| "cmd"
-	| "windows"
-	| "meta"
-	| "ctrl"
-	| "opt"
-	| "alt"
-	| "shift";
+	"cmd" | "windows" | "meta" | "ctrl" | "opt" | "alt" | "shift";
 
 /**
  * @category Keyboard
