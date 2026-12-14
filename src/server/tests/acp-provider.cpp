@@ -23,24 +23,33 @@ int runAgent() {
   bool reject = true;
   for (std::string line; std::getline(std::cin, line);) {
     const auto request = QJsonDocument::fromJson(QByteArray::fromStdString(line)).object();
-    const auto method = request["method"].toString();
-    QJsonObject reply{{"jsonrpc", "2.0"}, {"id", request["id"]}};
+    const auto method = request.value("method").toString();
+    QJsonObject reply{{"jsonrpc", "2.0"}, {"id", request.value("id")}};
     QJsonObject result;
     if (method == "session/new") {
       const QJsonObject model{
           {"id", "model"},
           {"category", "model"},
           {"currentValue", "one"},
-          {"options", QJsonArray{QJsonObject{{"value", "one"}}, QJsonObject{{"value", "two"}},
-                                 QJsonObject{{"value", "three"}}}}};
+          {
+              "options",
+              QJsonArray{
+                  QJsonObject{{"value", "one"}},
+                  QJsonObject{{"value", "two"}},
+                  QJsonObject{{"value", "three"}},
+              },
+          },
+      };
       result = {{"sessionId", QString::number(++sessions)}, {"configOptions", QJsonArray{model}}};
     } else if (method == "session/set_config_option") {
       if (std::exchange(reject, false)) {
         reply.insert("error", QJsonObject{{"code", -32602}, {"message", "Try again"}});
-      } else if (request["params"].toObject()["value"] == "two") {
-        const QJsonObject effort{{"id", "effort"},
-                                 {"category", "thought_level"},
-                                 {"options", QJsonArray{QJsonObject{{"value", "medium"}}}}};
+      } else if (request.value("params").toObject().value("value") == "two") {
+        const QJsonObject effort{
+            {"id", "effort"},
+            {"category", "thought_level"},
+            {"options", QJsonArray{QJsonObject{{"value", "medium"}}}},
+        };
         result.insert("configOptions", QJsonArray{effort});
       }
     }
@@ -76,11 +85,11 @@ private slots:
 };
 
 int main(int argc, char **argv) {
-  QCoreApplication app(argc, argv);
+  const QCoreApplication app(argc, argv);
   const auto args = app.arguments();
-  if (args.size() == 2 && args[1] == "--agent") return runAgent();
+  if (args.size() == 2 && args.at(1) == "--agent") return runAgent();
   const auto original = QDir::currentPath();
-  QTemporaryDir directory;
+  const QTemporaryDir directory;
   if (!directory.isValid() || !QDir::setCurrent(directory.path())) return 1;
   AcpProviderTest test;
   const auto result = QTest::qExec(&test, argc, argv);
