@@ -86,7 +86,9 @@ PreferenceValues ExtensionCommandRuntime::resolvePreferenceValues(PreferenceValu
   auto *appDb = context()->services->appDb();
 
   const auto resolve = [&](const std::string &reference) -> glz::generic {
-    auto app = appDb->find(QString::fromStdString(reference));
+    const auto target = QString::fromStdString(reference);
+    auto app = appDb->find(target);
+    if (!app) app = appDb->findByPathOrName(target);
     if (!app) return {};
     return glz::generic::object_t{
         {"id", app->id().toStdString()},

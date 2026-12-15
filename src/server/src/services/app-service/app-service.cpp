@@ -19,18 +19,6 @@
 
 namespace fs = std::filesystem;
 
-namespace {
-
-fs::path toPath(const QString &value) {
-#ifdef Q_OS_WIN
-  return {value.toStdWString()};
-#else
-  return {value.toStdString()};
-#endif
-}
-
-} // namespace
-
 AbstractAppDatabase *AppService::provider() const { return m_provider.get(); }
 
 bool AppService::launch(const AbstractApplication &app, const std::vector<QString> &args) const {
@@ -117,21 +105,28 @@ std::shared_ptr<AbstractApplication> AppService::findDefaultOpener(const QString
 }
 
 std::shared_ptr<AbstractApplication> AppService::find(const QString &target) const {
-  if (target.isEmpty()) return nullptr;
   if (auto app = m_provider->findById(target)) { return app; }
   if (auto app = m_provider->findByClass(target)) { return app; }
 
-  const auto path = toPath(target);
-  const auto samePath = [&](const fs::path &other) {
-    if (other.empty()) return false;
-    std::error_code error;
-    return fs::equivalent(path, other, error);
-  };
+  return nullptr;
+}
+
+std::shared_ptr<AbstractApplication> AppService::findByPathOrName(const QString &target) const {
+  if (target.isEmpty()) return nullptr;
 
   const auto apps = m_provider->list();
+  const fs::path path(target.toStdString());
 
-  for (const auto &app : apps) {
-    if (samePath(app->path()) || samePath(toPath(app->program()))) return app;
+  if (path.is_absolute()) {
+    const auto samePath = [&](const fs::path &other) {
+      if (other.empty()) return false;
+      std::error_code error;
+      return fs::equivalent(path, other, error);
+    };
+
+    for (const auto &app : apps) {
+      if (samePath(app->path()) || samePath(fs::path(app->program().toStdString()))) return app;
+    }
   }
 
   for (const auto &app : apps) {

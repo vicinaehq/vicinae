@@ -68,11 +68,14 @@ public:
    * The following fields are searched, in order:
    * - application id (for non-apple UNIXes, with or without the .desktop extension)
    * - window manager class, if applicable
-   * - the path the application is installed at, be it a bundle, a manifest, or an executable
-   * - the display name, localized or not
-   * Paths are compared on disk rather than as strings, so a path only matches an installed application.
    */
   std::shared_ptr<AbstractApplication> find(const QString &target) const;
+
+  /**
+   * Finds an application by its absolute install path (bundle, manifest, or executable), then by its display
+   * name, localized or not. It walks every application and compares paths on disk, so try `find` first.
+   */
+  std::shared_ptr<AbstractApplication> findByPathOrName(const QString &target) const;
   std::shared_ptr<AbstractApplication> findDefaultOpener(const QString &target) const;
   std::shared_ptr<AbstractApplication> findDefaultOpenerForMime(const QString &mime) const;
   bool showInFileBrowser(const std::filesystem::path &path, bool select) const;
