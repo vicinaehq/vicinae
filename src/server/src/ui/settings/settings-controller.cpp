@@ -58,6 +58,14 @@ void SettingsController::openToolPreferences(const EntrypointId &id) {
       });
 }
 
+void SettingsController::openWidgetPreferences(const EntrypointId &id) {
+  openWindow();
+  QTimer::singleShot(0, this, [this, id] {
+    if (m_window)
+      m_window->selectWidget(QString::fromStdString(id.provider), QString::fromStdString(id.entrypoint));
+  });
+}
+
 void SettingsController::createSettingsWindow() {
   if (m_window) return;
   m_window = new SettingsWindow(m_ctx);

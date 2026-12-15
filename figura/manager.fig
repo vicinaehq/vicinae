@@ -7,7 +7,8 @@
 enum CommandMode {
   View,
   NoView,
-  Tool
+  Tool,
+  Widget
 };
 
 enum CommandEnv {
@@ -37,6 +38,7 @@ struct LoadOptions {
   command_name: string;
   extension_id: string;
   extension_name: string;
+  extension_title?: string;
   owner_or_author_name: string;
   arguments: any;
   preferences: any;

@@ -99,6 +99,7 @@ class ExtensionManager extends manager.ManagerService {
 				asset_path: assetsPath,
 				is_raycast: load.is_raycast,
 				extension_name: load.extension_name,
+				extension_title: load.extension_title,
 				owner_or_author_name: load.owner_or_author_name,
 				command_name: load.command_name,
 				launch_type: load.launch_type,
@@ -203,7 +204,10 @@ class ExtensionManager extends manager.ManagerService {
 		workerInfo.status = "unloading";
 		await workerInfo.client.Lifecycle.shutdown();
 
-		if (workerInfo.payload.mode !== "View") {
+		if (
+			workerInfo.payload.mode !== "View" &&
+			workerInfo.payload.mode !== "Widget"
+		) {
 			workerInfo.worker.terminate();
 		} else {
 			// FIXME: we let view commands some time to execute their useEffect cleanup, if they need to.

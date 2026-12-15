@@ -1,5 +1,8 @@
 export type CallbackHandler = (...args: any[]) => void;
 
+/** Runs a handler the launcher activated, such as an action the user picked. */
+export type HandlerRunner = (handler: CallbackHandler, args: any[]) => void;
+
 class CallbackManager {
 	activateHandler(id: string, args: any[]) {
 		if (this.pendingCleanup.has(id) || this.previousCleanup.has(id)) {
@@ -13,7 +16,12 @@ class CallbackManager {
 			return;
 		}
 
-		handler(...args);
+		if (this.runner) this.runner(handler, args);
+		else handler(...args);
+	}
+
+	setRunner(runner: HandlerRunner) {
+		this.runner = runner;
 	}
 
 	has(id: string): boolean {
@@ -56,6 +64,7 @@ class CallbackManager {
 		return `h${(this.nextHandlerId++).toString(36)}`;
 	}
 
+	private runner?: HandlerRunner;
 	private nextHandlerId = 0;
 	private readonly handlers = new Map<string, CallbackHandler>();
 	private pendingCleanup = new Set<string>();

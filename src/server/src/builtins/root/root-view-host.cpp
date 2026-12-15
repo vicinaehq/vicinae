@@ -6,6 +6,7 @@
 #include "service-registry.hpp"
 #include "services/keybinding/keybinding-service.hpp"
 #include "ui/views/view-scope.hpp"
+#include "widgets/widget-controller.hpp"
 #include <algorithm>
 #include <qevent.h>
 
@@ -28,6 +29,15 @@ void RootViewHost::initialize() {
       clearActions();
   });
   connect(m_model, &SectionListModel::selectionCleared, this, [this]() { clearActions(); });
+
+  const auto *widgets = context()->widgets.get();
+  connect(widgets, &WidgetController::selectionChanged, this, &RootViewHost::syncWidgetActions);
+  connect(widgets, &WidgetController::cardChanged, this, [this](int index) {
+    if (index == context()->widgets->selectedIndex()) syncWidgetActions();
+  });
+  connect(widgets, &WidgetController::rowChanged, this, [this] {
+    if (context()->widgets->selectedIndex() >= 0) syncWidgetActions();
+  });
 
   m_model->setFilter({});
 }
@@ -120,6 +130,16 @@ bool RootViewHost::inputFilter(QKeyEvent *event) {
     return tryAliasFastTrack();
   }
 
+  const bool atFirstItem = m_model->selectedIndex() == m_model->nextSelectableIndex(-1, 1);
+  const bool plainUp = (event->key() == Qt::Key_Up && event->modifiers() == Qt::NoModifier) ||
+                       KeyBindingService::isUpKey(event, cfg.keybinding);
+
+  // ↑ from the first result selects a widget card, when the row is shown
+  if (plainUp && atFirstItem && context()->widgets->isShown() && context()->widgets->selectedIndex() < 0) {
+    context()->widgets->selectLastOrFirst();
+    return true;
+  }
+
   // wrapped navigation is incompatible with overriding key up, so we disable history in that case
   const bool activatableHistory =
       !cfg.wrapNavigation && m_model->selectedIndex() == m_model->nextSelectableIndex(-1, 1);
@@ -157,7 +177,28 @@ QVariantMap RootViewHost::qmlProperties() {
   return {{QStringLiteral("cmdModel"), QVariant::fromValue(static_cast<QObject *>(m_model))}};
 }
 
+// the selected card owns the action panel: refreshes of the results leave it alone
+void RootViewHost::setActions(std::unique_ptr<ActionPanelState> actions) {
+  if (context()->widgets->selectedIndex() >= 0) return;
+  ViewHostBase::setActions(std::move(actions));
+}
+
+void RootViewHost::clearActions() {
+  if (context()->widgets->selectedIndex() >= 0) return;
+  ViewHostBase::clearActions();
+}
+
+void RootViewHost::syncWidgetActions() {
+  auto &widgets = *context()->widgets;
+  if (const auto selected = widgets.selectedIndex(); selected >= 0) {
+    ViewHostBase::setActions(widgets.actionPanel(selected));
+  } else if (m_model) {
+    m_model->refreshActionPanel();
+  }
+}
+
 void RootViewHost::textChanged(const QString &text) {
+  if (!text.isEmpty()) context()->widgets->clearSelection();
   if (!m_textChangedByHistory) { m_historyOffset.reset(); }
   if (m_model) m_model->setFilter(text);
 }

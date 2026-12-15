@@ -277,6 +277,22 @@ void PreferenceFormModel::loadTool(const EntrypointId &id, const PreferenceList 
   endResetModel();
 }
 
+void PreferenceFormModel::loadWidget(const EntrypointId &id, const PreferenceList &preferences) {
+  if (m_saveTimer.isActive()) save();
+  beginResetModel();
+  m_itemId = id;
+  m_scope = Scope::Widget;
+  m_toolPreferences = preferences;
+  clearFields();
+
+  const auto values =
+      ServiceRegistry::instance()->rootItemManager()->getWidgetPreferenceValues(id, preferences);
+  m_fields.reserve(preferences.size());
+  for (const auto &pref : preferences)
+    m_fields.emplace_back(createField(pref, values));
+  endResetModel();
+}
+
 void PreferenceFormModel::setFieldValue(int row, const QVariant &value) {
   if (row < 0 || std::cmp_greater_equal(row, m_fields.size())) return;
   auto resolved = value;
@@ -294,6 +310,10 @@ void PreferenceFormModel::save() {
   auto *manager = ServiceRegistry::instance()->rootItemManager();
   if (m_scope == Scope::Tool) {
     manager->setToolPreferenceValues(m_itemId, m_toolPreferences, std::exchange(m_pendingValues, {}));
+    return;
+  }
+  if (m_scope == Scope::Widget) {
+    manager->setWidgetPreferenceValues(m_itemId, m_toolPreferences, std::exchange(m_pendingValues, {}));
     return;
   }
   auto values = m_scope == Scope::Provider ? manager->getProviderPreferenceValues(m_providerId)

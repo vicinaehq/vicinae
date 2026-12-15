@@ -23,6 +23,22 @@ export const toolSource = (root: string, name: string) =>
 		join(root, "src", "tools", `${name}${ext}`),
 	).find(existsSync);
 
+export const widgetSource = (root: string, name: string) =>
+	SOURCE_EXTENSIONS.map((ext) =>
+		join(root, "src", "widgets", `${name}${ext}`),
+	).find(existsSync);
+
+export const widgetEntryPoints = (root: string, widgets: ManifestTool[]) =>
+	widgets.map((widget) => {
+		const source = widgetSource(root, widget.name);
+		if (!source) {
+			throw new Error(
+				`could not find entrypoint src/widgets/${widget.name}.{ts,tsx,js,jsx} for widget ${widget.name}.`,
+			);
+		}
+		return { in: source, out: join("widgets", widget.name) };
+	});
+
 export const toolEntryPoints = (root: string, tools: ManifestTool[]) =>
 	tools.map((tool) => {
 		const source = toolSource(root, tool.name);

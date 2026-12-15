@@ -22,11 +22,16 @@ public:
 
   SectionListModel *listModel() const override;
 
+  using ViewHostBase::setActions;
+  void setActions(std::unique_ptr<ActionPanelState> actions) override;
+  void clearActions() override;
+
 protected:
   bool inputFilter(QKeyEvent *) override;
   void beforeActionExecuted(const AbstractAction *action) override;
   bool tryAliasFastTrack();
   void scheduleNextClockTick();
+  void syncWidgetActions();
 
 private:
   bool m_textChangedByHistory = false;

@@ -27,6 +27,7 @@ enum CommandMode : std::uint8_t {
   CommandModeInvalid,
   CommandModeView,
   CommandModeNoView,
-  CommandModeMenuBar
+  CommandModeMenuBar,
+  CommandModeWidget
 };
 enum CommandType : std::uint8_t { CommandTypeBuiltin, CommandTypeExtension };

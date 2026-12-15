@@ -140,7 +140,9 @@ ImageURL::ImageURL(const QUrl &url) {
   _isValid = true;
 }
 
-ImageURL::ImageURL(const ImageLikeModel &imageLike) {
+ImageURL::ImageURL(const ImageLikeModel &imageLike) : ImageURL(imageLike, {}) {}
+
+ImageURL::ImageURL(const ImageLikeModel &imageLike, const std::filesystem::path &assets) {
   if (auto image = std::get_if<ExtensionImageModel>(&imageLike)) {
     struct {
       QString operator()(const ThemedIconSource &icon) {
@@ -155,7 +157,7 @@ ImageURL::ImageURL(const ImageLikeModel &imageLike) {
     QUrl const url(source);
 
     if (auto fallback = image->fallback) {
-      withFallback(ImageLikeModel(ExtensionImageModel{.source = *fallback}));
+      withFallback(ImageURL(ImageLikeModel(ExtensionImageModel{.source = *fallback}), assets));
     }
 
     if (auto tintColor = image->tintColor) { setFill(tintColor); }
@@ -215,7 +217,13 @@ ImageURL::ImageURL(const ImageLikeModel &imageLike) {
       return;
     }
 
-    if (auto resolved = RelativeAssetResolver::instance()->resolve(source.toStdString())) {
+    const auto resolved = [&] -> std::optional<std::filesystem::path> {
+      if (assets.empty()) return RelativeAssetResolver::instance()->resolve(source.toStdString());
+      auto path = assets / source.toStdString();
+      std::error_code ec;
+      return std::filesystem::exists(path, ec) ? std::optional(std::move(path)) : std::nullopt;
+    }();
+    if (resolved) {
       setType(ImageURLType::Local);
       setName(QString::fromStdString(resolved->string()));
       return;

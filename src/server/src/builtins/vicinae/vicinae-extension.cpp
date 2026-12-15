@@ -27,6 +27,7 @@
 #include "command/builtin-url-command.hpp"
 #include "command/single-view-command-context.hpp"
 #include "vicinae.hpp"
+#include "widgets/widget-controller.hpp"
 #include <QCoreApplication>
 #include <qurlquery.h>
 
@@ -153,6 +154,49 @@ class OpenSettingsCommand : public BuiltinCallbackCommand {
   }
 };
 
+class ManageWidgetsCommand : public BuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(ManageWidgetsCommand)
+
+public:
+  QString id() const override { return "manage-widgets"; }
+  QString name() const override { return tr("Manage Widgets"); }
+  QString description() const override {
+    return tr("Add, remove and preview the widgets shown below the search bar.");
+  }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::AppWindowGrid3x3).setBackgroundTint(Omnicast::ACCENT_COLOR);
+  }
+
+  void execute(CommandController &controller) const override {
+    auto ctx = controller.context();
+
+    ctx->navigation->closeWindow();
+    ctx->settings->openSubpage(QStringLiteral("widgets"), QStringLiteral("manage"));
+  }
+};
+
+class ToggleWidgetVisibilityCommand : public BuiltinCallbackCommand {
+  Q_DECLARE_TR_FUNCTIONS(ToggleWidgetVisibilityCommand)
+
+public:
+  QString id() const override { return "toggle-widgets"; }
+  QString name() const override { return tr("Toggle Widget Visibility"); }
+  QString description() const override {
+    return tr("Show or hide the widgets below the search bar. Your widgets and their layout stay saved.");
+  }
+  ImageURL iconUrl() const override {
+    return ImageURL::builtin(BuiltinIcon::Eye).setBackgroundTint(Omnicast::ACCENT_COLOR);
+  }
+
+  void execute(CommandController &controller) const override {
+    auto ctx = controller.context();
+    const bool visible = !ctx->widgets->isVisible();
+
+    ctx->widgets->setVisible(visible);
+    ctx->navigation->showHud(visible ? tr("Widgets shown") : tr("Widgets hidden"));
+  }
+};
+
 class ReloadScriptDirectoriesCommand : public BuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(ReloadScriptDirectoriesCommand)
 
@@ -267,6 +311,8 @@ VicinaeExtension::VicinaeExtension() {
 #endif
   registerCommand<ReportVicinaeBugCommand>();
   registerCommand<OpenSettingsCommand>();
+  registerCommand<ManageWidgetsCommand>();
+  registerCommand<ToggleWidgetVisibilityCommand>();
   registerCommand<SponsorVicinaeCommand>();
   registerCommand<VicinaeStoreCommand>();
   registerCommand<VicinaeListInstalledExtensionsCommand>();

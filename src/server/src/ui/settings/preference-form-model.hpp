@@ -43,6 +43,7 @@ public:
   void load(const EntrypointId &id, const std::vector<Preference> &preferences);
   void loadProvider(const QString &providerId, const std::vector<Preference> &preferences);
   void loadTool(const EntrypointId &id, const PreferenceList &preferences);
+  void loadWidget(const EntrypointId &id, const PreferenceList &preferences);
 
   Q_INVOKABLE void setFieldValue(int row, const QVariant &value);
   Q_INVOKABLE QUrl componentFor(const QString &fieldId) const;
@@ -77,7 +78,7 @@ private:
   PreferenceValues m_pendingValues;
   EntrypointId m_itemId;
   QString m_providerId;
-  enum class Scope { Item, Provider, Tool };
+  enum class Scope { Item, Provider, Tool, Widget };
   Scope m_scope = Scope::Item;
   PreferenceList m_toolPreferences;
   QTimer m_saveTimer;

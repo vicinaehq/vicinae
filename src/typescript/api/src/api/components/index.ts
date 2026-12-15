@@ -5,3 +5,4 @@ export * from "./action-pannel.js";
 export * from "./actions.js";
 export * from "./form.js";
 export * from "./menu-bar.js";
+export * from "./widget.js";

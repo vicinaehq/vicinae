@@ -2,6 +2,8 @@
 #include <span>
 #include "command/preference.hpp"
 
+class AppService;
+
 namespace preferences {
 
 inline PreferenceValues resolveApplications(PreferenceValues values, std::span<const Preference> definitions,
@@ -29,6 +31,24 @@ inline PreferenceValues resolveApplications(PreferenceValues values, std::span<c
     }
   }
   return values;
+}
+
+/**
+ * The values an extension runs with: app pickers in the `Application` shape of the applications API, and
+ * unset preferences left out rather than sent as null, because an extension reads them as
+ * `const { pref = fallback } = getPreferenceValues()` and a default only applies to a missing key.
+ */
+PreferenceValues forLaunch(PreferenceValues values, std::span<const Preference> definitions,
+                           const AppService &apps);
+
+// the first required preference without a value, among values for launch
+inline const Preference *missingRequired(std::span<const Preference> definitions,
+                                         const PreferenceValues &values) {
+  const auto it = std::ranges::find_if(definitions, [&](const Preference &pref) {
+    const auto *value = find(values, pref.name().toStdString());
+    return pref.required() && (!value || isEmpty(*value));
+  });
+  return it != definitions.end() ? &*it : nullptr;
 }
 
 } // namespace preferences

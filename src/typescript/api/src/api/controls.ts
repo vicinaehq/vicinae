@@ -1,4 +1,5 @@
 import { getClient } from "./client";
+import { assertInteractive } from "./globals";
 import type * as api from "./proto/api";
 
 /**
@@ -40,6 +41,7 @@ export const showHUD = async (
 	title: string,
 	options?: { clearRootSearch?: boolean; popToRootType?: PopToRootType },
 ) => {
+	assertInteractive("showHUD");
 	getClient().UI.showHud(
 		title,
 		options?.clearRootSearch ?? false,
@@ -56,6 +58,7 @@ export const showHUD = async (
 export const closeMainWindow = async (
 	options: { clearRootSearch?: boolean; popToRootType?: PopToRootType } = {},
 ) => {
+	assertInteractive("closeMainWindow");
 	const { clearRootSearch = false, popToRootType = PopToRootType.Default } =
 		options;
 
@@ -69,6 +72,7 @@ export const closeMainWindow = async (
  * @category Launcher Window
  */
 export const clearSearchBar = async () => {
+	assertInteractive("clearSearchBar");
 	await getClient().UI.setSearchText("");
 };
 
@@ -89,5 +93,6 @@ export const getSelectedText = async () => {
  * @category Launcher Window
  */
 export const popToRoot = async (options?: { clearSearchBar?: boolean }) => {
+	assertInteractive("popToRoot");
 	await getClient().UI.popToRoot(options?.clearSearchBar ?? false);
 };

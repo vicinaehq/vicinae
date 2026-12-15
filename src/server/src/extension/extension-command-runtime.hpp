@@ -12,6 +12,21 @@
 #include <qlogging.h>
 
 class ExtUIService;
+class ExtEventCoreService;
+struct ApplicationContext;
+
+struct ExtensionServer {
+  tsapi::Server *server = nullptr;
+  ExtUIService *ui = nullptr;
+  ExtEventCoreService *eventCore = nullptr;
+};
+
+// the extension API a run of `command` is served over `transport`
+ExtensionServer createExtensionServer(ApplicationContext &ctx, tsapi::RpcTransport &transport,
+                                      const std::shared_ptr<ExtensionCommand> &command);
+
+// what a run of `command` loads with, but its mode, launch type, arguments and preferences
+manager::LoadOptions loadOptions(const ApplicationContext &ctx, const ExtensionCommand &command);
 
 class ExtensionManagerBus : public tsapi::AbstractTransport {
 public:
@@ -49,8 +64,6 @@ public:
 
 private:
   void initialize();
-  PreferenceValues resolvePreferenceValues(PreferenceValues values) const;
-  std::optional<std::string> missingRequiredPreference(const PreferenceValues &values) const;
   void finish(RunResult result);
 
 public:

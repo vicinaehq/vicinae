@@ -9,6 +9,10 @@ import type {
 	SerializedColorLike,
 	SerializedImageLike,
 } from "../src";
+import type {
+	WidgetIntrinsicProps,
+	WidgetItemIntrinsicProps,
+} from "../src/api/components/widget";
 import type { ClipboardContent } from "../src/api/proto/api";
 
 type BaseFormField = {
@@ -246,6 +250,9 @@ declare module "react" {
 			"menu-bar-item": {};
 			"menu-bar-submenu": {};
 			"menu-bar-section": {};
+			widget: WidgetIntrinsicProps;
+			"widget-item": WidgetItemIntrinsicProps;
+			"widget-empty-state": { title: string; subtitle?: string };
 		}
 	}
 }

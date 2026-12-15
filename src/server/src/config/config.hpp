@@ -29,11 +29,16 @@ struct ProviderToolData {
   std::optional<glz::generic::object_t> preferences;
 };
 
+struct ProviderWidgetData {
+  std::optional<glz::generic::object_t> preferences;
+};
+
 struct ProviderData {
   std::optional<bool> enabled;
   std::optional<glz::generic::object_t> preferences;
   std::map<std::string, ProviderItemData> entrypoints;
   std::map<std::string, ProviderToolData> tools;
+  std::map<std::string, ProviderWidgetData> widgets;
 };
 
 template <typename T> struct Partial;
@@ -63,6 +68,7 @@ template <> struct Partial<ProviderData> {
   std::optional<glz::generic::object_t> preferences;
   std::optional<std::map<std::string, ProviderItemData>> entrypoints;
   std::optional<std::map<std::string, ProviderToolData>> tools;
+  std::optional<std::map<std::string, ProviderWidgetData>> widgets;
 };
 
 struct LayerShellConfig {
@@ -304,6 +310,21 @@ struct Tray {
   bool enabled = true;
 };
 
+struct WidgetSlot {
+  std::string id;
+  int size = 12;
+};
+
+struct WidgetsConfig {
+  bool visible = true;
+  std::vector<WidgetSlot> row;
+};
+
+template <> struct Partial<WidgetsConfig> {
+  std::optional<bool> visible;
+  std::optional<std::vector<WidgetSlot>> row;
+};
+
 template <> struct Partial<Tray> {
   std::optional<bool> enabled;
 };
@@ -366,6 +387,7 @@ struct ConfigValue {
 
   std::vector<std::string> favorites;
   std::vector<std::string> fallbacks;
+  WidgetsConfig widgets;
 
   ProviderMap providers;
 
@@ -423,6 +445,7 @@ template <> struct Partial<ConfigValue> {
 
   std::optional<std::vector<std::string>> favorites;
   std::optional<std::vector<std::string>> fallbacks;
+  std::optional<Partial<WidgetsConfig>> widgets;
 
   std::optional<std::map<std::string, Partial<ProviderData>>> providers;
 };

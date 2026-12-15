@@ -43,6 +43,7 @@ export {
 	updateCommandMetadata,
 	useNavigation,
 	launchCommand,
+	Widget,
 } from "@vicinae/api";
 export { Clipboard } from "./clipboard.js";
 export { BrowserExtension } from "./browser.js";
