@@ -145,6 +145,9 @@ std::string translateKey(DWORD vk, DWORD scan, bool &blocking) {
   // or any Win press is a shortcut and never contributes text.
   blocking = win || (ctrl != alt);
 
+  // translating while a shortcut is held contributes no text and would disturb Alt+numpad code entry
+  if (blocking) { return {}; }
+
   BYTE keyState[256] = {0};
   if (held(VK_SHIFT)) { keyState[VK_SHIFT] = 0x80; }
   if (ctrl) {
