@@ -5,6 +5,6 @@
 # -DVICINAE_GIT_COMMIT_HASH=XXX (short rev)
 
 release:
-  tag: "v0.31.0"
-  rev: "f9cf9eb4f48754bde6c549d502b20e9403e85ba7"
-  short_rev: "f9cf9eb4f"
+  tag: "v0.31.1"
+  rev: "aea2ff60257d7b7ac1a6eac22002b0bd3a80457a"
+  short_rev: "aea2ff602"
