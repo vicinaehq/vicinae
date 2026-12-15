@@ -4,16 +4,19 @@
 #include <QTimer>
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <functional>
 #include <glaze/core/reflect.hpp>
 #include <memory>
 #include <optional>
-#include <span>
 #include <ranges>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
+#include <utility>
 #include "ui/image/url.hpp"
 #include "generated/ipc-server.hpp"
 
@@ -28,7 +31,12 @@ public:
 
   virtual Future<void> focusTab(int tabId) = 0;
   virtual Future<void> closeTab(int tabId) = 0;
+  virtual Future<void> setPinned(int tabId, bool pinned) = 0;
+  virtual Future<void> setMuted(int tabId, bool muted) = 0;
+  virtual Future<void> bookmarkTab(const ipc_gen::BookmarkTabRequest &req) = 0;
+  virtual Future<void> duplicateTab(int tabId) = 0;
   virtual Future<std::vector<ipc_gen::BrowserBookmarkInfo>> bookmarks() = 0;
+  virtual Future<std::vector<ipc_gen::BrowserBookmarkFolderInfo>> bookmarkFolders() = 0;
   virtual Future<void> removeBookmark(const std::string &bookmarkId) = 0;
   virtual Future<std::vector<ipc_gen::BrowserHistoryItemInfo>> searchHistory(const std::string &query,
                                                                              int maxResults) = 0;
@@ -76,6 +84,8 @@ public:
 
   struct BrowserTab : ipc_gen::BrowserTabInfo {
     std::string browserId;
+    std::string browserLabel;
+    bool showBrowserLabel = false;
 
     std::string uniqueId() const { return std::format("{}-{}", browserId, id); }
     QString host() const { return urlHost(url); }
@@ -119,7 +129,9 @@ public:
     std::shared_ptr<AbstractBrowserPeer> peer;
     std::vector<BrowserTab> tabs;
     std::optional<std::vector<BrowserBookmark>> bookmarks;
+    std::optional<std::vector<ipc_gen::BrowserBookmarkFolderInfo>> folders;
     std::optional<int> pendingBookmarksRequest;
+    std::optional<int> pendingFoldersRequest;
     std::vector<BrowserHistoryItem> history;
     bool historyTruncated = false;
     std::optional<int> pendingHistoryRequest;
@@ -139,13 +151,35 @@ public:
     connect(&m_bookmarksEviction, &QTimer::timeout, this, [this]() {
       for (auto &browser : m_browsers) {
         browser.bookmarks.reset();
+        browser.folders.reset();
       }
     });
   }
 
-  std::vector<BrowserTab> tabs() const {
-    auto tabs = m_browsers | std::views::transform([](auto &&b) { return b.tabs; }) | std::views::join |
-                std::ranges::to<std::vector>();
+  QString browserLabel(const BrowserInfo &browser) const {
+    QString label = browser.name.empty() ? tr("Browser") : QString::fromStdString(browser.name);
+    if (std::ranges::count(m_browsers, browser.name, &BrowserInfo::name) > 1)
+      label += QStringLiteral(" (%1)").arg(QString::fromStdString(browser.id.substr(0, 8)));
+    return label;
+  }
+
+  std::vector<BrowserTab> tabs(std::optional<std::string_view> browserId = std::nullopt) const {
+    std::size_t count = 0;
+    for (const auto &browser : m_browsers) {
+      if (!browserId || browser.id == *browserId) count += browser.tabs.size();
+    }
+
+    std::vector<BrowserTab> tabs;
+    tabs.reserve(count);
+    for (const auto &browser : m_browsers) {
+      if (browserId && browser.id != *browserId) continue;
+      const auto label = browserLabel(browser).toStdString();
+      for (const auto &tab : browser.tabs) {
+        auto &copy = tabs.emplace_back(tab);
+        copy.browserLabel = label;
+        copy.showBrowserLabel = m_browsers.size() > 1;
+      }
+    }
 
     std::ranges::stable_sort(tabs, std::greater{}, &BrowserTab::lastAccessed);
 
@@ -201,6 +235,44 @@ public:
 
   Future<void> closeTab(const BrowserTab &tab) { return closeTab(tab.browserId, tab.id); }
 
+  Future<void> setPinned(const std::string &browserId, int tabId, bool pinned) {
+    const auto *info = browser(browserId);
+    if (!info) return Void::fail("No such browser");
+    if (info->isOutdated()) return Void::fail(OUTDATED_EXTENSION_ERROR);
+    return info->peer->setPinned(tabId, pinned);
+  }
+
+  Future<void> setMuted(const std::string &browserId, int tabId, bool muted) {
+    const auto *info = browser(browserId);
+    if (!info) return Void::fail("No such browser");
+    if (info->isOutdated()) return Void::fail(OUTDATED_EXTENSION_ERROR);
+    return info->peer->setMuted(tabId, muted);
+  }
+
+  Future<void> bookmarkTab(const std::string &browserId, int tabId, std::optional<std::string> title = {},
+                           std::optional<std::string> url = {}, std::optional<std::string> folderId = {}) {
+    const auto *info = browser(browserId);
+    if (!info) return Void::fail("No such browser");
+    if (info->isOutdated()) return Void::fail(OUTDATED_EXTENSION_ERROR);
+    const auto tab = std::ranges::find(info->tabs, tabId, &BrowserTab::id);
+    if (tab == info->tabs.end()) return Void::fail("No such tab");
+
+    auto bookmarkUrl = url.value_or(tab->url);
+    const QUrl parsed(bookmarkUrl.c_str());
+    if (!parsed.isValid() || parsed.scheme().isEmpty()) return Void::fail("Invalid bookmark URL");
+    return info->peer->bookmarkTab({.tabId = tabId,
+                                    .title = title.value_or(tab->title),
+                                    .url = std::move(bookmarkUrl),
+                                    .folderId = std::move(folderId)});
+  }
+
+  Future<void> duplicateTab(const std::string &browserId, int tabId) {
+    const auto *info = browser(browserId);
+    if (!info) return Void::fail("No such browser");
+    if (info->isOutdated()) return Void::fail(OUTDATED_EXTENSION_ERROR);
+    return info->peer->duplicateTab(tabId);
+  }
+
   /**
    * Find the first active tab. If many browsers are connected, the active tab from the first connected
    * browser is returned.
@@ -216,14 +288,33 @@ public:
   }
 
   void registerBrowser(BrowserInfo info) {
+    // Older extensions identify themselves with a full user agent.
+    if (info.name.starts_with("Mozilla/")) {
+      if (info.name.find("Edg/") != std::string::npos)
+        info.name = "Microsoft Edge";
+      else if (info.name.find("OPR/") != std::string::npos)
+        info.name = "Opera";
+      else if (info.name.find("Firefox/") != std::string::npos)
+        info.name = "Firefox";
+      else if (info.name.find("Chrome/") != std::string::npos)
+        info.name = "Chromium";
+      else
+        info.name.clear();
+    }
     if (auto it = findById(info.id); it != m_browsers.end()) {
-      // released after the swap: failing its pending calls must not observe a half-replaced entry
-      auto previousPeer = std::move(it->peer);
-      *it = std::move(info);
+      it->name = std::move(info.name);
+      it->engine = std::move(info.engine);
+      it->optionalPermissions = std::move(info.optionalPermissions);
+      auto previousPeer = std::exchange(it->peer, std::move(info.peer));
+      it->version = std::move(info.version);
+      setPermissions(it->id, std::move(info.permissions).value_or(std::vector<std::string>{}));
+      emit tabsChanged();
+      return;
     } else {
       m_browsers.emplace_back(std::move(info));
     }
     emit browsersChanged();
+    emit tabsChanged();
   }
 
   void unregisterBrowser(const std::string &id) {
@@ -235,6 +326,10 @@ public:
       emit historyChanged();
       emit browsersChanged();
     }
+  }
+
+  void unregisterBrowser(const std::string &id, const std::shared_ptr<AbstractBrowserPeer> &peer) {
+    if (const auto current = browser(id); current && current->peer == peer) unregisterBrowser(id);
   }
 
   std::span<const BrowserInfo> browsers() const { return m_browsers; }
@@ -260,25 +355,47 @@ public:
   }
 
   /**
-   * Request bookmarks from every browser that granted access and has no cached copy.
+   * Request missing bookmarks and folders from browsers that granted access.
    * bookmarksChanged is emitted as responses come in.
    */
-  void fetchBookmarks() {
+  void fetchBookmarks(std::optional<std::string_view> browserId = std::nullopt) {
     for (auto &browser : m_browsers) {
+      if (browserId && browser.id != *browserId) continue;
       if (!browser.hasPermission(BOOKMARKS_PERMISSION)) continue;
-      if (browser.bookmarks || browser.pendingBookmarksRequest) continue;
+      const bool fetchBookmarks = !browser.bookmarks && !browser.pendingBookmarksRequest;
+      const bool fetchFolders = !browser.folders && !browser.pendingFoldersRequest;
+      if (!fetchBookmarks && !fetchFolders) continue;
 
       const int requestId = m_nextRequestId++;
+      if (fetchBookmarks) browser.pendingBookmarksRequest = requestId;
+      if (fetchFolders) browser.pendingFoldersRequest = requestId;
 
-      browser.pendingBookmarksRequest = requestId;
-      browser.peer->bookmarks().then(this, [this, browserId = browser.id, requestId](BookmarksResult result) {
-        setBookmarks(browserId, requestId, std::move(result));
-      });
+      if (fetchFolders) {
+        browser.peer->bookmarkFolders().then(
+            this, [this, browserId = browser.id, requestId](FoldersResult result) {
+              auto it = findById(browserId);
+              if (it == m_browsers.end() || it->pendingFoldersRequest != requestId) return;
+              it->pendingFoldersRequest.reset();
+              if (result) {
+                it->folders = std::move(*result);
+                if (!m_bookmarksEviction.isActive()) m_bookmarksEviction.start();
+              }
+              emit bookmarksChanged();
+            });
+      }
+      if (fetchBookmarks) {
+        browser.peer->bookmarks().then(this,
+                                       [this, browserId = browser.id, requestId](BookmarksResult result) {
+                                         setBookmarks(browserId, requestId, std::move(result));
+                                       });
+      }
     }
   }
 
   bool isFetchingBookmarks() const {
-    return std::ranges::any_of(m_browsers, [](auto &&b) { return b.pendingBookmarksRequest.has_value(); });
+    return std::ranges::any_of(m_browsers, [](auto &&b) {
+      return b.pendingBookmarksRequest.has_value() || b.pendingFoldersRequest.has_value();
+    });
   }
 
   Future<void> removeBookmark(const BrowserBookmark &bookmark) {
@@ -309,6 +426,8 @@ public:
 
     if (!it->hasPermission(BOOKMARKS_PERMISSION)) {
       it->bookmarks.reset();
+      it->folders.reset();
+      it->pendingFoldersRequest.reset();
       it->pendingBookmarksRequest.reset();
       emit bookmarksChanged();
     }
@@ -411,6 +530,7 @@ public:
 private:
   using Void = ipc_gen::Result<void>;
   using BookmarksResult = ipc_gen::Result<std::vector<ipc_gen::BrowserBookmarkInfo>>::Type;
+  using FoldersResult = ipc_gen::Result<std::vector<ipc_gen::BrowserBookmarkFolderInfo>>::Type;
   using HistoryResult = ipc_gen::Result<std::vector<ipc_gen::BrowserHistoryItemInfo>>::Type;
 
   void setBookmarks(const std::string &browserId, int requestId, BookmarksResult result) {
