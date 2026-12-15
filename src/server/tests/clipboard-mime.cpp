@@ -23,6 +23,17 @@ TEST_CASE("selection mime data keeps plain text separate from rich text offers")
   REQUIRE(data->data("text/rtf") == R"({\rtf1\ansi 402-5329634})");
 }
 
+TEST_CASE("selection mime data adds a utf-8 offer to legacy text/plain-only entries") {
+  ClipboardSelection selection;
+  selection.offers = {{.mimeType = "text/plain", .data = "legacy text"}};
+
+  const auto data = Clipboard::mimeDataForSelection(selection);
+
+  REQUIRE(data->text() == "legacy text");
+  REQUIRE(data->data("text/plain") == "legacy text");
+  REQUIRE(data->data("text/plain;charset=utf-8") == "legacy text");
+}
+
 TEST_CASE("selection mime data uses X11 text targets as plain text") {
   ClipboardSelection selection;
   selection.offers = {{.mimeType = "UTF8_STRING", .data = "hello"}};
@@ -31,6 +42,7 @@ TEST_CASE("selection mime data uses X11 text targets as plain text") {
 
   REQUIRE(data->text() == "hello");
   REQUIRE(data->data("UTF8_STRING") == "hello");
+  REQUIRE(data->data("text/plain;charset=utf-8") == "hello");
 }
 
 TEST_CASE("selection mime data derives plain text from html when no plain text offer exists") {
@@ -40,6 +52,7 @@ TEST_CASE("selection mime data derives plain text from html when no plain text o
   const auto data = Clipboard::mimeDataForSelection(selection);
 
   REQUIRE(data->text() == "hello world");
+  REQUIRE(data->data("text/plain;charset=utf-8") == "hello world");
   REQUIRE(data->data("text/html") == "<p>hello <b>world</b></p>");
 }
 
