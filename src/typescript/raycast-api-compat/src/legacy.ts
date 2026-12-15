@@ -5,7 +5,6 @@ import {
 	AI,
 	Alert,
 	Form,
-	getPreferenceValues,
 	Image,
 	List,
 	LocalStorage,
@@ -13,6 +12,7 @@ import {
 } from "@vicinae/api";
 import { Clipboard } from "./clipboard.js";
 import { ActionPanel } from "./components/action-panel.js";
+import { getPreferenceValues } from "./preference.js";
 import { unsupported } from "./unsupported.js";
 
 export const ToastStyle = Toast.Style;

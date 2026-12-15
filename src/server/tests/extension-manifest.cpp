@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <glaze/json/read.hpp>
 #include "services/extension-registry/extension-manifest.hpp"
+#include "utils/capabilities.hpp"
+#include "utils.hpp"
 
 namespace fs = std::filesystem;
 
@@ -173,6 +175,77 @@ TEST_CASE("extension manifest parses AI tools") {
   CHECK_FALSE(list.inputSchema.has_value());
   CHECK_FALSE(list.instructions.has_value());
   CHECK_FALSE(list.confirmation);
+}
+
+constexpr auto PLATFORM_MANIFEST = R"({
+  "name": "prism",
+  "title": "Prism",
+  "description": "Launch Minecraft",
+  "icon": "icon.png",
+  "author": "someone",
+  "preferences": [
+    { "name": "instances", "type": "directory", "title": "Instances", "required": true,
+      "default": {
+        "Linux": "~/.local/share/PrismLauncher/instances",
+        "macOS": "~/Library/Application Support/PrismLauncher/instances",
+        "Windows": "~\\AppData\\Roaming\\PrismLauncher\\instances"
+      } },
+    { "name": "launcher", "type": "appPicker", "title": "Launcher", "required": true,
+      "default": { "macOS": "/Applications/Prism Launcher.app" } },
+    { "name": "renderer", "type": "dropdown", "title": "Renderer",
+      "default": { "Linux": "wayland", "macOS": "metal", "Windows": "directx" },
+      "data": [{ "title": "Metal", "value": "metal" }, { "title": "DirectX", "value": "directx" },
+               { "title": "Wayland", "value": "wayland" }] },
+    { "name": "token", "type": "textfield", "title": "Token", "default": "plain" }
+  ],
+  "commands": [{ "name": "list", "title": "List", "description": "List", "mode": "view" }]
+})";
+
+TEST_CASE("extension manifest keeps the preference default meant for this platform") {
+  const QTemporaryDir dir;
+  REQUIRE(dir.isValid());
+  const auto manifest = ExtensionManifest::fromPackageJson(writeExtension(dir, "prism", PLATFORM_MANIFEST));
+  REQUIRE(manifest.has_value());
+
+  const auto &prefs = manifest->preferences;
+  REQUIRE(prefs.size() == 4);
+
+  const auto defaultOf = [&](std::size_t index) {
+    return prefs.at(index).defaultValue().value().get<std::string>();
+  };
+
+  const auto currentPlatform = platform::extensionPlatform();
+  const auto home = homeDir().string();
+
+  REQUIRE(prefs.at(0).defaultValue().has_value());
+  if (currentPlatform == u"macos") {
+    CHECK(defaultOf(0) == home + "/Library/Application Support/PrismLauncher/instances");
+  } else if (currentPlatform == u"windows") {
+    CHECK(defaultOf(0) == home + "\\AppData\\Roaming\\PrismLauncher\\instances");
+  } else {
+    CHECK(defaultOf(0) == home + "/.local/share/PrismLauncher/instances");
+  }
+
+  // an object that names no value for this platform leaves the preference without a default
+  if (currentPlatform == u"macos") {
+    REQUIRE(prefs.at(1).defaultValue().has_value());
+    CHECK(defaultOf(1) == "/Applications/Prism Launcher.app");
+  } else {
+    CHECK_FALSE(prefs.at(1).hasDefaultValue());
+  }
+
+  REQUIRE(prefs.at(2).defaultValue().has_value());
+  if (currentPlatform == u"macos") {
+    CHECK(defaultOf(2) == "metal");
+  } else if (currentPlatform == u"windows") {
+    CHECK(defaultOf(2) == "directx");
+  } else {
+    CHECK(defaultOf(2) == "wayland");
+  }
+
+  // a default that is a plain value is kept as it is
+  REQUIRE(prefs.at(3).defaultValue().has_value());
+  CHECK(defaultOf(3) == "plain");
 }
 
 TEST_CASE("extension manifest reports missing and malformed package.json") {

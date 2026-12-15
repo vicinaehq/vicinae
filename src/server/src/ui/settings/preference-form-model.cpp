@@ -218,7 +218,7 @@ PreferenceFormModel::Field PreferenceFormModel::createField(const Preference &pr
     f.component = qml::componentUrl(custom->component);
   }
 
-  const auto *stored = preferences::find(values, pref.name().toStdString());
+  const auto *stored = preferences::storedValue(values, pref.name().toStdString());
   glz::generic raw = stored ? *stored : pref.defaultOrNull();
   if (isMultiValueType(pref)) raw = normalizeListValue(raw);
   f.value = glazeToQVariant(raw);

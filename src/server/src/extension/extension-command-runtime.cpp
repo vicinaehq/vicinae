@@ -80,12 +80,15 @@ void ExtensionCommandRuntime::initialize() {
   m_server->setParent(this);
 }
 
-// app pickers are stored as app ids, but extensions expect the `Application` shape of the applications API
+// app pickers are stored as app ids, but extensions expect the `Application` shape of the applications
+// API. A manifest default is not always an id, because it can also be a path or an application name.
 PreferenceValues ExtensionCommandRuntime::resolvePreferenceValues(PreferenceValues values) const {
   auto *appDb = context()->services->appDb();
 
-  const auto resolve = [&](const std::string &id) -> glz::generic {
-    auto app = appDb->findById(QString::fromStdString(id));
+  const auto resolve = [&](const std::string &reference) -> glz::generic {
+    const auto target = QString::fromStdString(reference);
+    auto app = appDb->find(target);
+    if (!app) app = appDb->findByPathOrName(target);
     if (!app) return {};
     return glz::generic::object_t{
         {"id", app->id().toStdString()},

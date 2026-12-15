@@ -37,6 +37,9 @@ std::filesystem::path expandPath(const std::filesystem::path &path) {
 
   if (str == "~") return homeStr;
   if (str.starts_with("~/")) { return homeStr + str.substr(1); }
+#ifdef Q_OS_WIN
+  if (str.starts_with("~\\")) { return homeStr + str.substr(1); }
+#endif
 
   return path;
 }
