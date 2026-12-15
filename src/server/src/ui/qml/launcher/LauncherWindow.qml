@@ -90,7 +90,7 @@ LauncherWindowBase {
         Item {
             id: shadowCaster
             anchors.fill: parent
-            visible: root.shadowEnabled && !root.nativeChrome
+            visible: root.shadowEnabled && !root.nativeChrome && !Launcher.capturing
 
             RectangularShadow {
                 x: root.shadowPadding

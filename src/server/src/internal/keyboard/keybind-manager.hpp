@@ -17,6 +17,7 @@ struct KeybindInfo {
   QString description;
   BuiltinIcon icon;
   Keyboard::Shortcut dflt;
+  bool hidden = false;
 };
 
 class KeybindManager : public QObject, NonCopyable {
