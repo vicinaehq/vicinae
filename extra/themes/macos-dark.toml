@@ -1,0 +1,72 @@
+# Vicinae theme based on the macOS dark appearance.
+# The accent palette is Apple's macOS system colors, Default variant, Dark column.
+# Apple publishes no values for the window and control surfaces and asks apps to read them
+# through AppKit, so each surface below names the AppKit color it stands in for.
+
+[meta]
+name = "macOS Dark"
+description = "macOS dark appearance palette"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#0A84FF"                  # systemBlueColor
+accent_foreground = "#FFFFFF"
+background = "#1E1E1E"              # controlBackgroundColor
+foreground = "#D9FFFFFF"            # labelColor
+secondary_background = "#282828"    # underPageBackgroundColor
+border = "#3A3A3C"                  # separatorColor
+
+[colors.accents]
+blue = "#0A84FF"
+green = "#32D74B"
+magenta = "#FF375F"                 # systemPinkColor
+orange = "#FF9F0A"
+red = "#FF453A"
+yellow = "#FFD60A"
+cyan = "#5AC8F5"
+purple = "#BF5AF2"
+
+[colors.main_window]
+border = "#48484A"
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "#48484A"
+
+[colors.shortcut]
+border = "#48484A"
+
+[colors.text]
+muted = "#8CFFFFFF"                 # secondaryLabelColor
+danger = "#FF453A"
+success = "#32D74B"
+placeholder = "#66FFFFFF"           # placeholderTextColor, which sits above tertiaryLabelColor
+selection = { background = "#0A84FF", foreground = "#FFFFFF" }
+
+[colors.text.links]
+default = "colors.core.accent"
+
+[colors.input]
+border = "#3A3A3C"
+border_focus = "colors.core.accent"
+border_error = "#FF453A"
+
+[colors.button.primary]
+background = "#3A3A3C"              # controlColor
+foreground = "#D9FFFFFF"
+hover = { background = "#48484A" }
+focus = { outline = "colors.core.accent" }
+
+[colors.list.item.selection]
+background = "#38383A"
+foreground = "#D9FFFFFF"
+
+[colors.grid.item]
+background = "#282828"
+hover = { outline = "colors.core.accent" }
+selection = { outline = "colors.core.accent" }
+
+[colors.loading]
+bar = "colors.core.accent"
+spinner = "#D9FFFFFF"
