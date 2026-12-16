@@ -10,6 +10,7 @@ MouseArea {
     signal itemClicked
     signal itemActivated
     signal dragRequested
+    signal pointerMoved(real x, real y)
 
     property bool dragStarted: false
 
@@ -20,10 +21,14 @@ MouseArea {
         dragTarget.x = 0;
         dragTarget.y = 0;
     }
-    onPositionChanged: {
+    onPositionChanged: mouse => {
         if (drag.active && !dragStarted) {
             dragStarted = true;
             dragRequested();
+        }
+        if (!pressed) {
+            const p = mapToGlobal(mouse.x, mouse.y);
+            pointerMoved(p.x, p.y);
         }
     }
     onClicked: {
