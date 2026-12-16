@@ -1933,13 +1933,16 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
+		src/services/tray-host/sni/sni-watcher.hpp
+		src/services/tray-host/sni/sni-watcher.cpp
+		tests/sni-watcher.cpp
 		tests/extension-manifest.cpp
 		tests/preference.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
-	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)
+	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui Qt6::DBus)
 	target_compile_features(${TEST_TARGET} PUBLIC cxx_std_23)
 endif()
 
