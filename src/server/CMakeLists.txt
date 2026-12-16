@@ -1644,6 +1644,7 @@ set(VICINAE_QML_FILES
 if(WAYLAND_LAYER_SHELL)
 	list(APPEND VICINAE_QML_FILES
 		src/ui/qml/launcher/LauncherWindowLayerShell.qml
+		src/ui/qml/launcher/BackgroundDim.qml
 		src/ui/qml/hud/HudWindowLayerShell.qml
 	)
 endif()

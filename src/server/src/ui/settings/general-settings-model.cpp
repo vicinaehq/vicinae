@@ -148,6 +148,11 @@ void GeneralSettingsModel::setFloatingStatusBar(bool v) {
       {.launcherWindow = config::Partial<config::WindowConfig>{.floatingStatusBar = v}});
 }
 
+bool GeneralSettingsModel::dimBackground() const { return cfg().launcherWindow.dimBackground; }
+void GeneralSettingsModel::setDimBackground(bool v) {
+  cfgManager().mergeWithUser({.launcherWindow = config::Partial<config::WindowConfig>{.dimBackground = v}});
+}
+
 bool GeneralSettingsModel::inputServerEnabled() const { return cfg().inputServer.enabled; }
 
 void GeneralSettingsModel::setInputServerEnabled(bool v) {
