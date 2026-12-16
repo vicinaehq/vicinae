@@ -288,10 +288,84 @@ bool MacosClipboardServer::writeClipboard(QMimeData *data, const Clipboard::Copy
     if ([pb writeObjects:objects] != YES) { return false; }
 
     // The poll would only drop this write, so confirm it here and skip the next tick for it.
+    const long long cc = currentChangeCount();
     if (options.concealed || options.transient) {
-      m_lastChangeCount = currentChangeCount();
+      m_lastChangeCount = cc;
+      if (m_snapshot) { m_snapshot->writtenChangeCount = cc; }
       emit selectionWritten();
+    } else {
+      m_snapshot.reset();
     }
+    return true;
+  }
+}
+
+bool MacosClipboardServer::snapshotClipboard() {
+  @autoreleasepool {
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    const long long cc = static_cast<long long>(pb.changeCount);
+
+    // Keep the original snapshot if an earlier temporary write has not been restored yet.
+    if (m_snapshot && m_snapshot->writtenChangeCount == cc) { return true; }
+
+    PasteboardSnapshot snapshot;
+    NSArray<NSPasteboardItem *> *pbItems = pb.pasteboardItems;
+    snapshot.items.reserve(pbItems.count);
+
+    for (NSPasteboardItem *item in pbItems) {
+      std::vector<PasteboardFlavor> flavors;
+      NSArray<NSPasteboardType> *types = item.types;
+      flavors.reserve(types.count);
+
+      for (NSPasteboardType type in types) {
+        if ([type isEqualToString:TRANSIENT_UTI]) { continue; }
+        if (NSData *data = [item dataForType:type]) {
+          flavors.emplace_back(PasteboardFlavor{
+              .type = QString::fromNSString(type),
+              .data = QByteArray(static_cast<const char *>(data.bytes), static_cast<qsizetype>(data.length)),
+          });
+        }
+      }
+
+      if (!flavors.empty()) { snapshot.items.emplace_back(std::move(flavors)); }
+    }
+
+    snapshot.writtenChangeCount = cc;
+    m_snapshot = std::move(snapshot);
+    return true;
+  }
+}
+
+bool MacosClipboardServer::hasSnapshot() const { return m_snapshot.has_value(); }
+
+bool MacosClipboardServer::restoreSnapshot() {
+  if (!m_snapshot) { return false; }
+
+  const auto snapshot = std::move(*m_snapshot);
+  m_snapshot.reset();
+
+  @autoreleasepool {
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    if (static_cast<long long>(pb.changeCount) != snapshot.writtenChangeCount) { return true; }
+
+    [pb clearContents];
+    if (snapshot.items.empty()) {
+      m_lastChangeCount = currentChangeCount();
+      return true;
+    }
+
+    NSMutableArray<NSPasteboardItem *> *objects = [NSMutableArray arrayWithCapacity:snapshot.items.size()];
+    for (const auto &flavors : snapshot.items) {
+      NSPasteboardItem *item = [[NSPasteboardItem alloc] init];
+      for (const auto &flavor : flavors) {
+        [item setData:toNSData(flavor.data) forType:flavor.type.toNSString()];
+      }
+      [item setString:@"" forType:TRANSIENT_UTI];
+      [objects addObject:item];
+    }
+
+    [pb writeObjects:objects];
+    m_lastChangeCount = currentChangeCount();
     return true;
   }
 }
