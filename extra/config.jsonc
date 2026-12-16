@@ -57,7 +57,8 @@
 	// If the layer shell protocol is used to position the window and the keyboard interactivity is
 	// set to "exclusive" (the default) then this setting will have no effect. Either switch to "on_demand" interactivity
 	// or disable layer shell.
-	"close_on_focus_loss": false,
+	// Defaults to true on macOS, false elsewhere.
+	// "close_on_focus_loss": false,
 
 	// Whether IME preedit strings should be searched in real time.
 	"consider_preedit": false,
