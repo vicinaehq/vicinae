@@ -16,7 +16,7 @@ else()
 
 	FetchContent_Declare(numen
 	  GIT_REPOSITORY https://github.com/vicinaehq/numen
-	  GIT_TAG        v0.8.1
+	  GIT_TAG        v0.9.0
 	)
 
 	FetchContent_MakeAvailable(numen)
