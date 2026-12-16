@@ -59,6 +59,7 @@ private:
   Q_PROPERTY(QColor buttonPrimaryBg READ buttonPrimaryBg NOTIFY changed)
   Q_PROPERTY(QColor buttonPrimaryHoverBg READ buttonPrimaryHoverBg NOTIFY changed)
   Q_PROPERTY(QColor csdShadowColor READ csdShadowColor NOTIFY changed)
+  Q_PROPERTY(QColor backgroundDim READ backgroundDim NOTIFY changed)
   Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity CONSTANT)
   Q_PROPERTY(qreal regularFontSize READ regularFontSize NOTIFY changed)
   Q_PROPERTY(qreal smallerFontSize READ smallerFontSize NOTIFY changed)
@@ -119,6 +120,7 @@ public:
   QColor buttonPrimaryBg() const { return resolve(SemanticColor::ButtonPrimaryBackground); }
   QColor buttonPrimaryHoverBg() const { return resolve(SemanticColor::ButtonPrimaryHoverBackground); }
   QColor csdShadowColor() const { return resolve(SemanticColor::MainWindowShadowColor); }
+  QColor backgroundDim() const { return resolve(SemanticColor::MainWindowDim); }
 
   static constexpr qreal surfaceOpacity() { return 0.6; }
   qreal regularFontSize() const { return ThemeService::instance().pointSize(TextRegular); }
