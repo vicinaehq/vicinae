@@ -135,8 +135,13 @@ template <> struct PreferenceSchema<ClipboardHistoryPreferences> {
 public:
   PreferenceMeta defaultAction{
       .title = tr("Default Action"),
+#ifdef Q_OS_LINUX
+      .description = tr("If Paste is unavailable, Enter copies the item. Check that the Vicinae input server "
+                        "is enabled and can write to /dev/uinput."),
+#else
       .description = tr("The default action to perform on pressing return. Paste is only available if your "
                         "environment supports it."),
+#endif
       .options =
           [] {
             using Action = ClipboardHistorySection::DefaultAction;
