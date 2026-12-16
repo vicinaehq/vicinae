@@ -1934,6 +1934,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
+		tests/preference.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 	)
