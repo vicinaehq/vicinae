@@ -1,4 +1,6 @@
+#include <cerrno>
 #include <iostream>
+#include <poll.h>
 #include <unistd.h>
 #include "clipboard-writer.hpp"
 
@@ -10,6 +12,10 @@ static void writeToFd(ActiveSource *active, const char *mimeType, int32_t fd) {
       ssize_t n = ::write(fd, buf.data() + written, buf.size() - written);
       if (n < 0) {
         if (errno == EINTR) continue;
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+          pollfd pfd{.fd = fd, .events = POLLOUT, .revents = 0};
+          if (::poll(&pfd, 1, 5000) > 0) continue;
+        }
         break;
       }
       written += n;
