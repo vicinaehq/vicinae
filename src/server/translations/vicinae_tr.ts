@@ -1046,7 +1046,7 @@
     <message>
         <location line="+8"/>
         <source>Window material</source>
-        <translation>Pencere malzemesi</translation>
+        <translation>Pencere materyali</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1642,7 +1642,7 @@
     <message>
         <location line="+7"/>
         <source>Added</source>
-        <translation>Eklenme</translation>
+        <translation>Eklenme Tarihi</translation>
     </message>
     <message>
         <location line="+25"/>
@@ -4585,7 +4585,7 @@ Tam yığın izini aşağıda bulabilirsiniz. Eylem menüsünden doğrudan kopya
     <message>
         <location line="-11"/>
         <source>Window material</source>
-        <translation>Pencere malzemesi</translation>
+        <translation>Pencere materyali</translation>
     </message>
     <message>
         <location line="+27"/>
@@ -6494,7 +6494,7 @@ Tam yığın izini aşağıda bulabilirsiniz. Eylem menüsünden doğrudan kopya
     <message>
         <location line="+33"/>
         <source>You&apos;re in!</source>
-        <translation>Hazırsınız!</translation>
+        <translation>Giriş yapıldı!</translation>
     </message>
     <message>
         <location line="+9"/>
