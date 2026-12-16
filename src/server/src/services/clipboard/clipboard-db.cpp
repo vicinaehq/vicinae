@@ -1,6 +1,7 @@
 #include "clipboard-db.hpp"
 #include "utils/migration-manager/migration-manager.hpp"
 #include "vicinae.hpp"
+#include <ranges>
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -100,7 +101,8 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         s.total_count,
         s.keywords,
-        s.keywords_generated
+        s.keywords_generated,
+        (SELECT group_concat(mime_type, char(10)) FROM data_offer WHERE selection_id = s.id)
       FROM (
         SELECT id, pinned_at, updated_at, kind, preferred_mime_type, keywords, keywords_generated,
                COUNT(*) OVER() as total_count
@@ -129,7 +131,8 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         COUNT(*) OVER() as count,
         selection.keywords,
-        selection.keywords_generated
+        selection.keywords_generated,
+        (SELECT group_concat(mime_type, char(10)) FROM data_offer WHERE selection_id = selection.id)
       FROM selection
       JOIN data_offer o
         ON o.selection_id = selection.id
@@ -175,6 +178,9 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
                               .encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(9))};
 
     if (!stmt.isNull(8)) { dto.urlHost = stmt.columnQString(8); }
+
+    dto.offerMimeTypes =
+        stmt.columnQString(13).split('\n', Qt::SkipEmptyParts) | std::ranges::to<std::vector>();
 
     response.totalCount = stmt.columnInt(10);
     response.data.push_back(dto);
