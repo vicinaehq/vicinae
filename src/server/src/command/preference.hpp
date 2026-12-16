@@ -20,16 +20,6 @@ inline const glz::generic *find(const PreferenceValues &values, std::string_view
   return it != values.end() ? &it->second : nullptr;
 }
 
-/**
- * The stored value for a preference, or null when the default should win instead. No preference
- * holds an object, so an object stored under a preference name is a per-platform default that an
- * older vicinae saved as it was instead of resolving it.
- */
-inline const glz::generic *storedValue(const PreferenceValues &values, std::string_view key) {
-  const auto *value = find(values, key);
-  return value && !value->is_object() ? value : nullptr;
-}
-
 inline bool isEmpty(const glz::generic &value) {
   if (value.is_null()) return true;
   if (value.is_string()) return value.get_string().empty();
@@ -152,6 +142,7 @@ public:
   bool required() const { return m_required; }
   Data data() const { return m_data; }
   bool isSecret() const { return std::holds_alternative<PasswordData>(m_data); }
+  bool isCustom() const { return std::holds_alternative<CustomData>(m_data); }
 
   Preference() = default;
 };
@@ -159,6 +150,16 @@ public:
 using PreferenceList = std::vector<Preference>;
 
 namespace preferences {
+
+/**
+ * The stored value for a preference, or null when the default should win instead. Only custom
+ * preferences hold an object, so an object stored under any other preference is a per-platform
+ * default that an older vicinae saved as it was instead of resolving it.
+ */
+inline const glz::generic *storedValue(const PreferenceValues &values, const Preference &pref) {
+  const auto *value = find(values, pref.name().toStdString());
+  return value && (!value->is_object() || pref.isCustom()) ? value : nullptr;
+}
 
 inline PreferenceList merge(PreferenceList base, const PreferenceList &overrides) {
   base.reserve(base.size() + overrides.size());
