@@ -266,7 +266,7 @@ QVariantList GeneralSettingsModel::iconThemeItems() const {
 #ifdef Q_OS_LINUX
   IconThemeDatabase const db;
   for (const auto &theme : db.themes()) {
-    items.append(makeDropdownItem(theme.name, theme.name));
+    items.append(makeDropdownItem(theme.id, theme.name));
   }
 #endif
   return wrapSection(tr("Icon Themes"), items);
@@ -274,8 +274,14 @@ QVariantList GeneralSettingsModel::iconThemeItems() const {
 
 QVariant GeneralSettingsModel::currentIconTheme() const {
   auto &ith = cfg().systemTheme().iconTheme;
-  auto name = ith == "auto" ? QIcon::themeName() : QString::fromStdString(ith);
-  return makeDropdownItem(name, name);
+  auto id = ith == "auto" ? QIcon::themeName() : QString::fromStdString(ith);
+#ifdef Q_OS_LINUX
+  IconThemeDatabase const db;
+  id = db.resolveId(id);
+  return makeDropdownItem(id, db.displayName(id));
+#else
+  return makeDropdownItem(id, id);
+#endif
 }
 
 QVariantList GeneralSettingsModel::faviconServiceItems() const {

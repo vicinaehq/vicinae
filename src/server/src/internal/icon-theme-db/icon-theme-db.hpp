@@ -11,6 +11,7 @@
 class IconThemeDatabase {
 public:
   struct IconThemeInfo {
+    QString id;
     QString name;
     bool hidden;
   };
@@ -18,8 +19,13 @@ public:
 
   IconThemeList themes(bool includeHidden = true) const;
 
-  bool hasTheme(const QString &name) const;
-  bool isSuitableTheme(const QString &name) const;
+  bool hasTheme(const QString &id) const;
+  bool isSuitableTheme(const QString &id) const;
+  /**
+   * Maps a configured theme to its id. Older versions stored the display name instead.
+   */
+  QString resolveId(const QString &theme) const;
+  QString displayName(const QString &id) const;
   /**
    * Tries to get the best theme we can from the system list.
    */
