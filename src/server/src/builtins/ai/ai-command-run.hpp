@@ -40,7 +40,7 @@ private:
   void finishWithMessage(const QString &message);
 
   ServiceRegistry &m_services;
-  std::string m_model;
+  TextRewrite::Request m_request;
   AiCommandStore::Output m_output;
   PlaceholderString m_prompt;
   std::vector<QString> m_arguments;

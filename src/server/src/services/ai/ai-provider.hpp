@@ -205,6 +205,8 @@ struct ChatCompletionPayload {
    */
   ThinkingMode thinking = ThinkingMode::Medium;
   std::optional<std::string> reasoningEffort;
+  // Fall back to automatic if the live session no longer offers the saved effort.
+  bool reasoningEffortPreset = false;
   ChatHistory messages;
   std::vector<AbstractTool *> tools;
   // A guard rather than a target: models that think may spend part of it before answering.
@@ -342,6 +344,8 @@ public:
   virtual std::optional<ReasoningOptions> reasoningOptions(std::string_view modelId) const {
     return std::nullopt;
   }
+  /** Whether `reasoningOptions` is final for this model, rather than not discovered yet. */
+  virtual bool reasoningDiscovered(std::string_view modelId) const { return true; }
 
   /**
    * The use announced by `preloadModel` will not happen.

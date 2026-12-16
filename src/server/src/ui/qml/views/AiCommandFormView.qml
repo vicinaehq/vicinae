@@ -80,6 +80,19 @@ Item {
                 }
 
                 FormField {
+                    visible: root.host.reasoningItems.length > 0
+                    stacked: true
+                    label: qsTr("Reasoning effort")
+
+                    SearchableDropdown {
+                        items: root.host.reasoningItems
+                        currentItem: root.host.currentReasoning
+                        Accessible.name: qsTr("Reasoning effort: %1").arg(root.host.currentReasoning.displayName ?? "")
+                        onActivated: item => root.host.selectReasoning(item.id)
+                    }
+                }
+
+                FormField {
                     stacked: true
                     label: qsTr("Output")
 
