@@ -56,6 +56,7 @@ public:
 signals:
   void tabsChanged() const;
   void bookmarksChanged() const;
+  void bookmarksReady() const;
   void historyChanged() const;
   void browsersChanged() const;
 
@@ -146,9 +147,17 @@ public:
   };
 
   BrowserExtensionService() {
+    connect(this, &BrowserExtensionService::bookmarksChanged, this, [this]() {
+      if (!isFetchingBookmarks(/*includeFolders=*/false)) emit bookmarksReady();
+    });
     m_bookmarksEviction.setSingleShot(true);
     m_bookmarksEviction.setInterval(BOOKMARKS_CACHE_TTL);
     connect(&m_bookmarksEviction, &QTimer::timeout, this, [this]() {
+      // A read can combine cached bookmarks from one browser with a pending response from another.
+      if (isFetchingBookmarks(/*includeFolders=*/false)) {
+        m_bookmarksEviction.start();
+        return;
+      }
       for (auto &browser : m_browsers) {
         browser.bookmarks.reset();
         browser.folders.reset();
@@ -358,12 +367,12 @@ public:
    * Request missing bookmarks and folders from browsers that granted access.
    * bookmarksChanged is emitted as responses come in.
    */
-  void fetchBookmarks(std::optional<std::string_view> browserId = std::nullopt) {
+  void fetchBookmarks(std::optional<std::string_view> browserId = std::nullopt, bool includeFolders = true) {
     for (auto &browser : m_browsers) {
       if (browserId && browser.id != *browserId) continue;
       if (!browser.hasPermission(BOOKMARKS_PERMISSION)) continue;
       const bool fetchBookmarks = !browser.bookmarks && !browser.pendingBookmarksRequest;
-      const bool fetchFolders = !browser.folders && !browser.pendingFoldersRequest;
+      const bool fetchFolders = includeFolders && !browser.folders && !browser.pendingFoldersRequest;
       if (!fetchBookmarks && !fetchFolders) continue;
 
       const int requestId = m_nextRequestId++;
@@ -392,9 +401,9 @@ public:
     }
   }
 
-  bool isFetchingBookmarks() const {
-    return std::ranges::any_of(m_browsers, [](auto &&b) {
-      return b.pendingBookmarksRequest.has_value() || b.pendingFoldersRequest.has_value();
+  bool isFetchingBookmarks(bool includeFolders = true) const {
+    return std::ranges::any_of(m_browsers, [includeFolders](const auto &b) {
+      return b.pendingBookmarksRequest.has_value() || (includeFolders && b.pendingFoldersRequest.has_value());
     });
   }
 

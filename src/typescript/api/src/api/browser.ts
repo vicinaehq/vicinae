@@ -1,9 +1,12 @@
 import { getClient } from "./client";
+import type { BrowserBookmark, BrowserHistoryItem } from "./proto/api";
 
 /**
  * Use browser extension features, provided that the user has it installed and active.
  */
 export namespace BrowserExtension {
+	export type Bookmark = BrowserBookmark;
+	export type HistoryItem = BrowserHistoryItem;
 	export type BookmarkOptions = { title?: string; url?: string };
 
 	export type Tab = {
@@ -12,6 +15,8 @@ export namespace BrowserExtension {
 		url: string;
 		active: boolean;
 		browserId: string;
+		/** Browser name including the user-defined profile label, if set. */
+		browserLabel: string;
 		/** epoch ms when the tab was last focused; 0 = unknown */
 		lastAccessed: number;
 		pinned: boolean;
@@ -43,6 +48,22 @@ export namespace BrowserExtension {
 				duplicate: () => browser.duplicateTab(b.browserId, b.id),
 			})),
 		);
+	}
+
+	/**
+	 * Returns bookmarks from connected browsers that granted access.
+	 * If some browsers fail, returns the others' bookmarks. Rejects if all reads fail.
+	 */
+	export function getBookmarks(): Promise<Bookmark[]> {
+		return getClient().BrowserExtension.getBookmarks();
+	}
+
+	/**
+	 * Searches up to 200 matches per browser with history access, newest first.
+	 * Omit the query for recent pages. Rejects only if all searches fail.
+	 */
+	export function searchHistory(query = ""): Promise<HistoryItem[]> {
+		return getClient().BrowserExtension.searchHistory(query);
 	}
 
 	export async function closeTab(
