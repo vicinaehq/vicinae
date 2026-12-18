@@ -4,6 +4,7 @@
 
 class ExtBrowserExtensionService : public tsapi::AbstractBrowserExtension {
   using Bookmarks = tsapi::Result<std::vector<tsapi::BrowserBookmark>>;
+  using History = tsapi::Result<std::vector<tsapi::BrowserHistoryItem>>;
 
 public:
   ExtBrowserExtensionService(tsapi::RpcTransport &transport, BrowserExtensionService &browser)
@@ -65,6 +66,61 @@ public:
     if (!m_browser.isFetchingBookmarks(/*includeFolders=*/false))
       return QtFuture::makeReadyValueFuture(snapshot());
     return QtFuture::connect(&m_browser, &BrowserExtensionService::bookmarksReady).then(&m_browser, snapshot);
+  }
+
+  History::Future searchHistory(std::string query) override {
+    // The built-in history view owns the service's current query and results.
+    using Search = AbstractBrowserPeer::Future<std::vector<ipc_gen::BrowserHistoryItemInfo>>;
+    struct Source {
+      std::string id;
+      std::weak_ptr<AbstractBrowserPeer> peer;
+    };
+    std::vector<Source> sources;
+    std::vector<Search> searches;
+    sources.reserve(m_browser.browsers().size());
+    searches.reserve(m_browser.browsers().size());
+    for (const auto &browser : m_browser.browsers()) {
+      if (!browser.hasPermission(BrowserExtensionService::HISTORY_PERMISSION)) continue;
+      sources.emplace_back(browser.id, browser.peer);
+      searches.emplace_back(browser.peer->searchHistory(query, BrowserExtensionService::HISTORY_MAX_RESULTS));
+    }
+    if (searches.empty()) return History::ok({});
+
+    auto merge = [&service = m_browser,
+                  sources = std::move(sources)](QList<Search> results) -> History::Type {
+      std::vector<tsapi::BrowserHistoryItem> items;
+      bool eligible = false;
+      bool loaded = false;
+      for (auto [source, search] : std::views::zip(sources, results)) {
+        const auto *browser = service.browser(source.id);
+        if (!browser || !browser->hasPermission(BrowserExtensionService::HISTORY_PERMISSION) ||
+            browser->peer != source.peer.lock())
+          continue;
+        eligible = true;
+        if (search.isCanceled() || !search.isResultReadyAt(0)) continue;
+        auto result = search.takeResult();
+        if (!result) continue;
+        loaded = true;
+        const auto label = service.browserLabel(*browser).toStdString();
+        auto matches = *result | std::views::take(BrowserExtensionService::HISTORY_MAX_RESULTS);
+        items.reserve(items.size() + matches.size());
+        for (auto &item : matches) {
+          items.emplace_back(tsapi::BrowserHistoryItem{
+              .id = std::move(item.id),
+              .title = std::move(item.title),
+              .url = std::move(item.url),
+              .lastVisitTime = item.lastVisitTime,
+              .visitCount = item.visitCount,
+              .browserId = browser->id,
+              .browserLabel = label,
+          });
+        }
+      }
+      if (eligible && !loaded) return std::unexpected("Failed to search history in any browser");
+      std::ranges::stable_sort(items, std::greater{}, &tsapi::BrowserHistoryItem::lastVisitTime);
+      return items;
+    };
+    return QtFuture::whenAll(searches.begin(), searches.end()).then(&m_browser, std::move(merge));
   }
 
   tsapi::Result<void>::Future focusTab(std::string browserId, int32_t tabId) override {

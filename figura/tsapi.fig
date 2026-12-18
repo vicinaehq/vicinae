@@ -363,9 +363,20 @@ struct BrowserBookmark {
   browserLabel: string;
 };
 
+struct BrowserHistoryItem {
+  id: string;
+  title: string;
+  url: string;
+  lastVisitTime: double;
+  visitCount: int;
+  browserId: string;
+  browserLabel: string;
+};
+
 service BrowserExtension {
   fn getTabs() => BrowserTab[];
   fn getBookmarks() => BrowserBookmark[];
+  fn searchHistory(query: string) => BrowserHistoryItem[];
   fn focusTab(browserId: string, tabId: int) => void;
   fn closeTab(browserId: string, tabId: int) => void;
   fn setPinned(browserId: string, tabId: int, pinned: boolean) => void;

@@ -310,6 +310,16 @@ export type BrowserBookmark = {
 	browserLabel: string;
 }
 
+export type BrowserHistoryItem = {
+	id: string;
+	title: string;
+	url: string;
+	lastVisitTime: number;
+	visitCount: number;
+	browserId: string;
+	browserLabel: string;
+}
+
 export type AskOptions = {
 	model?: string;
 }
@@ -563,6 +573,10 @@ class BrowserExtensionService {
 
 	getBookmarks(): Promise<BrowserBookmark[]> {
 		return this.transport.request("BrowserExtension/getBookmarks", { });	
+	}
+
+	searchHistory(query: string): Promise<BrowserHistoryItem[]> {
+		return this.transport.request("BrowserExtension/searchHistory", { query});	
 	}
 
 	focusTab(browserId: string, tabId: number): Promise<void> {
