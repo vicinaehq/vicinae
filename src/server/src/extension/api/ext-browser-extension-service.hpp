@@ -34,12 +34,14 @@ public:
   }
 
   Bookmarks::Future getBookmarks() override {
-    m_browser.fetchBookmarks();
+    m_browser.fetchBookmarks(std::nullopt, /*includeFolders=*/false);
     auto snapshot = [&service = m_browser]() -> Bookmarks::Type {
       std::vector<tsapi::BrowserBookmark> bookmarks;
+      bool loaded = false;
       for (const auto &browser : service.browsers()) {
         if (!browser.hasPermission(BrowserExtensionService::BOOKMARKS_PERMISSION) || !browser.bookmarks)
           continue;
+        loaded = true;
         const auto label = service.browserLabel(browser).toStdString();
         bookmarks.reserve(bookmarks.size() + browser.bookmarks->size());
         for (const auto &bookmark : *browser.bookmarks) {
@@ -54,10 +56,14 @@ public:
           });
         }
       }
+      if (!loaded && service.permissionAccess(BrowserExtensionService::BOOKMARKS_PERMISSION) ==
+                         BrowserExtensionService::PermissionAccess::Granted)
+        return std::unexpected("Failed to load bookmarks from any browser");
       return bookmarks;
     };
 
-    if (!m_browser.isFetchingBookmarks()) return QtFuture::makeReadyValueFuture(snapshot());
+    if (!m_browser.isFetchingBookmarks(/*includeFolders=*/false))
+      return QtFuture::makeReadyValueFuture(snapshot());
     return QtFuture::connect(&m_browser, &BrowserExtensionService::bookmarksReady).then(&m_browser, snapshot);
   }
 

@@ -49,7 +49,10 @@ export namespace BrowserExtension {
 		);
 	}
 
-	/** Returns bookmarks from connected browsers that granted bookmark access. */
+	/**
+	 * Returns bookmarks from connected browsers that granted access.
+	 * If some browsers fail, returns the others' bookmarks. Rejects if all reads fail.
+	 */
 	export function getBookmarks(): Promise<Bookmark[]> {
 		return getClient().BrowserExtension.getBookmarks();
 	}
