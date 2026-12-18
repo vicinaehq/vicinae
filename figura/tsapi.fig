@@ -346,14 +346,26 @@ struct BrowserTab {
   url: string;
   active: boolean;
   browserId: string;
+  browserLabel: string;
   lastAccessed: double;
   pinned: boolean;
   audible: boolean;
   muted: boolean;
 };
 
+struct BrowserBookmark {
+  id: string;
+  title: string;
+  url: string;
+  folder: string[];
+  dateAdded: double;
+  browserId: string;
+  browserLabel: string;
+};
+
 service BrowserExtension {
   fn getTabs() => BrowserTab[];
+  fn getBookmarks() => BrowserBookmark[];
   fn focusTab(browserId: string, tabId: int) => void;
   fn closeTab(browserId: string, tabId: int) => void;
   fn setPinned(browserId: string, tabId: int, pinned: boolean) => void;

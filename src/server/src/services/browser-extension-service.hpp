@@ -56,6 +56,7 @@ public:
 signals:
   void tabsChanged() const;
   void bookmarksChanged() const;
+  void bookmarksReady() const;
   void historyChanged() const;
   void browsersChanged() const;
 
@@ -146,6 +147,9 @@ public:
   };
 
   BrowserExtensionService() {
+    connect(this, &BrowserExtensionService::bookmarksChanged, this, [this]() {
+      if (!isFetchingBookmarks()) emit bookmarksReady();
+    });
     m_bookmarksEviction.setSingleShot(true);
     m_bookmarksEviction.setInterval(BOOKMARKS_CACHE_TTL);
     connect(&m_bookmarksEviction, &QTimer::timeout, this, [this]() {

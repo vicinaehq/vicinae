@@ -1,9 +1,11 @@
 import { getClient } from "./client";
+import type { BrowserBookmark } from "./proto/api";
 
 /**
  * Use browser extension features, provided that the user has it installed and active.
  */
 export namespace BrowserExtension {
+	export type Bookmark = BrowserBookmark;
 	export type BookmarkOptions = { title?: string; url?: string };
 
 	export type Tab = {
@@ -12,6 +14,8 @@ export namespace BrowserExtension {
 		url: string;
 		active: boolean;
 		browserId: string;
+		/** Browser name including the user-defined profile label, if set. */
+		browserLabel: string;
 		/** epoch ms when the tab was last focused; 0 = unknown */
 		lastAccessed: number;
 		pinned: boolean;
@@ -43,6 +47,11 @@ export namespace BrowserExtension {
 				duplicate: () => browser.duplicateTab(b.browserId, b.id),
 			})),
 		);
+	}
+
+	/** Returns bookmarks from connected browsers that granted bookmark access. */
+	export function getBookmarks(): Promise<Bookmark[]> {
+		return getClient().BrowserExtension.getBookmarks();
 	}
 
 	export async function closeTab(
