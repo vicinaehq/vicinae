@@ -62,6 +62,13 @@
 	// Whether IME preedit strings should be searched in real time.
 	"consider_preedit": false,
 
+	// macOS only: keyboard input source to activate when opening the launcher.
+	// Supports: "none" (disabled), "ascii" (system ASCII-capable source), or an input source ID (e.g. "com.apple.keylayout.US").
+	// "input_source_on_open": "ascii",
+
+	// macOS only: restore the previous keyboard input source when closing the launcher.
+	"restore_input_source_on_close": false,
+
 	// Reset the navigation state every time the window is closed
 	"pop_to_root_on_close": false,
 

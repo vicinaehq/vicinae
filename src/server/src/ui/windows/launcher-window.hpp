@@ -3,6 +3,8 @@
 #include "common/context.hpp"
 #include "ui/image/image-url.hpp"
 #include <QObject>
+#include <optional>
+#include <string>
 #include <QQmlApplicationEngine>
 #include <QTimer>
 #include <QPoint>
@@ -194,6 +196,8 @@ private:
   void reloadRoot();
   void replayViewStack();
   void handleVisibilityChanged(bool visible);
+  void switchInputSourceOnOpen();
+  void restoreInputSourceOnClose();
   void handleCurrentViewChanged();
   void handleViewPoped(const BaseView *view);
   void updateWindowTitle();
@@ -280,4 +284,6 @@ private:
   QVariantList m_completerArgs;
   QString m_completerIcon;
   QVariantList m_completerValues;
+  std::optional<std::string> m_previousInputSource;
+  std::optional<std::string> m_switchedInputSource;
 };

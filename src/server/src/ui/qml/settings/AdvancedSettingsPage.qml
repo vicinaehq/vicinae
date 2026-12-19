@@ -75,6 +75,28 @@ Flickable {
             }
 
             SettingsRow {
+                visible: Platform.supports("inputSourceSwitching")
+                label: qsTr("Input source on open")
+                description: qsTr("Automatically switch to a keyboard input source when opening the launcher.")
+                SearchableDropdown {
+                    width: parent.width
+                    model: root.model.inputSourceModel
+                    currentItem: root.model.currentInputSource
+                    onActivated: item => root.model.selectInputSource(item.id)
+                }
+            }
+
+            SettingsRow {
+                visible: Platform.supports("inputSourceSwitching") && root.model.hasInputSourceOnOpen
+                label: qsTr("Restore input source on close")
+                description: qsTr("Restore the previous keyboard input source when closing the launcher.")
+                SettingsToggle {
+                    checked: root.model.restoreInputSourceOnClose
+                    onToggled: checked => root.model.restoreInputSourceOnClose = checked
+                }
+            }
+
+            SettingsRow {
                 label: qsTr("Keybinding Scheme")
                 description: Qt.platform.os === "osx" ? qsTr("Default uses the standard macOS keys (arrows, Ctrl+N/P); Vim uses Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Opt+B/F for navigation, plus Emacs editing in the search bar.") : qsTr("Default and Vim use Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Alt+B/F for navigation, plus Emacs editing in the search bar.")
                 showSeparator: false

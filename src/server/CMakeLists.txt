@@ -1006,6 +1006,7 @@ if (APPLE)
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.hpp
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos-input-source.mm
 		src/app-platform.hpp
 		src/app-platform-macos.mm
 		src/builtins/vicinae/menu-bar-search-view-host.hpp
@@ -1037,6 +1038,7 @@ if (APPLE)
 		src/services/desktop-notification/macos/macos-notification-client.mm
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos-input-source.mm
 		src/app-platform-macos.mm
 		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge")
@@ -1151,6 +1153,7 @@ list(APPEND SRCS
 	src/services/global-shortcuts/global-shortcut-service.cpp
 	src/services/global-shortcuts/config-global-shortcuts.hpp
 	src/services/global-shortcuts/config-global-shortcuts.cpp
+	src/services/input-source/input-source.hpp
 )
 
 if (NOT WIN32 AND NOT APPLE)
