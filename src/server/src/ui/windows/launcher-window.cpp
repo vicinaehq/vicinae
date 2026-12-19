@@ -41,6 +41,7 @@
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
+#include "services/input-source/input-source.hpp"
 #include "environment.hpp"
 #include "vicinae.hpp"
 #include "internal/keyboard/keyboard.hpp"
@@ -466,13 +467,46 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
     // layer-shell has its own focus mechanism, we don't need a token
     if (!isLayerShellActive()) { Wayland::XdgActivation::activateWindow(m_window); }
 #endif
+    switchInputSourceOnOpen();
   } else {
+    restoreInputSourceOnClose();
     setCommandHeld(false);
     LauncherWindowPlatform::suppressHeldKeyReleases();
     if (m_dragOverlayVisible) endWindowDrag();
     m_window->hide();
     updateWindowTitle();
   }
+}
+
+void LauncherWindow::switchInputSourceOnOpen() {
+  const auto &cfg = m_ctx.services->config()->value();
+  if (!cfg.inputSourceOnOpen || cfg.inputSourceOnOpen->empty() || *cfg.inputSourceOnOpen == "none") return;
+
+  std::optional<std::string> target;
+  if (*cfg.inputSourceOnOpen == "ascii") {
+    if (InputSource::isCurrentAsciiCapable()) return;
+    target = InputSource::asciiCapableId();
+  } else {
+    target = cfg.inputSourceOnOpen;
+  }
+
+  const auto current = InputSource::currentId();
+  if (!target || target->empty() || target == current) return;
+
+  if (InputSource::select(*target)) {
+    if (!m_previousInputSource) { m_previousInputSource = current; }
+    m_switchedInputSource = std::move(target);
+  }
+}
+
+void LauncherWindow::restoreInputSourceOnClose() {
+  const auto &cfg = m_ctx.services->config()->value();
+  if (cfg.restoreInputSourceOnClose && m_previousInputSource && m_switchedInputSource &&
+      InputSource::currentId() == m_switchedInputSource) {
+    InputSource::select(*m_previousInputSource);
+  }
+  m_previousInputSource.reset();
+  m_switchedInputSource.reset();
 }
 
 void LauncherWindow::loadRoot() {
