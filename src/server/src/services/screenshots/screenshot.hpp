@@ -16,7 +16,16 @@ struct Screenshot {
   QSize size;
   Kind kind = Kind::Image;
   std::optional<double> durationSeconds;
+
+  bool operator==(const Screenshot &) const = default;
 };
+
+inline void sortNewestFirst(std::vector<Screenshot> &items) {
+  std::ranges::sort(items, [](const Screenshot &a, const Screenshot &b) {
+    if (a.createdAt != b.createdAt) return a.createdAt > b.createdAt;
+    return a.path < b.path;
+  });
+}
 
 struct ScreenshotResult {
   std::vector<Screenshot> items;
