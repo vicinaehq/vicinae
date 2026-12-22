@@ -32,6 +32,8 @@ class ExtensionSettingsModel : public QAbstractListModel {
   Q_PROPERTY(int selectedRow READ selectedRow NOTIFY selectedChanged)
   Q_PROPERTY(QString selectedProviderId READ selectedProviderId NOTIFY selectedChanged)
   Q_PROPERTY(QString selectedProvenance READ selectedProvenance NOTIFY selectedChanged)
+  Q_PROPERTY(bool selectedIndexInRootSearch READ selectedIndexInRootSearch NOTIFY selectedChanged)
+  Q_PROPERTY(bool selectedSupportsRootIndex READ selectedSupportsRootIndex NOTIFY selectedChanged)
   Q_PROPERTY(ProviderCommandModel *commandModel READ commandModel CONSTANT)
   Q_PROPERTY(QVariantList settingsPages READ settingsPages NOTIFY selectedChanged)
   Q_PROPERTY(QVariantList tools READ tools NOTIFY toolsChanged)
@@ -56,7 +58,9 @@ public:
     ExpandedRole,
     ExpandableRole,
     DescriptionRole,
-    ProvenanceRole
+    ProvenanceRole,
+    IndexInRootSearchRole,
+    SupportsRootIndexRole
   };
 
   explicit ExtensionSettingsModel(AI::ToolRegistry &tools, QObject *parent = nullptr);
@@ -79,6 +83,8 @@ public:
   PreferenceFormModel *toolPreferenceModel() const { return m_toolPrefModel; }
   QString selectedProviderId() const;
   QString selectedProvenance() const;
+  bool selectedIndexInRootSearch() const;
+  bool selectedSupportsRootIndex() const;
   ProviderCommandModel *commandModel() const { return m_commandModel; }
   QVariantList settingsPages() const;
   QVariantList tools() const;
@@ -95,6 +101,8 @@ public:
   Q_INVOKABLE void activate();
   Q_INVOKABLE void selectProviderById(const QString &providerId);
   Q_INVOKABLE void setEnabledByEntrypointId(const QString &id, bool value);
+  Q_INVOKABLE void setIndexInRootSearchByEntrypointId(const QString &id, bool value);
+  Q_INVOKABLE void setSelectedIndexInRootSearch(bool value);
   Q_INVOKABLE void setAliasByEntrypointId(const QString &id, const QString &alias);
   Q_INVOKABLE void setShortcutByEntrypointId(const QString &id, const QString &shortcut);
   Q_INVOKABLE void clearShortcutByEntrypointId(const QString &id);
@@ -118,12 +126,16 @@ private:
     QString provenance;
     bool expanded = true;
     int childCount = 0;
+    bool indexInRootSearch = false;
+    bool supportsRootIndex = false;
   };
 
   void rebuild(const QString &filter);
   void rebuildVisible();
   void loadCommandsForProvider(const QString &providerId);
   int findVisibleEntryByEntrypointId(const QString &id) const;
+  void applyIndexInRootSearch(const EntrypointId &id, bool value);
+  void setIndexInRootSearch(int row, bool value);
 
 public:
   static QString provenanceForProvider(RootProvider *provider);

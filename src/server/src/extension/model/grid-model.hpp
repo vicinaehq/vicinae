@@ -38,6 +38,7 @@ struct GridItemViewModel {
   std::optional<ActionPannelModel> actionPannel;
   std::optional<DeferredActions> deferredActions;
   std::optional<Clipboard::Content> dragContent;
+  std::optional<DeclarativeActionModel> primaryAction;
 };
 
 // an item is parsed once and shared for as long as the extension does not change it

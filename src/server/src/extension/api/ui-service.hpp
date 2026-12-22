@@ -116,8 +116,10 @@ public:
   }
 
   Void::Future pushView() override {
+    const bool isRootView = m_views.empty();
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
+    host->setIsRootView(isRootView);
     connect(host, &ExtensionViewHost::deferredRequested, this,
             [this](const std::vector<std::string> &mount, const std::vector<std::string> &release) {
               emitdeferredRequested(mount, release);

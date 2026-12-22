@@ -251,6 +251,8 @@ Item {
                         required property string entrypointId
                         required property bool hasPreferences
                         required property string shortcut
+                        required property bool indexInRootSearch
+                        required property bool supportsRootIndex
 
                         readonly property bool isExpanded: root.expandedCommandId === entrypointId
 
@@ -373,6 +375,18 @@ Item {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.extModel.setEnabledByEntrypointId(cmdDelegate.entrypointId, !cmdDelegate.isEnabled)
+                                    }
+                                }
+
+                                Item {
+                                    visible: cmdDelegate.supportsRootIndex
+                                    Layout.preferredWidth: 34
+                                    Layout.preferredHeight: 18
+
+                                    SettingsToggle {
+                                        checked: cmdDelegate.indexInRootSearch
+                                        accessibleLabel: qsTr("Index in root search")
+                                        onToggled: checked => root.extModel.setIndexInRootSearchByEntrypointId(cmdDelegate.entrypointId, checked)
                                     }
                                 }
                             }

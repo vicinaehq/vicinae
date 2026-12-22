@@ -2,16 +2,26 @@
 #include "ui/settings/provider-command-model.hpp"
 #include "ui/views/view-utils.hpp"
 #include "config/config.hpp"
+#include "extension/extension-command.hpp"
+#include "extension/extension-render-tap.hpp"
 #include "extension/extension.hpp"
 #include "root-search/extensions/extension-root-provider.hpp"
 #include "service-registry.hpp"
 #include "services/ai/ai-preferences.hpp"
 #include "services/ai/tool-registry.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include <algorithm>
 #include <array>
 #include <unordered_set>
 #include <utility>
+
+static bool supportsRootIndexFor(const RootItem *item) {
+  auto *root = dynamic_cast<const CommandRootItem *>(item);
+  if (!root) return false;
+  auto *cmd = dynamic_cast<const ExtensionCommand *>(root->command().get());
+  return cmd && cmd->mode() == CommandModeView;
+}
 
 ExtensionSettingsModel::ExtensionSettingsModel(AI::ToolRegistry &tools, QObject *parent)
     : QAbstractListModel(parent), m_prefModel(new PreferenceFormModel(this)),
@@ -58,6 +68,10 @@ QVariant ExtensionSettingsModel::data(const QModelIndex &index, int role) const 
     return e.description;
   case ProvenanceRole:
     return e.provenance;
+  case IndexInRootSearchRole:
+    return e.indexInRootSearch;
+  case SupportsRootIndexRole:
+    return e.supportsRootIndex;
   default:
     return {};
   }
@@ -75,7 +89,9 @@ QHash<int, QByteArray> ExtensionSettingsModel::roleNames() const {
           {ExpandedRole, "expanded"},
           {ExpandableRole, "expandable"},
           {DescriptionRole, "description"},
-          {ProvenanceRole, "provenance"}};
+          {ProvenanceRole, "provenance"},
+          {IndexInRootSearchRole, "indexInRootSearch"},
+          {SupportsRootIndexRole, "supportsRootIndex"}};
 }
 
 QString ExtensionSettingsModel::selectedTitle() const {
@@ -320,6 +336,8 @@ void ExtensionSettingsModel::rebuild(const QString &filter) {
       ie.entrypointId = item->uniqueId();
       ie.providerId = provider->uniqueId();
       ie.description = item->settingsDescription();
+      ie.indexInRootSearch = metadata.indexInRootSearch;
+      ie.supportsRootIndex = supportsRootIndexFor(item.get());
       m_allEntries.push_back(std::move(ie));
     }
   }
@@ -378,6 +396,14 @@ QString ExtensionSettingsModel::selectedProvenance() const {
   return m_allEntries[m_visibleIndices[m_selectedRow]].provenance;
 }
 
+bool ExtensionSettingsModel::selectedIndexInRootSearch() const {
+  return hasSelection() && m_allEntries[m_visibleIndices[m_selectedRow]].indexInRootSearch;
+}
+
+bool ExtensionSettingsModel::selectedSupportsRootIndex() const {
+  return hasSelection() && m_allEntries[m_visibleIndices[m_selectedRow]].supportsRootIndex;
+}
+
 QString ExtensionSettingsModel::provenanceForProvider(RootProvider *provider) {
   auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
   if (!ext) return QStringLiteral("Built-in");
@@ -402,7 +428,8 @@ void ExtensionSettingsModel::loadCommandsForProvider(const QString &providerId) 
         auto *item = manager->findItemById(e.entrypointId);
         bool const hasPrefs = item && !item->preferences().empty();
         commands.push_back({e.name, e.type, e.iconSource, e.description, e.enabled, hasPrefs, e.alias,
-                            QString::fromStdString(e.entrypointId), e.shortcut});
+                            QString::fromStdString(e.entrypointId), e.shortcut, e.indexInRootSearch,
+                            e.supportsRootIndex});
       }
       break;
     }
@@ -433,6 +460,58 @@ void ExtensionSettingsModel::selectProviderById(const QString &providerId) {
       return;
     }
   }
+}
+
+void ExtensionSettingsModel::applyIndexInRootSearch(const EntrypointId &id, bool value) {
+  ServiceRegistry::instance()->rootItemManager()->setIndexInRootSearch(id, value);
+
+  if (!value) {
+    if (auto *searchIndex = ServiceRegistry::instance()->searchIndex()) {
+      searchIndex->clearSource(extension_render_tap::sourceIdForEntrypoint(std::string{id}));
+    }
+  }
+}
+
+void ExtensionSettingsModel::setIndexInRootSearch(int row, bool value) {
+  if (row < 0 || std::cmp_greater_equal(row, m_visibleIndices.size())) return;
+  auto &e = m_allEntries[m_visibleIndices[row]];
+  if (e.isProvider || !e.supportsRootIndex || e.indexInRootSearch == value) return;
+
+  applyIndexInRootSearch(e.entrypointId, value);
+  e.indexInRootSearch = value;
+  auto idx = index(row);
+  emit dataChanged(idx, idx, {IndexInRootSearchRole});
+  if (row == m_selectedRow) emit selectedChanged();
+}
+
+void ExtensionSettingsModel::setIndexInRootSearchByEntrypointId(const QString &id, bool value) {
+  int const row = findVisibleEntryByEntrypointId(id);
+
+  if (row >= 0) {
+    setIndexInRootSearch(row, value);
+  } else {
+    const auto entrypointId = EntrypointId::fromSerialized(id.toStdString());
+    bool handled = false;
+    for (auto &e : m_allEntries) {
+      if (e.isProvider || QString::fromStdString(e.entrypointId) != id) continue;
+      if (e.supportsRootIndex && e.indexInRootSearch != value) {
+        applyIndexInRootSearch(entrypointId, value);
+        e.indexInRootSearch = value;
+      }
+      handled = true;
+      break;
+    }
+    if (!handled) applyIndexInRootSearch(entrypointId, value);
+  }
+
+  m_commandModel->setIndexInRootSearch(id, value);
+}
+
+void ExtensionSettingsModel::setSelectedIndexInRootSearch(bool value) {
+  if (!hasSelection()) return;
+  const auto id = QString::fromStdString(m_allEntries[m_visibleIndices[m_selectedRow]].entrypointId);
+  setIndexInRootSearch(m_selectedRow, value);
+  m_commandModel->setIndexInRootSearch(id, value);
 }
 
 void ExtensionSettingsModel::setEnabledByEntrypointId(const QString &id, bool value) {

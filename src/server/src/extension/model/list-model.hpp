@@ -23,6 +23,7 @@ struct ListItemViewModel {
   std::vector<AccessoryModel> accessories;
   std::vector<std::string> keywords;
   std::optional<Clipboard::Content> dragContent;
+  std::optional<DeclarativeActionModel> primaryAction;
 };
 
 // an item is parsed once and shared for as long as the extension does not change it

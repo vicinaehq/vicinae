@@ -10,7 +10,9 @@
 #include "extension/views/extension-list-model.hpp"
 #include <QKeyEvent>
 #include <QTimer>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <qtmetamacros.h>
 #include <string>
 #include <variant>
@@ -46,6 +48,8 @@ public:
   void onReactivated() override;
 
   void render(const RenderModel &model);
+  void setIsRootView(bool isRootView) { m_isRootView = isRootView; }
+  bool isRootView() const { return m_isRootView; }
   void setActions(std::unique_ptr<ActionPanelState> actions) override;
 
   void textChanged(const QString &text) override;
@@ -106,6 +110,8 @@ private:
   void updateDropdown(const DropdownModel *dropdown);
   void applyControlledSearchText(const EventCounted<std::string> &incoming);
   void watchDeferredActions(const DeferredActionsLoader &loader);
+  void maybeTapList(const ListModel &model, const QString &currentSearchText);
+  void maybeTapGrid(const GridModel &model, const QString &currentSearchText);
   bool actionsPending() const;
   void replayHeldKeys();
 
@@ -140,6 +146,8 @@ private:
   QString m_dropdownPlaceholder;
   std::optional<std::string> m_dropdownOnChange;
   std::optional<PaginationModel> m_pagination;
+  bool m_isRootView = false;
+  std::optional<std::uint64_t> m_lastTapFingerprint;
   // presses that act on the action panel, received while the panel of the selected item was loading
   std::vector<std::unique_ptr<QKeyEvent>> m_heldKeys;
 };

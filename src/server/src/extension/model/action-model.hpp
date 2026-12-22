@@ -8,6 +8,14 @@
 #include "extension/model/image-model.hpp"
 #include "internal/keyboard/keyboard.hpp"
 
+struct DeclarativeActionModel {
+  std::string type;
+  std::string target;
+  std::optional<std::string> title;
+  std::optional<std::string> app;
+  bool concealed = false;
+};
+
 struct ActionModel {
   std::string title;
   std::string onAction;

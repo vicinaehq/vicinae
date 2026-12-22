@@ -1,6 +1,12 @@
 #include "extension/views/extension-view-host.hpp"
+#include "common/context.hpp"
 #include "extension/extension-action-list-view.hpp"
+#include "extension/extension-command.hpp"
+#include "extension/extension-render-tap.hpp"
 #include "navigation-controller.hpp"
+#include "service-registry.hpp"
+#include "services/root-item-manager/root-item-manager.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include "ui/views/view-utils.hpp"
 #include <QGuiApplication>
 #include <QKeyEvent>
@@ -144,6 +150,86 @@ void ExtensionViewHost::switchViewType(const RenderModel &model) {
   emit viewTypeChanged();
 }
 
+static std::optional<extension_render_tap::TapCommandContext> tapContextFor(const ExtensionViewHost &host) {
+  auto *controller = host.command();
+  if (!controller) return std::nullopt;
+
+  auto *extCmd = dynamic_cast<const ExtensionCommand *>(&controller->info());
+  if (!extCmd) return std::nullopt;
+
+  auto *ctx = host.context();
+  if (!ctx || !ctx->services) return std::nullopt;
+
+  auto *rootManager = ctx->services->rootItemManager();
+  if (!rootManager || !rootManager->isIndexedInRootSearch(extCmd->uniqueId())) return std::nullopt;
+
+  extension_render_tap::TapCommandContext tap;
+  tap.entrypointId = std::string{extCmd->uniqueId()};
+  tap.commandTitle = extCmd->name().toStdString();
+  tap.assetDir = extCmd->assetPath();
+
+  if (auto iconUrl = extCmd->iconUrl(); iconUrl.type() != ImageURLType::Invalid) {
+    auto icon = iconUrl.url().toString().toStdString();
+    if (!icon.empty()) tap.icon = std::move(icon);
+  }
+
+  return tap;
+}
+
+void ExtensionViewHost::maybeTapList(const ListModel &model, const QString &currentSearchText) {
+  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty()) return;
+
+  auto tap = tapContextFor(*this);
+  if (!tap) return;
+
+  auto *ctx = context();
+  if (!ctx || !ctx->services) return;
+  auto *searchIndex = ctx->services->searchIndex();
+  if (!searchIndex) return;
+
+  auto req = extension_render_tap::buildListUpsertRequest(model, *tap, currentSearchText.toStdString(),
+                                                          m_isRootView);
+  if (!req) return;
+
+  const auto fingerprint = extension_render_tap::fingerprintUpsertRequest(*req);
+  if (m_lastTapFingerprint && *m_lastTapFingerprint == fingerprint) return;
+
+  auto result = searchIndex->upsert(*req);
+  if (!result) {
+    qWarning() << "Extension render tap upsert failed:" << QString::fromStdString(result.error());
+    return;
+  }
+
+  m_lastTapFingerprint = fingerprint;
+}
+
+void ExtensionViewHost::maybeTapGrid(const GridModel &model, const QString &currentSearchText) {
+  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty()) return;
+
+  auto tap = tapContextFor(*this);
+  if (!tap) return;
+
+  auto *ctx = context();
+  if (!ctx || !ctx->services) return;
+  auto *searchIndex = ctx->services->searchIndex();
+  if (!searchIndex) return;
+
+  auto req = extension_render_tap::buildGridUpsertRequest(model, *tap, currentSearchText.toStdString(),
+                                                          m_isRootView);
+  if (!req) return;
+
+  const auto fingerprint = extension_render_tap::fingerprintUpsertRequest(*req);
+  if (m_lastTapFingerprint && *m_lastTapFingerprint == fingerprint) return;
+
+  auto result = searchIndex->upsert(*req);
+  if (!result) {
+    qWarning() << "Extension render tap upsert failed:" << QString::fromStdString(result.error());
+    return;
+  }
+
+  m_lastTapFingerprint = fingerprint;
+}
+
 void ExtensionViewHost::renderList(const ListModel &model) {
   auto *list = activeModel<ExtensionListModel>();
   m_onSearchTextChange = model.onSearchTextChange;
@@ -185,6 +271,8 @@ void ExtensionViewHost::renderList(const ListModel &model) {
     emit selectFirstOnResetChanged();
     m_shouldResetSelection = false;
   }
+
+  maybeTapList(model, searchText());
 }
 
 void ExtensionViewHost::onLoadMore() {
@@ -231,6 +319,8 @@ void ExtensionViewHost::renderGrid(const GridModel &model) {
     grid->setExtensionData(model, m_shouldResetSelection);
     m_shouldResetSelection = false;
   }
+
+  maybeTapGrid(model, searchText());
 }
 
 void ExtensionViewHost::textChanged(const QString &text) {

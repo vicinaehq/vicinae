@@ -21,6 +21,7 @@ struct ProviderItemData {
   std::optional<std::string> alias;
   std::optional<bool> enabled;
   std::optional<std::string> shortcut;
+  std::optional<bool> indexInRootSearch;
   std::optional<glz::generic::object_t> preferences;
 };
 
