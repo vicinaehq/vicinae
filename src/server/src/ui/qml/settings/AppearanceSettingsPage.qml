@@ -155,7 +155,7 @@ Flickable {
             SettingsRow {
                 visible: Platform.supports("layerShell")
                 label: qsTr("Dim background")
-                description: qsTr("Darken the screen behind the launcher while it is open. The color can be customized from your theme with the main_window.dim key. Requires layer shell.")
+                description: qsTr("Darken the screen behind the launcher while it is open.")
                 enabled: root.model.layerShellEnabled
                 opacity: enabled ? 1 : 0.4
                 SettingsToggle {
