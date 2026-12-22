@@ -378,15 +378,34 @@ Item {
                                     }
                                 }
 
-                                Item {
+                                RowLayout {
+                                    id: indexToggleRow
                                     visible: cmdDelegate.supportsRootIndex
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 18
+                                    spacing: 6
 
-                                    SettingsToggle {
-                                        checked: cmdDelegate.indexInRootSearch
-                                        accessibleLabel: qsTr("Index in root search")
-                                        onToggled: checked => root.extModel.setIndexInRootSearchByEntrypointId(cmdDelegate.entrypointId, checked)
+                                    HoverHandler {
+                                        id: indexToggleHover
+                                    }
+
+                                    ToolTip.visible: indexToggleHover.hovered
+                                    ToolTip.delay: 400
+                                    ToolTip.text: qsTr("Index command items in root search")
+
+                                    Text {
+                                        text: qsTr("Index")
+                                        color: Theme.textMuted
+                                        font.pointSize: Theme.smallerFontSize
+                                    }
+
+                                    Item {
+                                        Layout.preferredWidth: 34
+                                        Layout.preferredHeight: 18
+
+                                        SettingsToggle {
+                                            checked: cmdDelegate.indexInRootSearch
+                                            accessibleLabel: qsTr("Index in root search")
+                                            onToggled: checked => root.extModel.setIndexInRootSearchByEntrypointId(cmdDelegate.entrypointId, checked)
+                                        }
                                     }
                                 }
                             }

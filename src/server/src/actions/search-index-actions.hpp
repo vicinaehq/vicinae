@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QUrl>
 #include <array>
+#include <cctype>
 #include <cstddef>
 #include <filesystem>
 #include <memory>
@@ -85,17 +86,38 @@ inline std::optional<ImageURL> resolveSingleIcon(std::string_view raw) {
     return ImageURL::local(localPath);
   }
 
-  {
-    std::error_code ec;
-    if (std::filesystem::exists(std::filesystem::path(std::string(raw)), ec) && !ec) {
-      return ImageURL::local(std::filesystem::path(std::string(raw)));
-    }
-  }
+  // Treat absolute filesystem paths as local images without blocking the GUI thread on stat().
+  const bool looksAbsolutePath =
+      raw.starts_with('/') || (raw.size() >= 3 && std::isalpha(static_cast<unsigned char>(raw[0])) &&
+                               raw[1] == ':' && (raw[2] == '\\' || raw[2] == '/'));
+  if (looksAbsolutePath) { return ImageURL::local(std::filesystem::path(std::string(raw))); }
 
   ImageURL const url(ImageLikeModel(ExtensionImageModel{.source = qraw}));
   if (url.type() != ImageURLType::Invalid) return url;
 
   return std::nullopt;
+}
+
+inline bool isSafeWebScheme(const QString &scheme) {
+  return scheme == QLatin1String("http") || scheme == QLatin1String("https") ||
+         scheme == QLatin1String("mailto");
+}
+
+inline bool isBlockedOpenUrlScheme(const QString &scheme) {
+  return scheme == QLatin1String("file") || scheme == QLatin1String("smb") ||
+         scheme == QLatin1String("ssh") || scheme == QLatin1String("sftp") ||
+         scheme == QLatin1String("ftp") || scheme == QLatin1String("vicinae") ||
+         scheme == QLatin1String("javascript") || scheme == QLatin1String("data") ||
+         scheme == QLatin1String("vbscript") || scheme == QLatin1String("blob") ||
+         scheme == QLatin1String("about");
+}
+
+inline bool isAllowedOpenUrl(const QUrl &url, bool isTappedSource) {
+  if (!url.isValid()) return false;
+  const QString scheme = url.scheme().toLower();
+  if (scheme.isEmpty()) return false;
+  if (isTappedSource) return isSafeWebScheme(scheme);
+  return !isBlockedOpenUrlScheme(scheme);
 }
 
 inline BuiltinIcon fallbackIcon(ActionType actionType) {
@@ -146,7 +168,9 @@ inline bool launchWithApp(ApplicationContext *ctx, const QString &target,
   if (!appDb) return false;
 
   if (appId && !appId->empty()) {
-    auto app = appDb->findById(QString::fromStdString(*appId));
+    const QString query = QString::fromStdString(*appId);
+    auto app = appDb->find(query);
+    if (!app) app = appDb->findByPathOrName(query);
     if (!app) return false;
     return appDb->launch(*app, {target});
   }
@@ -161,11 +185,18 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
   auto const target = QString::fromStdString(action.target);
   auto *toast = ctx->services->toastService();
 
-  recordVisit(ctx, item.source, item.id);
-
   switch (action.type) {
   case ActionType::OpenUrl: {
+    const QUrl url(target);
+    const bool isTappedSource = item.source.starts_with("ext:");
+    if (!isAllowedOpenUrl(url, isTappedSource)) {
+      if (toast) {
+        toast->failure(QCoreApplication::translate("SearchIndexActions", "Blocked unsafe URL scheme"));
+      }
+      break;
+    }
     if (launchWithApp(ctx, target, action.app, true)) {
+      recordVisit(ctx, item.source, item.id);
       closeWindow(ctx);
     } else if (toast) {
       toast->failure(QCoreApplication::translate("SearchIndexActions", "Failed to open URL"));
@@ -174,6 +205,7 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
   }
   case ActionType::OpenPath: {
     if (launchWithApp(ctx, target, action.app, false)) {
+      recordVisit(ctx, item.source, item.id);
       if (auto *files = ctx->services->fileService()) {
         std::filesystem::path const path(action.target);
         std::error_code ec;
@@ -190,6 +222,7 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
     bool const copied =
         clipman && clipman->copyContent(Clipboard::Text(target), {.concealed = action.concealed});
     if (copied) {
+      recordVisit(ctx, item.source, item.id);
       if (ctx->navigation) {
         ctx->navigation->showHud(QCoreApplication::translate("SearchIndexActions", "Copied to clipboard"),
                                  ImageURL::builtin(BuiltinIcon::CopyClipboard));
@@ -202,6 +235,7 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
   case ActionType::PasteText: {
     if (auto *paste = ctx->services->pasteService()) {
       paste->pasteContent(Clipboard::Text(target), {.concealed = action.concealed});
+      recordVisit(ctx, item.source, item.id);
     }
     closeWindow(ctx);
     break;
@@ -210,6 +244,7 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
     auto *appDb = ctx->services->appDb();
     bool const revealed = appDb && appDb->showInFileBrowser(std::filesystem::path(action.target), true);
     if (revealed) {
+      recordVisit(ctx, item.source, item.id);
       closeWindow(ctx);
     } else if (toast) {
       toast->failure(QCoreApplication::translate("SearchIndexActions", "Failed to reveal in file browser"));
@@ -227,16 +262,19 @@ inline void executePrimaryAction(const IndexedItem &item, ApplicationContext *ct
     LaunchProps props;
     if (action.fallbackText) props.fallbackText = QString::fromStdString(*action.fallbackText);
     props.source = LaunchSource::Launcher;
-    if (!ctx->navigation->activateEntrypoint(entrypoint,
-                                             {.props = std::move(props), .toggleIfAlreadyActive = false}) &&
-        toast) {
+    if (ctx->navigation->activateEntrypoint(entrypoint,
+                                            {.props = std::move(props), .toggleIfAlreadyActive = false})) {
+      recordVisit(ctx, item.source, item.id);
+    } else if (toast) {
       toast->failure(QCoreApplication::translate("SearchIndexActions", "Failed to open command"));
     }
     break;
   }
   case ActionType::Deeplink: {
     IpcCommandHandler handler(*ctx);
-    if (auto result = handler.handleUrl(QUrl(target)); !result && toast) {
+    if (auto result = handler.handleUrl(QUrl(target)); result) {
+      recordVisit(ctx, item.source, item.id);
+    } else if (toast) {
       toast->failure(QCoreApplication::translate("SearchIndexActions", "Failed to open deeplink"),
                      QString::fromStdString(result.error()));
     }

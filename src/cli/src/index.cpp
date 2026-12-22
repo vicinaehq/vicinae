@@ -126,7 +126,7 @@ std::expected<ipc::IndexItemInput, std::string> convertItem(const index_cli::Ite
   converted.action.app = item.action.app;
   converted.action.fallbackText = item.action.fallbackText;
   converted.action.concealed = item.action.concealed;
-  if (item.updatedAt) converted.updatedAt = static_cast<std::uint32_t>(*item.updatedAt);
+  if (item.updatedAt) converted.updatedAt = static_cast<double>(*item.updatedAt);
   return converted;
 }
 

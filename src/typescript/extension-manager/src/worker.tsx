@@ -114,6 +114,7 @@ const loadEnviron = (
 ) => {
 	globalState.client = client;
 	globalState.preferences = data.preferenceValues;
+	globalState.extractPrimaryAction = data.extract_primary_action === true;
 	Object.assign(globalState.environ, {
 		theme: "dark",
 		textSize: "medium",

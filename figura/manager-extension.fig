@@ -41,6 +41,7 @@ struct LaunchEventData {
   capabilities: Capabilities;
   fallbackText?: string;
   cwd?: string;
+  extract_primary_action?: bool;
 };
 
 // only set for tools: `output` is what the tool returned, `error` what it threw

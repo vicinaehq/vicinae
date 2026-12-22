@@ -8,6 +8,7 @@ type VicinaGlobal = {
 	preferences: any;
 	navigationContext: any;
 	renderer?: ReturnType<typeof createRenderer>;
+	extractPrimaryAction?: boolean;
 };
 
 type Global = typeof globalThis & {
@@ -19,6 +20,7 @@ type Global = typeof globalThis & {
 	preferences: {} as any,
 	client: {} as any,
 	navigationContext: undefined as any,
+	extractPrimaryAction: false,
 };
 
 export const globalState = (globalThis as Global).vicinae;

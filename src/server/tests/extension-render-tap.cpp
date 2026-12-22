@@ -160,11 +160,11 @@ TEST_CASE("render tap resolves declarative primary actions") {
     REQUIRE(action.app == std::optional<std::string>("Preview"));
   }
   {
-    const auto action = resolveItemAction(
-        declarative("copy-text", "secret-token", std::nullopt, std::nullopt, true), ctx, "Token");
+    const auto action = resolveItemAction(declarative("copy-text", "plain-text", "Copy Text"), ctx, "Note");
     REQUIRE(action.type == ActionType::CopyText);
-    REQUIRE(action.target == "secret-token");
-    REQUIRE(action.concealed);
+    REQUIRE(action.target == "plain-text");
+    REQUIRE(action.title == std::optional<std::string>("Copy Text"));
+    REQUIRE_FALSE(action.concealed);
   }
   {
     const auto action = resolveItemAction(declarative("paste-text", "pasted body"), ctx, "Snippet");
@@ -176,6 +176,11 @@ TEST_CASE("render tap resolves declarative primary actions") {
     const auto action = resolveItemAction(declarative("reveal-path", "/home/user/Documents"), ctx, "Docs");
     REQUIRE(action.type == ActionType::RevealPath);
     REQUIRE(action.target == "/home/user/Documents");
+  }
+  {
+    const auto action = resolveItemAction(declarative("open-url", "mailto:user@example.com"), ctx, "Email");
+    REQUIRE(action.type == ActionType::OpenUrl);
+    REQUIRE(action.target == "mailto:user@example.com");
   }
 }
 
@@ -194,6 +199,18 @@ TEST_CASE("render tap falls back to launching the command without a usable prima
   checkFallback(resolveItemAction(declarative("teleport", "https://example.com"), ctx, "Row Title"));
   checkFallback(resolveItemAction(declarative("open-url", ""), ctx, "Row Title"));
   checkFallback(resolveItemAction(declarative("", "https://example.com"), ctx, "Row Title"));
+  // Non-declarative action types must not be injectable from extension wire JSON.
+  checkFallback(resolveItemAction(declarative("deeplink", "vicinae://settings"), ctx, "Row Title"));
+  checkFallback(resolveItemAction(declarative("launch-command", "@other/ext:cmd"), ctx, "Row Title"));
+  // Concealed copy-text actions must never be persisted in cleartext.
+  checkFallback(resolveItemAction(declarative("copy-text", "secret-token", std::nullopt, std::nullopt, true),
+                                  ctx, "Row Title"));
+  // Unsafe URL schemes must be rejected.
+  checkFallback(resolveItemAction(declarative("open-url", "file:///etc/passwd"), ctx, "Row Title"));
+  checkFallback(resolveItemAction(declarative("open-url", "smb://host/share"), ctx, "Row Title"));
+  checkFallback(resolveItemAction(declarative("open-url", "ssh://user@host"), ctx, "Row Title"));
+  checkFallback(resolveItemAction(declarative("open-url", "vicinae://extensions/a/b"), ctx, "Row Title"));
+  checkFallback(resolveItemAction(declarative("open-url", "javascript:alert(1)"), ctx, "Row Title"));
 }
 
 TEST_CASE("render tap extracts image sources without crashing on complex variants") {
@@ -418,4 +435,25 @@ TEST_CASE("render tap round-trips through the search index service and preserves
   REQUIRE(kept->item.visitCount == 1);
   REQUIRE(kept->item.action.type == ActionType::OpenUrl);
   REQUIRE(kept->item.action.target == "https://example.com/keep");
+}
+
+TEST_CASE("render tap rejects path traversal in relative asset icons") {
+  QTemporaryDir dir;
+  REQUIRE(dir.isValid());
+
+  const std::filesystem::path root = dir.path().toStdString();
+  const std::filesystem::path assetDir = root / "assets";
+  std::filesystem::create_directories(assetDir);
+
+  auto ctx = makeCtx();
+  ctx.assetDir = assetDir;
+
+  ListModel model;
+  model.items.emplace_back(
+      makeListItem("escape", "Escape Icon", "", {}, imageModel(QStringLiteral("../secret.png"))));
+
+  const auto req = buildListUpsertRequest(model, ctx, "", true);
+  REQUIRE(req.has_value());
+  REQUIRE(req->items.size() == 1);
+  REQUIRE_FALSE(req->items[0].icon.has_value());
 }

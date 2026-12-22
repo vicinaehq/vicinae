@@ -105,6 +105,7 @@ class ExtensionManager extends manager.ManagerService {
 				capabilities: load.capabilities,
 				cwd: load.cwd,
 				fallbackText: load.fallbackText,
+				extract_primary_action: load.extract_primary_action,
 			},
 		};
 

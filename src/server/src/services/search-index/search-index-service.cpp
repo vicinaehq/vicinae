@@ -53,13 +53,8 @@ bool SearchIndexService::isEmpty() const noexcept { return m_items.empty(); }
 
 std::size_t SearchIndexService::itemCount() const noexcept { return m_items.size(); }
 
-std::string SearchIndexService::itemKey(std::string_view source, std::string_view id) {
-  std::string key;
-  key.reserve(source.size() + 1 + id.size());
-  key.append(source);
-  key.push_back('\0');
-  key.append(id);
-  return key;
+SearchIndexService::ItemKey SearchIndexService::makeKey(std::string_view source, std::string_view id) {
+  return ItemKey{.source = std::string{source}, .id = std::string{id}};
 }
 
 void SearchIndexService::rebuildIndex() {
@@ -67,28 +62,28 @@ void SearchIndexService::rebuildIndex() {
   m_itemIndex.reserve(m_items.size());
 
   for (std::size_t i = 0; i < m_items.size(); ++i) {
-    m_itemIndex.emplace(itemKey(m_items[i].source, m_items[i].id), i);
+    m_itemIndex.emplace(makeKey(m_items[i].source, m_items[i].id), i);
   }
 }
 
 bool SearchIndexService::removeItemAt(std::size_t index) {
   if (index >= m_items.size()) return false;
 
-  const std::string removedKey = itemKey(m_items[index].source, m_items[index].id);
+  const ItemKey removedKey = makeKey(m_items[index].source, m_items[index].id);
   const std::size_t lastIndex = m_items.size() - 1;
 
   m_itemIndex.erase(removedKey);
 
   if (index != lastIndex) {
     m_items[index] = std::move(m_items[lastIndex]);
-    m_itemIndex[itemKey(m_items[index].source, m_items[index].id)] = index;
+    m_itemIndex[makeKey(m_items[index].source, m_items[index].id)] = index;
   }
 
   m_items.pop_back();
   return true;
 }
 
-bool SearchIndexService::removeByKey(const std::string &key) {
+bool SearchIndexService::removeByKey(const ItemKey &key) {
   auto it = m_itemIndex.find(key);
   if (it == m_itemIndex.end()) return false;
   return removeItemAt(it->second);
@@ -112,8 +107,6 @@ std::expected<UpsertResult, std::string> SearchIndexService::upsert(const Upsert
   auto result = m_db.upsert(req);
   if (!result) return result;
 
-  if (auto refreshed = refreshSources(); !refreshed) return std::unexpected(refreshed.error());
-
   if (req.replace) {
     std::unordered_set<std::string> keepIds;
     keepIds.reserve(req.items.size());
@@ -122,11 +115,11 @@ std::expected<UpsertResult, std::string> SearchIndexService::upsert(const Upsert
       keepIds.emplace(item.id);
     }
 
-    std::vector<std::string> staleKeys;
+    std::vector<ItemKey> staleKeys;
 
     for (const auto &item : m_items) {
       if (item.source == req.source && !keepIds.contains(item.id)) {
-        staleKeys.emplace_back(itemKey(item.source, item.id));
+        staleKeys.emplace_back(makeKey(item.source, item.id));
       }
     }
 
@@ -136,11 +129,13 @@ std::expected<UpsertResult, std::string> SearchIndexService::upsert(const Upsert
   }
 
   const std::int64_t now = currentEpoch();
-  const auto sourceIt = m_sources.find(req.source);
-  const std::string sourceName =
-      sourceIt != m_sources.end() ? sourceIt->second.name : req.sourceName.value_or(req.source);
+  const auto existingSourceIt = m_sources.find(req.source);
+  const std::string sourceName = req.sourceName.value_or(
+      existingSourceIt != m_sources.end() ? existingSourceIt->second.name : req.source);
   const std::optional<std::string> sourceIcon =
-      sourceIt != m_sources.end() ? sourceIt->second.icon : req.sourceIcon;
+      req.sourceIcon.has_value()
+          ? req.sourceIcon
+          : (existingSourceIt != m_sources.end() ? existingSourceIt->second.icon : std::nullopt);
 
   if (req.sourceName.has_value() || req.sourceIcon.has_value()) {
     for (auto &existing : m_items) {
@@ -154,7 +149,7 @@ std::expected<UpsertResult, std::string> SearchIndexService::upsert(const Upsert
   m_items.reserve(m_items.size() + req.items.size());
 
   for (const auto &input : req.items) {
-    const std::string key = itemKey(req.source, input.id);
+    const ItemKey key = makeKey(req.source, input.id);
     auto existingIt = m_itemIndex.find(key);
 
     IndexedItem item;
@@ -180,6 +175,22 @@ std::expected<UpsertResult, std::string> SearchIndexService::upsert(const Upsert
     }
   }
 
+  if (auto refreshed = refreshSources(); !refreshed) {
+    std::uint32_t count = 0;
+    std::uint64_t maxUpdated = static_cast<std::uint64_t>(now);
+    for (const auto &item : m_items) {
+      if (item.source == req.source) {
+        ++count;
+        if (item.updatedAt > maxUpdated) maxUpdated = item.updatedAt;
+      }
+    }
+    m_sources[req.source] = IndexSourceInfo{.source = req.source,
+                                            .name = sourceName,
+                                            .icon = sourceIcon,
+                                            .itemCount = count,
+                                            .updatedAt = maxUpdated};
+  }
+
   emit itemsChanged();
   emit sourcesChanged();
 
@@ -193,10 +204,18 @@ std::expected<std::uint32_t, std::string> SearchIndexService::removeItems(std::s
 
   if (*result > 0) {
     for (const auto &id : ids) {
-      removeByKey(itemKey(source, id));
+      removeByKey(makeKey(source, id));
     }
 
-    if (auto refreshed = refreshSources(); !refreshed) return std::unexpected(refreshed.error());
+    if (auto refreshed = refreshSources(); !refreshed) {
+      if (auto it = m_sources.find(std::string{source}); it != m_sources.end()) {
+        std::uint32_t count = 0;
+        for (const auto &item : m_items) {
+          if (item.source == source) ++count;
+        }
+        it->second.itemCount = count;
+      }
+    }
 
     emit itemsChanged();
     emit sourcesChanged();
@@ -212,10 +231,10 @@ std::expected<std::uint32_t, std::string> SearchIndexService::clearSource(std::s
   if (!result) return result;
 
   if (existed) {
-    std::vector<std::string> keys;
+    std::vector<ItemKey> keys;
 
     for (const auto &item : m_items) {
-      if (item.source == source) keys.emplace_back(itemKey(item.source, item.id));
+      if (item.source == source) keys.emplace_back(makeKey(item.source, item.id));
     }
 
     for (const auto &key : keys) {
@@ -229,6 +248,24 @@ std::expected<std::uint32_t, std::string> SearchIndexService::clearSource(std::s
   }
 
   return result;
+}
+
+std::expected<std::uint32_t, std::string>
+SearchIndexService::clearSourcesWithPrefix(std::string_view prefix) {
+  std::vector<std::string> matching;
+  for (const auto &[sourceId, info] : m_sources) {
+    (void)info;
+    if (sourceId.starts_with(prefix)) matching.emplace_back(sourceId);
+  }
+
+  std::uint32_t totalDeleted = 0;
+  for (const auto &sourceId : matching) {
+    auto res = clearSource(sourceId);
+    if (!res) return std::unexpected(res.error());
+    totalDeleted += *res;
+  }
+
+  return totalDeleted;
 }
 
 std::vector<IndexSourceInfo> SearchIndexService::listSources() const {
@@ -253,7 +290,7 @@ void SearchIndexService::recordVisit(std::string_view source, std::string_view i
 
   if (auto result = m_db.recordVisit(source, id, now); !result) return;
 
-  auto it = m_itemIndex.find(itemKey(source, id));
+  auto it = m_itemIndex.find(makeKey(source, id));
   if (it == m_itemIndex.end()) return;
 
   IndexedItem &item = m_items[it->second];

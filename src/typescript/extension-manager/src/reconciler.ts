@@ -19,6 +19,7 @@ type Instance = {
 	attached: boolean;
 	propsPending: boolean;
 	childrenPending: boolean;
+	lazyPending: boolean;
 };
 type Container = Instance;
 
@@ -64,6 +65,7 @@ let nextNodeId = ROOT_ID + 1;
 const pending = {
 	nodes: [] as Instance[],
 	children: [] as Instance[],
+	lazyNodes: [] as Instance[],
 	removed: [] as number[],
 };
 
@@ -77,6 +79,7 @@ const createNode = (id: number, type: string): Instance => ({
 	attached: false,
 	propsPending: false,
 	childrenPending: false,
+	lazyPending: false,
 });
 
 // never sent: only kept so that React can position other nodes relative to them
@@ -144,10 +147,17 @@ const queueChildren = (instance: Instance) => {
 	pending.children.push(instance);
 };
 
+const queueLazy = (instance: Instance) => {
+	if (instance.lazyPending) return;
+	instance.lazyPending = true;
+	pending.lazyNodes.push(instance);
+};
+
 const attach = (instance: Instance) => {
 	if (isText(instance)) return;
 
 	instance.attached = true;
+	if (instance.lazyProps && instance.lazyProps.size > 0) queueLazy(instance);
 	queueProps(instance);
 	if (instance.children.length > 0) queueChildren(instance);
 	for (const child of instance.children) attach(child);
@@ -353,9 +363,13 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				const handlerId = instance.handlers.get(k);
 
 				if (isLazyProp(v)) {
-					if (handlerId) releaseHandler(instance, k);
+					if (handlerId) {
+						releaseHandler(instance, k);
+						delete props[k];
+						changed = true;
+					}
 					(instance.lazyProps ??= new Map()).set(k, v[LAZY_PROP_SYMBOL]);
-					changed = true;
+					if (instance.attached) queueLazy(instance);
 					continue;
 				}
 
@@ -450,6 +464,46 @@ const MAX_RENDER_PER_SECOND = 60;
 const wireChildren = (instance: Instance) =>
 	instance.children.filter((child) => !isText(child));
 
+const resolveLazyProps = () => {
+	if (pending.lazyNodes.length === 0) return;
+
+	const nodes = pending.lazyNodes;
+	pending.lazyNodes = [];
+
+	for (const node of nodes) {
+		node.lazyPending = false;
+		if (!node.attached || !node.lazyProps || node.lazyProps.size === 0)
+			continue;
+
+		let lazyChanged = false;
+		for (const [key, resolve] of node.lazyProps) {
+			let resolved: unknown;
+			try {
+				resolved = resolve();
+			} catch {
+				resolved = undefined;
+			}
+
+			const hasKey = key in node.props;
+			if (resolved === undefined) {
+				if (hasKey) {
+					delete node.props[key];
+					lazyChanged = true;
+				}
+			} else if (!hasKey || !isWireEqual(node.props[key], resolved)) {
+				node.props[key] = resolved;
+				lazyChanged = true;
+			}
+		}
+		node.lazyProps.clear();
+
+		if (lazyChanged) {
+			queueProps(node);
+			emitDirty(node);
+		}
+	}
+};
+
 const takeBatch = (container: Container): RenderBatch => {
 	const batch: RenderBatch = {
 		nodes: [],
@@ -467,17 +521,6 @@ const takeBatch = (container: Container): RenderBatch => {
 	for (const node of pending.nodes) {
 		node.propsPending = false;
 		if (node.attached) {
-			if (node.lazyProps && node.lazyProps.size > 0) {
-				for (const [key, resolve] of node.lazyProps) {
-					const resolved = resolve();
-					if (resolved === undefined) {
-						delete node.props[key];
-					} else {
-						node.props[key] = resolved;
-					}
-				}
-				node.lazyProps.clear();
-			}
 			batch.nodes.push([node.id, node.props]);
 		}
 	}
@@ -511,6 +554,7 @@ export const createRenderer = (config: RendererConfig) => {
 		if (debounce) clearTimeout(debounce);
 		debounce = null;
 
+		resolveLazyProps();
 		if (container.dirtyGen !== frameGen) return;
 
 		config.onUpdate?.(takeBatch(container));
@@ -540,7 +584,8 @@ export const createRenderer = (config: RendererConfig) => {
 		 * right away if it is already committed, with the next commit otherwise.
 		 */
 		flushSoon() {
-			if (container.dirtyGen === frameGen) flush();
+			if (container.dirtyGen === frameGen || pending.lazyNodes.length > 0)
+				flush();
 			else flushOnCommit = true;
 		},
 		render(element: ReactElement) {

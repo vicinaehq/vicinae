@@ -12,11 +12,16 @@ class ExtOAuthService : public tsapi::AbstractOAuth {
   using Void = tsapi::Result<void>;
 
 public:
-  ExtOAuthService(tsapi::RpcTransport &transport, const QString &extensionId, const ApplicationContext &ctx)
+  ExtOAuthService(tsapi::RpcTransport &transport, const QString &extensionId, const ApplicationContext &ctx,
+                  bool headless = false)
       : AbstractOAuth(transport), m_extensionId(extensionId), m_ctx(ctx),
-        m_oauth(*ctx.services->oauthService()) {}
+        m_oauth(*ctx.services->oauthService()), m_headless(headless) {}
 
   tsapi::Result<tsapi::AuthorizeResponse>::Future authorize(tsapi::AuthorizeRequest payload) override {
+    if (m_headless) {
+      return tsapi::Result<tsapi::AuthorizeResponse>::fail(
+          "OAuth authorization is not available in headless mode");
+    }
     QUrl const url(QString::fromStdString(payload.url));
     QUrlQuery const query(url.query());
     QString const state = query.queryItemValue("state");
@@ -94,4 +99,5 @@ private:
   QString m_extensionId;
   const ApplicationContext &m_ctx;
   OAuthService &m_oauth;
+  bool m_headless = false;
 };

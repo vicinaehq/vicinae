@@ -203,8 +203,8 @@ test("CopyToClipboard with number content", () => {
 	);
 });
 
-test("CopyToClipboard with title and concealed", () => {
-	assert.deepEqual(
+test("CopyToClipboard with concealed: true is opaque so secrets are not persisted", () => {
+	assert.equal(
 		extractPrimaryDeclarativeAction(
 			panel(
 				h(Action.CopyToClipboard, {
@@ -214,12 +214,16 @@ test("CopyToClipboard with title and concealed", () => {
 				}),
 			),
 		),
-		{
-			type: "copy-text",
-			target: "secret",
-			title: "Copy secret",
-			concealed: true,
-		},
+		undefined,
+	);
+	assert.equal(
+		extractPrimaryDeclarativeAction(
+			panel(
+				h(Action.CopyToClipboard, { content: "secret", concealed: true }),
+				h(Action.OpenInBrowser, { url: "https://example.com" }),
+			),
+		),
+		undefined,
 	);
 	assert.deepEqual(
 		extractPrimaryDeclarativeAction(
@@ -640,4 +644,145 @@ test("resolvePrimaryActionProp resolves inline immediately and defers wrappers",
 		target: "https://lazy.dev",
 	});
 	assert.equal(called, true);
+});
+
+test("OpenInBrowser rejects unsafe URL schemes and allows http/https/mailto", () => {
+	assert.deepEqual(
+		extractPrimaryDeclarativeAction(
+			panel(h(Action.OpenInBrowser, { url: "mailto:user@example.com" })),
+		),
+		{ type: "open-url", target: "mailto:user@example.com" },
+	);
+	for (const url of [
+		"file:///etc/passwd",
+		"smb://host/share",
+		"ssh://user@host",
+		"vicinae://extensions/foo/bar",
+		"javascript:alert(1)",
+	]) {
+		assert.equal(
+			extractPrimaryDeclarativeAction(panel(h(Action.OpenInBrowser, { url }))),
+			undefined,
+			`expected ${url} to be rejected`,
+		);
+	}
+});
+
+test("Open supports bundleId, classifies web URLs as open-url, and rejects unsafe schemes", () => {
+	assert.deepEqual(
+		extractPrimaryDeclarativeAction(
+			panel(
+				h(Action.Open, {
+					target: "/tmp/doc.pdf",
+					app: { bundleId: "com.apple.Preview" },
+				}),
+			),
+		),
+		{ type: "open-path", target: "/tmp/doc.pdf", app: "com.apple.Preview" },
+	);
+	assert.deepEqual(
+		extractPrimaryDeclarativeAction(
+			panel(
+				h(Action.Open, {
+					target: "https://example.com/docs",
+					app: "firefox",
+				}),
+			),
+		),
+		{
+			type: "open-url",
+			target: "https://example.com/docs",
+			app: "firefox",
+		},
+	);
+	for (const target of [
+		"file:///etc/passwd",
+		"vicinae://settings",
+		"ssh://example.com",
+	]) {
+		assert.equal(
+			extractPrimaryDeclarativeAction(panel(h(Action.Open, { target }))),
+			undefined,
+			`expected ${target} to be rejected`,
+		);
+	}
+});
+
+test("rejecting async wrapper does not trigger UnhandledPromiseRejection", async () => {
+	let unhandled = false;
+	const onUnhandled = () => {
+		unhandled = true;
+	};
+	process.on("unhandledRejection", onUnhandled);
+	try {
+		async function RejectingWrapper() {
+			throw new Error("async boom");
+		}
+		assert.equal(
+			extractPrimaryDeclarativeAction(h(RejectingWrapper, null), {
+				unwrapComponents: true,
+			}),
+			undefined,
+		);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		assert.equal(unhandled, false);
+	} finally {
+		process.off("unhandledRejection", onUnhandled);
+	}
+});
+
+test("throwing iterable does not crash extraction", () => {
+	const badIterable = {
+		[Symbol.iterator]() {
+			return {
+				next() {
+					throw new Error("iterator boom");
+				},
+			};
+		},
+	};
+	assert.equal(extractPrimaryDeclarativeAction(panel(badIterable)), undefined);
+});
+
+test("throwing wrapper blocks later autoFocus action from shadowing it", () => {
+	function StatefulWrapper() {
+		throw new Error("invalid hook call");
+	}
+	assert.equal(
+		extractPrimaryDeclarativeAction(
+			panel(
+				h(StatefulWrapper, null),
+				h(Action.OpenInBrowser, {
+					url: "https://later.example",
+					autoFocus: true,
+				}),
+			),
+			{ unwrapComponents: true },
+		),
+		undefined,
+	);
+});
+
+test("resolvePrimaryActionProp short-circuits when runtime extraction flag is false", () => {
+	const prev = globalThis.vicinae;
+	try {
+		globalThis.vicinae = { extractPrimaryAction: false };
+		assert.equal(
+			resolvePrimaryActionProp(
+				panel(h(Action.OpenInBrowser, { url: "https://example.com" })),
+			),
+			undefined,
+		);
+
+		globalThis.vicinae = { extractPrimaryAction: true };
+		assert.deepEqual(
+			resolvePrimaryActionProp(
+				panel(h(Action.OpenInBrowser, { url: "https://example.com" })),
+			),
+			{ type: "open-url", target: "https://example.com" },
+		);
+	} finally {
+		if (prev === undefined) delete globalThis.vicinae;
+		else globalThis.vicinae = prev;
+	}
 });

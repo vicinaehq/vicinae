@@ -24,6 +24,7 @@
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/asset-resolver/asset-resolver.hpp"
+#include <QPointer>
 #include <QString>
 #include <glaze/json/generic.hpp>
 #include <glaze/json/prettify.hpp>
@@ -44,7 +45,10 @@ void ExtensionCommandRuntime::initialize() {
   m_logger = std::make_unique<ExtensionLogger>();
   m_transport = std::make_unique<tsapi::RpcTransport>(*m_bus);
 
-  RelativeAssetResolver::instance()->addPath(m_command->assetPath());
+  if (!m_renderTapOnly) {
+    RelativeAssetResolver::instance()->addPath(m_command->assetPath());
+    m_assetPathRegistered = true;
+  }
 
   m_isDevMode = manager->hasDevelopmentSession(m_command->extensionId());
 
@@ -59,6 +63,14 @@ void ExtensionCommandRuntime::initialize() {
                           *services->toastService(), *services->selectionService());
   if (m_renderTapOnly) {
     m_ui->setHeadlessRenderSink([this](const RenderModel &model) { handleHeadlessRender(model); });
+    m_dropdownTapFallback.setSingleShot(true);
+    m_dropdownTapFallback.setInterval(std::chrono::milliseconds(400));
+    connect(&m_dropdownTapFallback, &QTimer::timeout, this, [this] {
+      if (m_pendingDropdownTap) {
+        auto pending = std::exchange(m_pendingDropdownTap, std::nullopt);
+        commitRenderTap(*pending);
+      }
+    });
   }
   if (m_headless) {
     m_timeout.setSingleShot(true);
@@ -75,7 +87,7 @@ void ExtensionCommandRuntime::initialize() {
   auto *fileSearch = new ExtFileSearchService(*m_transport, *services->fileService());
   auto *command = new ExtCommandService(*m_transport, m_command, services->rootItemManager(), *ctx.settings,
                                         *ctx.navigation);
-  auto *oauth = new ExtOAuthService(*m_transport, m_command->extensionId(), ctx);
+  auto *oauth = new ExtOAuthService(*m_transport, m_command->extensionId(), ctx, m_headless);
   auto wallpaper = new ExtWallpaperService(*m_transport, *services->wallpaperManager());
   auto browserExtension = new ExtBrowserExtensionService(*m_transport, *services->browserExtension());
   auto *ai = new ExtensionAIRouter(*m_transport, *services->ai(), *services->config());
@@ -164,6 +176,8 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
 
   opts.cwd = props.cwd.transform([](const QString &s) { return s.toStdString(); });
   opts.fallbackText = props.fallbackText.transform([](const QString &s) { return s.toStdString(); });
+  opts.extract_primary_action =
+      m_renderTapOnly || context()->services->rootItemManager()->isIndexedInRootSearch(m_command->uniqueId());
   opts.extension_id = m_command->extensionId().toStdString();
   opts.vicinae_path = Omnicast::dataDir().string();
   opts.command_name = m_command->commandId().toStdString();
@@ -199,17 +213,21 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
     opts.launch_type = manager::LaunchType::User;
   }
 
-  auto watcher = new QFutureWatcher<std::expected<manager::LoadResponse, std::string>>(this);
+  // Parent the load watcher to the manager so that if this runtime times out or unloads before
+  // `load()` resolves, we still observe the session_id and unload the orphaned worker.
+  auto *watcher = new QFutureWatcher<std::expected<manager::LoadResponse, std::string>>(manager);
+  QPointer<ExtensionCommandRuntime> self(this);
+  QPointer<ExtensionManager> mgr(manager);
 
   connect(manager, &ExtensionManager::extensionMessageReceived, this,
           [this](const std::string &sessionId, std::string_view data) {
-            if (sessionId != m_sessionId) return; // not for us
+            if (m_unloaded || sessionId != m_sessionId) return; // not for us
             m_server->route(data);
           });
 
   connect(manager, &ExtensionManager::extensionCrashed, this,
           [this](const std::string &sessionId, const std::string &reason) {
-            if (sessionId != m_sessionId) return;
+            if (m_unloaded || sessionId != m_sessionId) return;
 
             qCritical() << "Got crash" << reason;
 
@@ -224,26 +242,29 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
             nav->setNavigationIcon(m_command->iconUrl());
           });
 
-  connect(watcher, &QFutureWatcherBase::finished, this, [this, manager, watcher]() {
+  connect(watcher, &QFutureWatcherBase::finished, manager, [self, mgr, watcher]() {
     if (!watcher->isCanceled()) {
       auto res = watcher->result();
 
-      if (!res) {
+      if (!self || self->m_unloaded) {
+        if (res && mgr) { mgr->client().manager()->unload(res->session_id); }
+      } else if (!res) {
         qWarning() << "Failed to load extension" << res.error();
-        finish(std::unexpected(res.error()));
+        self->finish(std::unexpected(res.error()));
       } else {
-        m_sessionId = res->session_id;
-        m_bus->setSessionId(m_sessionId);
-        manager->client()
+        self->m_sessionId = res->session_id;
+        self->m_bus->setSessionId(self->m_sessionId);
+        mgr->client()
             .manager()
             ->ready(res->session_id)
-            .then(this, [this](const std::expected<manager::LaunchResult, std::string> &launch) {
+            .then(self.data(), [self](const std::expected<manager::LaunchResult, std::string> &launch) {
+              if (!self || self->m_unloaded) return;
               if (!launch) {
-                finish(std::unexpected(launch.error()));
+                self->finish(std::unexpected(launch.error()));
               } else if (launch->error) {
-                finish(std::unexpected(*launch->error));
-              } else if (!m_renderTapOnly) {
-                finish(launch->output.value_or(""));
+                self->finish(std::unexpected(*launch->error));
+              } else if (!self->m_renderTapOnly) {
+                self->finish(launch->output.value_or(""));
               }
             });
       }
@@ -265,11 +286,21 @@ ExtensionCommandRuntime::missingRequiredPreference(const PreferenceValues &value
   return std::nullopt;
 }
 
-void ExtensionCommandRuntime::handleHeadlessRender(const RenderModel &model) {
-  if (!m_renderTapOnly || !m_onRenderTapFinished) return;
+void ExtensionCommandRuntime::commitRenderTap(const search_index::UpsertRequest &req) {
+  auto *searchIndex = context()->services->searchIndex();
+  if (!searchIndex) {
+    finishRenderTap(std::unexpected("search index service unavailable"));
+    return;
+  }
 
-  auto triggerDropdownIfNeeded = [this](const DropdownModel *dropdown) {
-    if (!dropdown || m_headlessDropdownFired || !dropdown->onChange) return;
+  finishRenderTap(searchIndex->upsert(req));
+}
+
+void ExtensionCommandRuntime::handleHeadlessRender(const RenderModel &model) {
+  if (!m_renderTapOnly || !m_onRenderTapFinished || m_unloaded) return;
+
+  auto triggerDropdownIfNeeded = [this](const DropdownModel *dropdown) -> bool {
+    if (!dropdown || m_headlessDropdownFired || !dropdown->onChange) return false;
 
     QString value;
     if (dropdown->value) {
@@ -283,7 +314,9 @@ void ExtensionCommandRuntime::handleHeadlessRender(const RenderModel &model) {
     if (!value.isEmpty()) {
       m_headlessDropdownFired = true;
       m_ui->notifyHandler(*dropdown->onChange, {value});
+      return true;
     }
+    return false;
   };
 
   extension_render_tap::TapCommandContext tap;
@@ -296,28 +329,38 @@ void ExtensionCommandRuntime::handleHeadlessRender(const RenderModel &model) {
     if (!icon.empty()) tap.icon = std::move(icon);
   }
 
+  bool firedDropdownNow = false;
   std::optional<search_index::UpsertRequest> req;
   if (auto *list = std::get_if<ListModel>(&model)) {
     if (list->searchBarAccessory) {
-      triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*list->searchBarAccessory));
+      firedDropdownNow = triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*list->searchBarAccessory));
     }
     req = extension_render_tap::buildListUpsertRequest(*list, tap, "", true);
   } else if (auto *grid = std::get_if<GridModel>(&model)) {
     if (grid->searchBarAccessory) {
-      triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*grid->searchBarAccessory));
+      firedDropdownNow = triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*grid->searchBarAccessory));
     }
     req = extension_render_tap::buildGridUpsertRequest(*grid, tap, "", true);
   }
 
-  if (!req) return;
-
-  auto *searchIndex = context()->services->searchIndex();
-  if (!searchIndex) {
-    finishRenderTap(std::unexpected("search index service unavailable"));
+  // If dropdown onChange was just fired on this initial frame, defer committing briefly so the
+  // extension can process onChange and emit its dropdown-settled render first.
+  if (firedDropdownNow) {
+    if (req) {
+      m_pendingDropdownTap = std::move(req);
+      m_dropdownTapFallback.start();
+    }
     return;
   }
 
-  finishRenderTap(searchIndex->upsert(*req));
+  // Any subsequent render supersedes the pre-dropdown fallback (e.g., extension entered isLoading=true).
+  if (m_dropdownTapFallback.isActive()) {
+    m_dropdownTapFallback.stop();
+    m_pendingDropdownTap.reset();
+  }
+
+  if (!req) return;
+  commitRenderTap(*req);
 }
 
 void ExtensionCommandRuntime::finish(RunResult result) {
@@ -339,13 +382,25 @@ void ExtensionCommandRuntime::finish(RunResult result) {
 void ExtensionCommandRuntime::finishRenderTap(RenderTapResult result) {
   if (!m_onRenderTapFinished) return;
   m_timeout.stop();
+  m_dropdownTapFallback.stop();
+  m_pendingDropdownTap.reset();
   std::exchange(m_onRenderTapFinished, nullptr)(std::move(result));
   unload();
   deleteLater();
 }
 
 void ExtensionCommandRuntime::unload() {
-  RelativeAssetResolver::instance()->removePath(m_command->assetPath());
+  if (m_unloaded) return;
+  m_unloaded = true;
+  m_timeout.stop();
+  m_dropdownTapFallback.stop();
+  m_pendingDropdownTap.reset();
+
+  if (m_ui && m_renderTapOnly) { m_ui->stopHeadless(); }
+  if (std::exchange(m_assetPathRegistered, false)) {
+    RelativeAssetResolver::instance()->removePath(m_command->assetPath());
+  }
+
   auto manager = context()->services->extensionManager();
   auto toast = context()->services->toastService();
 
@@ -357,7 +412,10 @@ void ExtensionCommandRuntime::unload() {
     }
   }
 
-  if (!m_sessionId.empty()) manager->client().manager()->unload(m_sessionId);
+  if (!m_sessionId.empty()) {
+    auto session = std::exchange(m_sessionId, {});
+    manager->client().manager()->unload(session);
+  }
 
   if (!m_headless) context()->navigation->setNavigationSuffixIcon(std::nullopt);
 }

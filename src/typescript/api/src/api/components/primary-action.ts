@@ -107,11 +107,28 @@ function extractApp(value: unknown): string | undefined {
 	if (isNonEmptyString(value)) return value;
 	if (value != null && typeof value === "object") {
 		const record = value as Record<string, unknown>;
-		for (const key of ["id", "path", "name"] as const) {
+		for (const key of ["id", "bundleId", "path", "name"] as const) {
 			if (isNonEmptyString(record[key])) return record[key];
 		}
 	}
 	return undefined;
+}
+
+const SAFE_WEB_SCHEMES = new Set(["http:", "https:", "mailto:"]);
+const URI_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const WINDOWS_DRIVE_RE = /^[a-zA-Z]:[\\/]/;
+
+function isSafeWebUrl(value: string): boolean {
+	try {
+		const parsed = new URL(value);
+		return SAFE_WEB_SCHEMES.has(parsed.protocol.toLowerCase());
+	} catch {
+		return false;
+	}
+}
+
+function hasUriScheme(value: string): boolean {
+	return URI_SCHEME_RE.test(value) && !WINDOWS_DRIVE_RE.test(value);
 }
 
 function stringOrNumberContent(
@@ -135,7 +152,8 @@ function declarativeCandidate(
 		if (
 			!hasCallback(props, "onOpen") &&
 			!hasCallback(props, "onAction") &&
-			isNonEmptyString(props.url)
+			isNonEmptyString(props.url) &&
+			isSafeWebUrl(props.url)
 		) {
 			return {
 				kind: "declarative",
@@ -152,6 +170,20 @@ function declarativeCandidate(
 			isNonEmptyString(props.target)
 		) {
 			const app = extractApp(props.app) ?? extractApp(props.application);
+			if (isSafeWebUrl(props.target)) {
+				return {
+					kind: "declarative",
+					action: {
+						type: "open-url",
+						target: props.target,
+						...titleProp(props),
+						...(app ? { app } : {}),
+					},
+				};
+			}
+			if (hasUriScheme(props.target)) {
+				return opaque;
+			}
 			return {
 				kind: "declarative",
 				action: {
@@ -169,6 +201,7 @@ function declarativeCandidate(
 		const target = stringOrNumberContent(props);
 		if (
 			target !== undefined &&
+			props.concealed !== true &&
 			!hasCallback(props, "onCopy") &&
 			!hasCallback(props, "onAction")
 		) {
@@ -178,7 +211,6 @@ function declarativeCandidate(
 					type: "copy-text",
 					target,
 					...titleProp(props),
-					...(props.concealed ? { concealed: true } : {}),
 				},
 			};
 		}
@@ -189,6 +221,7 @@ function declarativeCandidate(
 		const target = stringOrNumberContent(props);
 		if (
 			target !== undefined &&
+			props.concealed !== true &&
 			!hasCallback(props, "onPaste") &&
 			!hasCallback(props, "onAction")
 		) {
@@ -242,9 +275,13 @@ function walkActions(
 	const record = (
 		candidate: Candidate,
 		props: Record<string, unknown> | undefined,
+		blocksAutoFocus = false,
 	) => {
 		if (firstCandidate === undefined) firstCandidate = candidate;
-		if (autoFocusCandidate === undefined && props?.autoFocus === true) {
+		if (
+			autoFocusCandidate === undefined &&
+			(props?.autoFocus === true || blocksAutoFocus)
+		) {
 			autoFocusCandidate = candidate;
 		}
 	};
@@ -254,7 +291,7 @@ function walkActions(
 		if (typeof node === "string" || typeof node === "number") return;
 
 		if (depth > MAX_DEPTH) {
-			record({ kind: "opaque" }, undefined);
+			record({ kind: "opaque" }, undefined, true);
 			return;
 		}
 
@@ -288,35 +325,47 @@ function walkActions(
 						const rendered = unwrappable(props);
 						if (
 							rendered != null &&
-							typeof rendered === "object" &&
+							(typeof rendered === "object" ||
+								typeof rendered === "function") &&
 							typeof (rendered as PromiseLike<unknown>).then === "function"
 						) {
-							record({ kind: "opaque" }, props);
+							try {
+								(rendered as PromiseLike<unknown>).then(undefined, () => {});
+							} catch {}
+							record({ kind: "opaque" }, props, true);
 							return;
 						}
 						walk(rendered, depth + 1);
 					} catch {
-						record({ kind: "opaque" }, props);
+						record({ kind: "opaque" }, props, true);
 					}
 					return;
 				}
 				sawUnwrappable = true;
+				record({ kind: "opaque" }, props, true);
+				return;
 			}
 
 			// Declarative candidates, known dynamic actions, and non-unwrapped
 			// components all become candidates here.
-			record(declarativeCandidate(type, props), props);
+			const isClassComponent =
+				typeof type === "function" && Boolean(type.prototype?.isReactComponent);
+			record(declarativeCandidate(type, props), props, isClassComponent);
 			return;
 		}
 
 		if (typeof node === "object" && Symbol.iterator in node && node !== null) {
-			for (const child of node as Iterable<unknown>) {
-				walk(child, depth + 1);
+			try {
+				for (const child of node as Iterable<unknown>) {
+					walk(child, depth + 1);
+				}
+			} catch {
+				record({ kind: "opaque" }, undefined, true);
 			}
 			return;
 		}
 
-		record({ kind: "opaque" }, undefined);
+		record({ kind: "opaque" }, undefined, true);
 	};
 
 	walk(actions, 0);
@@ -343,16 +392,28 @@ export function extractPrimaryDeclarativeAction(
 	return walkActions(actions, options?.unwrapComponents === true).action;
 }
 
+function isPrimaryActionExtractionEnabled(): boolean {
+	const runtime = (
+		globalThis as { vicinae?: { extractPrimaryAction?: boolean } }
+	).vicinae;
+	// Outside the extension worker (e.g., unit tests), allow extraction by default.
+	if (!runtime) return true;
+	return runtime.extractPrimaryAction === true;
+}
+
 /**
- * Resolves `primaryAction` for `<list-item>` / `<grid-item>`. Inline panels
- * resolve immediately; when an unwrappable custom wrapper component is present
- * (e.g. `<Actions item={item} />`), returns a lazy prop marker that the
- * reconciler evaluates outside React's render phase before serializing the
- * batch.
+ * Resolves `primaryAction` for `<list-item>` / `<grid-item>`. Returns
+ * `undefined` immediately when root-search indexing is not active for this
+ * command session so non-opted-in extensions incur zero extraction overhead.
+ * Inline panels resolve immediately; when an unwrappable custom wrapper
+ * component is present (e.g. `<Actions item={item} />`), returns a lazy prop
+ * marker that the reconciler evaluates outside React's render phase before
+ * serializing the batch.
  */
 export function resolvePrimaryActionProp(
 	actions: ReactNode,
 ): PrimaryActionProp {
+	if (!isPrimaryActionExtractionEnabled()) return undefined;
 	const result = walkActions(actions, false);
 	if (!result.sawUnwrappable) return result.action;
 	return {

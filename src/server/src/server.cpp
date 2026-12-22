@@ -525,6 +525,25 @@ int startServer(const ServerLaunchOptions &launchOpts) {
 
     // Force reload providers to make sure items that depend on them are shown
     root->updateIndex();
+
+    auto pruneStaleExtensionIndex = []() {
+      auto *root = ServiceRegistry::instance()->rootItemManager();
+      auto *index = ServiceRegistry::instance()->searchIndex();
+      if (!root || !index) return;
+
+      static constexpr std::string_view EXT_PREFIX = "ext:";
+      for (const auto &source : index->listSources()) {
+        if (!source.source.starts_with(EXT_PREFIX)) continue;
+        const auto id = EntrypointId::fromSerialized(source.source.substr(EXT_PREFIX.size()));
+        const auto *item = root->findItemById(id);
+        const bool active = item && root->itemMetadata(id).enabled && root->isIndexedInRootSearch(id);
+        if (!active) { index->clearSource(source.source); }
+      }
+    };
+
+    pruneStaleExtensionIndex();
+    QObject::connect(root, &RootItemManager::metadataChanged, root, pruneStaleExtensionIndex);
+    QObject::connect(root, &RootItemManager::itemsChanged, root, pruneStaleExtensionIndex);
   }
 
   FaviconService::initialize(new FaviconService(Omnicast::dataDir() / "favicon"));

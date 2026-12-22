@@ -52,11 +52,19 @@ public:
 
   void setHeadlessRenderSink(HeadlessRenderCallback sink) { m_headlessSink = std::move(sink); }
 
+  void stopHeadless() {
+    m_stopped = true;
+    m_headlessSink = nullptr;
+    m_renderQueue = {};
+    m_views.clear();
+  }
+
   void notifyHandler(const std::string &handler, const QJsonArray &args) {
     m_eventCore->emithandlerActivated(handler, qJsonValueToGlazeGeneric(args).get_array());
   }
 
   Void::Future render(std::string json) override {
+    if (m_stopped) return Void::ok();
     m_renderQueue.push(std::move(json));
     processNextRender();
     return Void::ok();
@@ -101,6 +109,7 @@ public:
   }
 
   tsapi::Result<bool>::Future confirmAlert(tsapi::ConfirmAlertPayload payload) override {
+    if (m_headlessSink || m_stopped) return tsapi::Result<bool>::ok(false);
     auto alert = new CallbackAlertWidget;
     auto promise = std::make_shared<QPromise<tsapi::Result<bool>::Type>>();
     auto future = promise->future();
@@ -183,6 +192,7 @@ public:
   }
 
   tsapi::Result<void>::Future sendDesktopNotification(tsapi::DesktopNotificationPayload data) override {
+    if (m_headlessSink || m_stopped) return Void::ok();
     QString title = QString::fromStdString(data.title);
     QString body = QString::fromStdString(data.body);
     auto urgency = mapNotificationUrgency(data.urgency);
@@ -216,12 +226,14 @@ public:
 private slots:
   void modelCreated() {
     m_renderInFlight = false;
+    if (m_stopped) return;
     auto models = m_modelWatcher.result();
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
       const auto &model = models.items[i];
-      const auto &entry = m_views[i];
-      if (model.dirty) entry.renderFn(model.root);
+      const auto renderFn = m_views[i].renderFn;
+      if (model.dirty && renderFn) renderFn(model.root);
+      if (m_stopped) return;
     }
 
     processNextRender();
@@ -239,7 +251,7 @@ private slots:
 
 private:
   void processNextRender() {
-    if (m_renderInFlight || m_renderQueue.empty()) return;
+    if (m_stopped || m_renderInFlight || m_renderQueue.empty()) return;
 
     auto json = std::move(m_renderQueue.front());
     m_renderQueue.pop();
@@ -332,6 +344,7 @@ private:
   // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
   // and giving it a new future in between would discard the result
   bool m_renderInFlight = false;
+  bool m_stopped = false;
   NavigationController *m_navigation;
   std::shared_ptr<ExtensionCommand> m_command;
   tsapi::AbstractEventCore *m_eventCore;

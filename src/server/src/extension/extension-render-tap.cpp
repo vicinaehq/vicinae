@@ -1,5 +1,6 @@
 #include "extension/extension-render-tap.hpp"
 
+#include <QUrl>
 #include <array>
 #include <system_error>
 #include <unordered_set>
@@ -61,6 +62,38 @@ std::optional<std::string> extractThemedSource(const ThemedIconSource &themed) {
   return std::nullopt;
 }
 
+bool isDeclarativeActionType(search_index::ActionType type) {
+  switch (type) {
+  case search_index::ActionType::OpenUrl:
+  case search_index::ActionType::OpenPath:
+  case search_index::ActionType::CopyText:
+  case search_index::ActionType::PasteText:
+  case search_index::ActionType::RevealPath:
+    return true;
+  case search_index::ActionType::LaunchCommand:
+  case search_index::ActionType::Deeplink:
+    return false;
+  }
+  return false;
+}
+
+bool isSafeTappedUrl(std::string_view target) {
+  const QUrl url(QString::fromUtf8(target.data(), static_cast<qsizetype>(target.size())));
+  if (!url.isValid()) return false;
+  const QString scheme = url.scheme().toLower();
+  return scheme == QLatin1String("http") || scheme == QLatin1String("https") ||
+         scheme == QLatin1String("mailto");
+}
+
+bool isContainedWithin(const std::filesystem::path &base, const std::filesystem::path &candidate) {
+  auto baseIt = base.begin();
+  auto candIt = candidate.begin();
+  for (; baseIt != base.end(); ++baseIt, ++candIt) {
+    if (candIt == candidate.end() || *baseIt != *candIt) return false;
+  }
+  return true;
+}
+
 std::optional<std::string> resolveRelativeAsset(std::optional<std::string> icon,
                                                 const std::optional<std::filesystem::path> &assetDir) {
   if (!icon || !assetDir || icon->empty()) return icon;
@@ -74,9 +107,17 @@ std::optional<std::string> resolveRelativeAsset(std::optional<std::string> icon,
 
   std::filesystem::path rel(sv);
   if (rel.is_absolute()) return icon;
+  for (const auto &part : rel) {
+    if (part == "..") return std::nullopt;
+  }
 
   std::error_code ec;
-  auto candidate = *assetDir / rel;
+  const auto canonicalBase = std::filesystem::weakly_canonical(*assetDir, ec);
+  if (ec) return icon;
+
+  const auto candidate = std::filesystem::weakly_canonical(*assetDir / rel, ec);
+  if (ec || !isContainedWithin(canonicalBase, candidate)) return std::nullopt;
+
   if (std::filesystem::exists(candidate, ec) && !ec) { return candidate.string(); }
 
   return icon;
@@ -138,13 +179,18 @@ std::string stableItemId(std::string_view rawId, std::string_view title, std::st
 
 search_index::IndexAction resolveItemAction(const std::optional<DeclarativeActionModel> &primaryAction,
                                             const TapCommandContext &ctx, std::string_view itemTitle) {
-  if (primaryAction && !primaryAction->target.empty()) {
-    if (auto parsed = search_index::actionTypeFromString(primaryAction->type)) {
-      return search_index::IndexAction{.type = *parsed,
-                                       .target = primaryAction->target,
-                                       .title = primaryAction->title,
-                                       .app = primaryAction->app,
-                                       .concealed = primaryAction->concealed};
+  if (primaryAction && !primaryAction->target.empty() && !primaryAction->concealed) {
+    if (auto parsed = search_index::actionTypeFromString(primaryAction->type);
+        parsed && isDeclarativeActionType(*parsed)) {
+      const bool validTarget =
+          *parsed != search_index::ActionType::OpenUrl || isSafeTappedUrl(primaryAction->target);
+      if (validTarget) {
+        return search_index::IndexAction{.type = *parsed,
+                                         .target = primaryAction->target,
+                                         .title = primaryAction->title,
+                                         .app = primaryAction->app,
+                                         .concealed = false};
+      }
     }
   }
 

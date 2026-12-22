@@ -177,7 +177,7 @@ static std::optional<extension_render_tap::TapCommandContext> tapContextFor(cons
 }
 
 void ExtensionViewHost::maybeTapList(const ListModel &model, const QString &currentSearchText) {
-  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty()) return;
+  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty() || m_dropdownModifiedByUser) return;
 
   auto tap = tapContextFor(*this);
   if (!tap) return;
@@ -204,7 +204,7 @@ void ExtensionViewHost::maybeTapList(const ListModel &model, const QString &curr
 }
 
 void ExtensionViewHost::maybeTapGrid(const GridModel &model, const QString &currentSearchText) {
-  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty()) return;
+  if (!m_isRootView || model.isLoading || !currentSearchText.isEmpty() || m_dropdownModifiedByUser) return;
 
   auto tap = tapContextFor(*this);
   if (!tap) return;
@@ -517,6 +517,8 @@ void ExtensionViewHost::updateDropdown(const DropdownModel *dropdown) {
       m_dropdownCurrentItem.clear();
       m_dropdownPlaceholder.clear();
       m_dropdownOnChange.reset();
+      m_initialDropdownValue.clear();
+      m_dropdownModifiedByUser = false;
       emit dropdownChanged();
       emit searchAccessoryUrlChanged();
     }
@@ -541,6 +543,9 @@ void ExtensionViewHost::updateDropdown(const DropdownModel *dropdown) {
   }
 
   m_dropdownValue = resolvedValue;
+  if (!hadDropdown && m_initialDropdownValue.isEmpty() && !resolvedValue.isEmpty()) {
+    m_initialDropdownValue = resolvedValue;
+  }
 
   auto newCurrentItem = m_dropdownModel.itemDataById(resolvedValue);
   m_dropdownCurrentItem = newCurrentItem.isEmpty() ? QVariant{} : QVariant(newCurrentItem);
@@ -555,6 +560,7 @@ void ExtensionViewHost::updateDropdown(const DropdownModel *dropdown) {
 
 void ExtensionViewHost::setDropdownValue(const QString &value) {
   m_dropdownValue = value;
+  m_dropdownModifiedByUser = !m_initialDropdownValue.isEmpty() && value != m_initialDropdownValue;
 
   auto item = m_dropdownModel.itemDataById(value);
   if (item.isEmpty()) return;

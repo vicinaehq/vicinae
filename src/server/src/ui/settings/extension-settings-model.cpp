@@ -396,14 +396,6 @@ QString ExtensionSettingsModel::selectedProvenance() const {
   return m_allEntries[m_visibleIndices[m_selectedRow]].provenance;
 }
 
-bool ExtensionSettingsModel::selectedIndexInRootSearch() const {
-  return hasSelection() && m_allEntries[m_visibleIndices[m_selectedRow]].indexInRootSearch;
-}
-
-bool ExtensionSettingsModel::selectedSupportsRootIndex() const {
-  return hasSelection() && m_allEntries[m_visibleIndices[m_selectedRow]].supportsRootIndex;
-}
-
 QString ExtensionSettingsModel::provenanceForProvider(RootProvider *provider) {
   auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
   if (!ext) return QStringLiteral("Built-in");
@@ -504,13 +496,6 @@ void ExtensionSettingsModel::setIndexInRootSearchByEntrypointId(const QString &i
     if (!handled) applyIndexInRootSearch(entrypointId, value);
   }
 
-  m_commandModel->setIndexInRootSearch(id, value);
-}
-
-void ExtensionSettingsModel::setSelectedIndexInRootSearch(bool value) {
-  if (!hasSelection()) return;
-  const auto id = QString::fromStdString(m_allEntries[m_visibleIndices[m_selectedRow]].entrypointId);
-  setIndexInRootSearch(m_selectedRow, value);
   m_commandModel->setIndexInRootSearch(id, value);
 }
 

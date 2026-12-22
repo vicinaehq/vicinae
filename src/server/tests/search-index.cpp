@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "db/database.hpp"
 #include "services/search-index/search-index-db.hpp"
 #include "services/search-index/search-index-service.hpp"
 #include "services/search-index/search-index-types.hpp"
@@ -503,4 +504,74 @@ TEST_CASE("search index scales to ten thousand items with fast top results") {
   REQUIRE(top.size() == 25);
   REQUIRE(resultIds(top) == expectedTop25);
   REQUIRE(elapsed < std::chrono::milliseconds(50));
+}
+
+TEST_CASE("search index handles embedded NUL bytes without key collision") {
+  Env env;
+  REQUIRE(env.dir.isValid());
+  auto service = makeService(env.dbPath());
+
+  const std::string srcA("a\0b", 3);
+  const std::string idA("c");
+  const std::string srcB("a");
+  const std::string idB("b\0c", 3);
+
+  REQUIRE(service->upsert(makeRequest(srcA, {makeItem(idA, "First NUL Item")}, false, "SrcA")));
+  REQUIRE(service->upsert(makeRequest(srcB, {makeItem(idB, "Second NUL Item")}, false, "SrcB")));
+  REQUIRE(service->itemCount() == 2);
+
+  const std::vector<std::string> removeA = {idA};
+  auto removed = service->removeItems(srcA, removeA);
+  REQUIRE(removed);
+  REQUIRE(*removed == 1);
+  REQUIRE(service->itemCount() == 1);
+
+  auto remaining = service->search("Second NUL");
+  REQUIRE(remaining.size() == 1);
+  REQUIRE(remaining[0].item.source == srcB);
+  REQUIRE(remaining[0].item.id == idB);
+}
+
+TEST_CASE("search index clearSourcesWithPrefix removes only matching sources") {
+  Env env;
+  REQUIRE(env.dir.isValid());
+  auto service = makeService(env.dbPath());
+
+  REQUIRE(service->upsert(makeRequest("ext:@owner/ext:cmd1", {makeItem("1", "One")}, false, "Cmd1")));
+  REQUIRE(service->upsert(makeRequest("ext:@owner/ext:cmd2", {makeItem("2", "Two")}, false, "Cmd2")));
+  REQUIRE(service->upsert(makeRequest("ext:@other/ext:cmd1", {makeItem("3", "Three")}, false, "Other")));
+  REQUIRE(service->upsert(makeRequest("custom", {makeItem("4", "Four")}, false, "Custom")));
+
+  auto deleted = service->clearSourcesWithPrefix("ext:@owner/ext:");
+  REQUIRE(deleted);
+  REQUIRE(*deleted == 2);
+  REQUIRE(service->itemCount() == 2);
+  REQUIRE(service->listSources().size() == 2);
+}
+
+TEST_CASE("search index loadAll survives a single malformed keywords_json row") {
+  Env env;
+  REQUIRE(env.dir.isValid());
+  const auto path = env.dbPath();
+
+  {
+    auto service = makeService(path);
+    REQUIRE(service->upsert(
+        makeRequest("notes", {makeItem("good", "Good Note", "", {"ok"}), makeItem("bad", "Bad Note")})));
+  }
+
+  {
+    auto db = db::Database::open(path);
+    REQUIRE(db.has_value());
+    REQUIRE(db->exec("UPDATE index_item SET keywords_json = '{not-valid-json' WHERE id = 'bad'"));
+  }
+
+  auto reloaded = makeService(path);
+  REQUIRE(reloaded->itemCount() == 2);
+  auto good = reloaded->search("Good Note");
+  REQUIRE(good.size() == 1);
+  REQUIRE(good[0].item.keywords == std::vector<std::string>{"ok"});
+  auto bad = reloaded->search("Bad Note");
+  REQUIRE(bad.size() == 1);
+  REQUIRE(bad[0].item.keywords.empty());
 }

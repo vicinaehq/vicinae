@@ -45,6 +45,7 @@ struct LoadOptions {
   capabilities: Capabilities;
   fallbackText?: string;
   cwd?: string;
+  extract_primary_action?: bool;
 };
 
 struct LoadResponse {

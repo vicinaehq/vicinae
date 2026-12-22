@@ -24,6 +24,7 @@
 #include "extension/headless-command-runner.hpp"
 #include "root-search/extensions/extension-root-provider.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <QFutureWatcher>
@@ -254,7 +255,7 @@ search_index::IndexAction toSearchAction(const ipc_gen::IndexAction &action) {
 
 ipc_gen::IndexAction toIpcAction(const search_index::IndexAction &action) {
   return {.type = toIpcActionType(action.type),
-          .target = action.target,
+          .target = action.concealed ? std::string{} : action.target,
           .title = action.title,
           .app = action.app,
           .fallbackText = action.fallbackText,
@@ -269,7 +270,9 @@ search_index::IndexItemInput toSearchItem(const ipc_gen::IndexItemInput &item) {
   input.keywords = item.keywords.value_or(std::vector<std::string>{});
   input.icon = item.icon;
   input.action = toSearchAction(item.action);
-  if (item.updatedAt) input.updatedAt = static_cast<std::uint64_t>(*item.updatedAt);
+  if (item.updatedAt && std::isfinite(*item.updatedAt) && *item.updatedAt >= 0.0) {
+    input.updatedAt = static_cast<std::uint64_t>(*item.updatedAt);
+  }
   return input;
 }
 
@@ -278,7 +281,7 @@ ipc_gen::IndexSourceInfo toIpcSourceInfo(const search_index::IndexSourceInfo &in
           .name = info.name,
           .icon = info.icon,
           .itemCount = info.itemCount,
-          .updatedAt = static_cast<std::uint32_t>(info.updatedAt)};
+          .updatedAt = static_cast<double>(info.updatedAt)};
 }
 
 ipc_gen::IndexQueryItem toIpcQueryItem(const search_index::ScoredIndexItem &scored) {
@@ -384,15 +387,28 @@ IpcService::indexRefresh(ipc_gen::IndexRefreshRequest req) {
   if (!m_ctx.services->searchIndex()) return Response::fail("search index service unavailable");
 
   const auto id = EntrypointId::fromSerialized(req.entrypoint);
-  auto item = m_ctx.services->rootItemManager()->findItemById(id);
+  auto *rootManager = m_ctx.services->rootItemManager();
+  auto item = rootManager->findItemById(id);
   if (!item) return Response::fail(std::format("command '{}' not found", req.entrypoint));
 
   auto *cmdItem = dynamic_cast<CommandRootItem *>(item);
   auto extCmd = cmdItem ? std::dynamic_pointer_cast<ExtensionCommand>(cmdItem->command()) : nullptr;
   if (!extCmd) return Response::fail(std::format("'{}' is not an extension command", req.entrypoint));
 
-  const auto timeout = std::chrono::milliseconds(req.timeoutMs.value_or(
-      static_cast<std::uint32_t>(ExtensionCommandRuntime::HEADLESS_RENDER_TAP_TIMEOUT.count() * 1000)));
+  if (!rootManager->itemMetadata(id).enabled) {
+    return Response::fail(std::format("command '{}' is disabled", req.entrypoint));
+  }
+  if (!rootManager->isIndexedInRootSearch(id)) {
+    return Response::fail(
+        std::format("command '{}' is not enabled for root search indexing", req.entrypoint));
+  }
+
+  constexpr std::uint32_t MIN_TIMEOUT_MS = 1000;
+  constexpr std::uint32_t MAX_TIMEOUT_MS = 60000;
+  const auto defaultMs =
+      static_cast<std::uint32_t>(ExtensionCommandRuntime::HEADLESS_RENDER_TAP_TIMEOUT.count() * 1000);
+  const auto clampedMs = std::clamp(req.timeoutMs.value_or(defaultMs), MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
+  const auto timeout = std::chrono::milliseconds(clampedMs);
   const std::string source = extension_render_tap::sourceIdForEntrypoint(std::string{extCmd->uniqueId()});
 
   auto promise = std::make_shared<QPromise<Response::Type>>();

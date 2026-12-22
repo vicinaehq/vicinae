@@ -338,7 +338,8 @@ void Manager::prunePartial(Partial<ConfigValue> &user) {
 
           if (vi.alias && vi.alias->empty()) { vi.alias.reset(); }
           if (vi.shortcut && vi.shortcut->empty()) { vi.shortcut.reset(); }
-          if (!vi.enabled.has_value() && !vi.indexInRootSearch &&
+          if (vi.indexInRootSearch && !*vi.indexInRootSearch) { vi.indexInRootSearch.reset(); }
+          if (!vi.enabled.has_value() && !vi.indexInRootSearch.value_or(false) &&
               vi.preferences.value_or(glz::generic::object_t{}).empty() && !vi.alias && !vi.shortcut) {
             entrypoints.erase(currentIt);
           }

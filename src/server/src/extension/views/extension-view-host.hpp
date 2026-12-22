@@ -143,6 +143,8 @@ private:
   CompletionModel m_dropdownModel{this};
   QVariant m_dropdownCurrentItem;
   QString m_dropdownValue;
+  QString m_initialDropdownValue;
+  bool m_dropdownModifiedByUser = false;
   QString m_dropdownPlaceholder;
   std::optional<std::string> m_dropdownOnChange;
   std::optional<PaginationModel> m_pagination;

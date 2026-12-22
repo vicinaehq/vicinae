@@ -57,6 +57,7 @@ private:
   PreferenceValues resolvePreferenceValues(PreferenceValues values) const;
   std::optional<std::string> missingRequiredPreference(const PreferenceValues &values) const;
   void handleHeadlessRender(const RenderModel &model);
+  void commitRenderTap(const search_index::UpsertRequest &req);
   void finish(RunResult result);
   void finishRenderTap(RenderTapResult result);
 
@@ -94,10 +95,14 @@ private:
   bool m_isDevMode = false;
   bool m_headless = false;
   bool m_renderTapOnly = false;
+  bool m_unloaded = false;
+  bool m_assetPathRegistered = false;
   bool m_headlessDropdownFired = false;
   std::chrono::milliseconds m_renderTapTimeout{HEADLESS_RENDER_TAP_TIMEOUT};
   RunCallback m_onFinished;
   RenderTapCallback m_onRenderTapFinished;
   QTimer m_timeout;
+  QTimer m_dropdownTapFallback;
+  std::optional<search_index::UpsertRequest> m_pendingDropdownTap;
   std::optional<ToolCall> m_toolCall;
 };
