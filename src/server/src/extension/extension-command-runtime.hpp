@@ -5,7 +5,9 @@
 #include "command/command-types.hpp"
 #include "extension/extension-command.hpp"
 #include "extension/manager/extension-manager.hpp"
+#include "extension/model/model-parser.hpp"
 #include "generated/tsapi.hpp"
+#include "services/search-index/search-index-types.hpp"
 #include <expected>
 #include <functional>
 #include <glaze/json/generic.hpp>
@@ -40,18 +42,23 @@ class ExtensionCommandRuntime : public CommandContext {
 public:
   using RunResult = std::expected<std::string, std::string>;
   using RunCallback = std::function<void(RunResult)>;
+  using RenderTapResult = std::expected<search_index::UpsertResult, std::string>;
+  using RenderTapCallback = std::function<void(RenderTapResult)>;
 
   struct ToolCall {
     glz::generic input;
   };
 
   static constexpr std::chrono::minutes HEADLESS_TIMEOUT{1};
+  static constexpr std::chrono::seconds HEADLESS_RENDER_TAP_TIMEOUT{15};
 
 private:
   void initialize();
   PreferenceValues resolvePreferenceValues(PreferenceValues values) const;
   std::optional<std::string> missingRequiredPreference(const PreferenceValues &values) const;
+  void handleHeadlessRender(const RenderModel &model);
   void finish(RunResult result);
+  void finishRenderTap(RenderTapResult result);
 
 public:
   void load(const LaunchProps &props) override;
@@ -61,6 +68,13 @@ public:
   void setHeadless(RunCallback onFinished) {
     m_headless = true;
     m_onFinished = std::move(onFinished);
+  }
+  void setHeadlessRenderTap(RenderTapCallback onFinished,
+                            std::chrono::milliseconds timeout = HEADLESS_RENDER_TAP_TIMEOUT) {
+    m_headless = true;
+    m_renderTapOnly = true;
+    m_renderTapTimeout = timeout;
+    m_onRenderTapFinished = std::move(onFinished);
   }
   void cancel(std::string reason) { finish(std::unexpected(std::move(reason))); }
 
@@ -79,7 +93,11 @@ private:
   std::string m_sessionId;
   bool m_isDevMode = false;
   bool m_headless = false;
+  bool m_renderTapOnly = false;
+  bool m_headlessDropdownFired = false;
+  std::chrono::milliseconds m_renderTapTimeout{HEADLESS_RENDER_TAP_TIMEOUT};
   RunCallback m_onFinished;
+  RenderTapCallback m_onRenderTapFinished;
   QTimer m_timeout;
   std::optional<ToolCall> m_toolCall;
 };

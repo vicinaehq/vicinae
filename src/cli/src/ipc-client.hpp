@@ -128,6 +128,10 @@ public:
     return call<ipc::IndexQueryResponse>([&](auto cb) { m_client.ipc().indexQuery(req, std::move(cb)); });
   }
 
+  std::expected<ipc::IndexRefreshResponse, std::string> indexRefresh(ipc::IndexRefreshRequest req) {
+    return call<ipc::IndexRefreshResponse>([&](auto cb) { m_client.ipc().indexRefresh(req, std::move(cb)); });
+  }
+
   // Blocks until the completion ends, handing every chunk to onData as it arrives
   std::expected<void, std::string> streamCompletion(const std::string &completionId,
                                                     const std::function<void(std::string_view)> &onData) {

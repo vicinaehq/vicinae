@@ -342,6 +342,17 @@ export type IndexQueryResponse = {
 	items: IndexQueryItem[];
 }
 
+export type IndexRefreshRequest = {
+	entrypoint: string;
+	timeoutMs?: number;
+}
+
+export type IndexRefreshResponse = {
+	source: string;
+	upserted: number;
+	removed: number;
+}
+
 class IpcService {
 	constructor(private readonly transport: RpcTransport) {}
 
@@ -419,6 +430,10 @@ class IpcService {
 
 	indexQuery(req: IndexQueryRequest): Promise<IndexQueryResponse> {
 		return this.transport.request("Ipc/indexQuery", { req});	
+	}
+
+	indexRefresh(req: IndexRefreshRequest): Promise<IndexRefreshResponse> {
+		return this.transport.request("Ipc/indexRefresh", { req});	
 	}
 
 	aiData(handler: (completionId: string, data: string, done: boolean) => void): EventSubscription {

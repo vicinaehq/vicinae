@@ -508,6 +508,43 @@ private:
   bool m_json = false;
 };
 
+class IndexRefreshCommand : public AbstractCommandLineCommand {
+public:
+  std::string id() const override { return "refresh"; }
+  std::string description() const override {
+    return "Headlessly render-tap an extension view command into the search index";
+  }
+
+  void setup(CLI::App *app) override {
+    app->add_option("entrypoint", m_entrypoint, "Extension entrypoint id (<provider>:<command>)")->required();
+    app->add_option("--timeout-ms", m_timeoutMs, "Maximum time to wait for settled render in ms");
+    app->add_flag("-j,--json", m_json, "Output the result as JSON");
+  }
+
+  bool run(CLI::App *) override {
+    const auto res = cli::IpcClient::connect().and_then([&](cli::IpcClient client) {
+      return client.indexRefresh(
+          ipc::IndexRefreshRequest{.entrypoint = m_entrypoint, .timeoutMs = m_timeoutMs});
+    });
+
+    if (!res) {
+      std::println(std::cerr, "Failed to refresh index source: {}", res.error());
+      return false;
+    }
+
+    if (m_json) return printJson(*res);
+
+    std::println(std::cout, "Refreshed {}: upserted {} item(s) (removed {})", res->source, res->upserted,
+                 res->removed);
+    return true;
+  }
+
+private:
+  std::string m_entrypoint;
+  std::optional<std::uint32_t> m_timeoutMs;
+  bool m_json = false;
+};
+
 } // namespace
 
 IndexCommand::IndexCommand() {
@@ -516,4 +553,5 @@ IndexCommand::IndexCommand() {
   registerCommand<IndexClearCommand>();
   registerCommand<IndexSourcesCommand>();
   registerCommand<IndexQueryCommand>();
+  registerCommand<IndexRefreshCommand>();
 }

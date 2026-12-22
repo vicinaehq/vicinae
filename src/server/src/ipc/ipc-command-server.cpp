@@ -19,6 +19,9 @@
 #include "ui/quick/attachment-model.hpp"
 #include "ui/views/dmenu-view-host.hpp"
 #include "utils.hpp"
+#include "extension/extension-command.hpp"
+#include "extension/extension-render-tap.hpp"
+#include "extension/headless-command-runner.hpp"
 #include "root-search/extensions/extension-root-provider.hpp"
 #include <algorithm>
 #include <cstdint>
@@ -372,6 +375,50 @@ ipc_gen::Result<ipc_gen::IndexQueryResponse>::Future IpcService::indexQuery(ipc_
   }
 
   return Response::ok(std::move(response));
+}
+
+ipc_gen::Result<ipc_gen::IndexRefreshResponse>::Future
+IpcService::indexRefresh(ipc_gen::IndexRefreshRequest req) {
+  using Response = ipc_gen::Result<ipc_gen::IndexRefreshResponse>;
+
+  if (!m_ctx.services->searchIndex()) return Response::fail("search index service unavailable");
+
+  const auto id = EntrypointId::fromSerialized(req.entrypoint);
+  auto item = m_ctx.services->rootItemManager()->findItemById(id);
+  if (!item) return Response::fail(std::format("command '{}' not found", req.entrypoint));
+
+  auto *cmdItem = dynamic_cast<CommandRootItem *>(item);
+  auto extCmd = cmdItem ? std::dynamic_pointer_cast<ExtensionCommand>(cmdItem->command()) : nullptr;
+  if (!extCmd) return Response::fail(std::format("'{}' is not an extension command", req.entrypoint));
+
+  const auto timeout = std::chrono::milliseconds(req.timeoutMs.value_or(
+      static_cast<std::uint32_t>(ExtensionCommandRuntime::HEADLESS_RENDER_TAP_TIMEOUT.count() * 1000)));
+  const std::string source = extension_render_tap::sourceIdForEntrypoint(std::string{extCmd->uniqueId()});
+
+  auto promise = std::make_shared<QPromise<Response::Type>>();
+  auto future = promise->future();
+  promise->start();
+
+  HeadlessCommandRunner runner(m_ctx);
+  auto started = runner.runRenderTap(
+      extCmd,
+      [promise, source](ExtensionCommandRuntime::RenderTapResult result) {
+        if (!result) {
+          promise->addResult(std::unexpected(result.error()));
+        } else {
+          promise->addResult(ipc_gen::IndexRefreshResponse{
+              .source = source, .upserted = result->upserted, .removed = result->removed});
+        }
+        promise->finish();
+      },
+      timeout);
+
+  if (!started) {
+    promise->addResult(std::unexpected(started.error()));
+    promise->finish();
+  }
+
+  return future;
 }
 
 // Runs from the stream's own signals, which can't destroy it before they return

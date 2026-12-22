@@ -1,6 +1,9 @@
 #include <chrono>
 #include "extension-command-runtime.hpp"
 #include "extension/extension-preferences.hpp"
+#include "extension/extension-render-tap.hpp"
+#include "ui/views/view-utils.hpp"
+#include "services/search-index/search-index-service.hpp"
 #include "command/command-types.hpp"
 #include "common/context.hpp"
 #include "extension/views/extension-error-view-host.hpp"
@@ -54,9 +57,12 @@ void ExtensionCommandRuntime::initialize() {
   auto *app = new ExtApplicationService(*m_transport, *services->appDb(), *services->trash());
   m_ui = new ExtUIService(*m_transport, context()->navigation.get(), m_command, eventCore,
                           *services->toastService(), *services->selectionService());
+  if (m_renderTapOnly) {
+    m_ui->setHeadlessRenderSink([this](const RenderModel &model) { handleHeadlessRender(model); });
+  }
   if (m_headless) {
     m_timeout.setSingleShot(true);
-    m_timeout.setInterval(HEADLESS_TIMEOUT);
+    m_timeout.setInterval(m_renderTapOnly ? m_renderTapTimeout : HEADLESS_TIMEOUT);
     connect(&m_timeout, &QTimer::timeout, this, [this] {
       cancel(QCoreApplication::translate("ExtensionCommandRuntime", "The command timed out.").toStdString());
     });
@@ -236,7 +242,7 @@ void ExtensionCommandRuntime::load(const LaunchProps &props) {
                 finish(std::unexpected(launch.error()));
               } else if (launch->error) {
                 finish(std::unexpected(*launch->error));
-              } else {
+              } else if (!m_renderTapOnly) {
                 finish(launch->output.value_or(""));
               }
             });
@@ -259,10 +265,81 @@ ExtensionCommandRuntime::missingRequiredPreference(const PreferenceValues &value
   return std::nullopt;
 }
 
+void ExtensionCommandRuntime::handleHeadlessRender(const RenderModel &model) {
+  if (!m_renderTapOnly || !m_onRenderTapFinished) return;
+
+  auto triggerDropdownIfNeeded = [this](const DropdownModel *dropdown) {
+    if (!dropdown || m_headlessDropdownFired || !dropdown->onChange) return;
+
+    QString value;
+    if (dropdown->value) {
+      value = QString::fromStdString(*dropdown->value);
+    } else if (dropdown->defaultValue) {
+      value = QString::fromStdString(*dropdown->defaultValue);
+    } else if (auto first = qml::firstDropdownItemValue(dropdown->children)) {
+      value = *first;
+    }
+
+    if (!value.isEmpty()) {
+      m_headlessDropdownFired = true;
+      m_ui->notifyHandler(*dropdown->onChange, {value});
+    }
+  };
+
+  extension_render_tap::TapCommandContext tap;
+  tap.entrypointId = std::string{m_command->uniqueId()};
+  tap.commandTitle = m_command->name().toStdString();
+  tap.assetDir = m_command->assetPath();
+
+  if (auto iconUrl = m_command->iconUrl(); iconUrl.type() != ImageURLType::Invalid) {
+    auto icon = iconUrl.url().toString().toStdString();
+    if (!icon.empty()) tap.icon = std::move(icon);
+  }
+
+  std::optional<search_index::UpsertRequest> req;
+  if (auto *list = std::get_if<ListModel>(&model)) {
+    if (list->searchBarAccessory) {
+      triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*list->searchBarAccessory));
+    }
+    req = extension_render_tap::buildListUpsertRequest(*list, tap, "", true);
+  } else if (auto *grid = std::get_if<GridModel>(&model)) {
+    if (grid->searchBarAccessory) {
+      triggerDropdownIfNeeded(std::get_if<DropdownModel>(&*grid->searchBarAccessory));
+    }
+    req = extension_render_tap::buildGridUpsertRequest(*grid, tap, "", true);
+  }
+
+  if (!req) return;
+
+  auto *searchIndex = context()->services->searchIndex();
+  if (!searchIndex) {
+    finishRenderTap(std::unexpected("search index service unavailable"));
+    return;
+  }
+
+  finishRenderTap(searchIndex->upsert(*req));
+}
+
 void ExtensionCommandRuntime::finish(RunResult result) {
+  if (m_onRenderTapFinished) {
+    if (!result) {
+      finishRenderTap(std::unexpected(std::move(result.error())));
+    } else {
+      finishRenderTap(std::unexpected("command finished without rendering indexable items"));
+    }
+    return;
+  }
   if (!m_onFinished) return;
   m_timeout.stop();
   std::exchange(m_onFinished, nullptr)(std::move(result));
+  unload();
+  deleteLater();
+}
+
+void ExtensionCommandRuntime::finishRenderTap(RenderTapResult result) {
+  if (!m_onRenderTapFinished) return;
+  m_timeout.stop();
+  std::exchange(m_onRenderTapFinished, nullptr)(std::move(result));
   unload();
   deleteLater();
 }
@@ -274,8 +351,10 @@ void ExtensionCommandRuntime::unload() {
 
   // make sure we are not carrying any loading state outside of the command
   // it's fine to let other toasts dismiss themselves automatically after the default timeout.
-  if (auto const current = toast->currentToast()) {
-    if (current->priority() == ToastStyle::Dynamic) toast->clear();
+  if (!m_renderTapOnly) {
+    if (auto const current = toast->currentToast()) {
+      if (current->priority() == ToastStyle::Dynamic) toast->clear();
+    }
   }
 
   if (!m_sessionId.empty()) manager->client().manager()->unload(m_sessionId);

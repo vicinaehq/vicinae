@@ -45,6 +45,8 @@ public:
   indexClearSource(ipc_gen::IndexClearSourceRequest req) override;
   ipc_gen::Result<ipc_gen::IndexListSourcesResponse>::Future indexListSources() override;
   ipc_gen::Result<ipc_gen::IndexQueryResponse>::Future indexQuery(ipc_gen::IndexQueryRequest req) override;
+  ipc_gen::Result<ipc_gen::IndexRefreshResponse>::Future
+  indexRefresh(ipc_gen::IndexRefreshRequest req) override;
 
   // set once the client identified itself as a browser extension
   const std::optional<ipc_gen::BrowserInitRequest> &browser() const { return m_browser; }
