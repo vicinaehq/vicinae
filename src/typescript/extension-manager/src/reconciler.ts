@@ -10,6 +10,7 @@ type InstanceProps = Record<string, any>;
 type Instance = {
 	id: number;
 	props: Record<string, any>;
+	lazyProps?: Map<string, () => unknown>;
 	parent?: Instance;
 	children: Instance[];
 	handlers: Map<string, string>;
@@ -46,6 +47,17 @@ export type RenderBatch = {
 const ctx: HostContext = {};
 const TEXT_TAG = "#text";
 const ROOT_ID = 0;
+const LAZY_PROP_SYMBOL = Symbol.for("vicinae.lazyProp");
+
+function isLazyProp(
+	value: unknown,
+): value is { readonly [LAZY_PROP_SYMBOL]: () => unknown } {
+	return (
+		value != null &&
+		typeof value === "object" &&
+		typeof (value as Record<symbol, unknown>)[LAZY_PROP_SYMBOL] === "function"
+	);
+}
 let frameGen = 0;
 let nextNodeId = ROOT_ID + 1;
 
@@ -232,6 +244,10 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 					console.error(`React element in props is ignored for key ${k}`);
 					continue;
 				}
+				if (isLazyProp(v)) {
+					(instance.lazyProps ??= new Map()).set(k, v[LAZY_PROP_SYMBOL]);
+					continue;
+				}
 				if (typeof v === "function") {
 					const { id } = callbackManager.subscribe(v);
 					instance.props[k] = id;
@@ -324,6 +340,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				if (key === "$t") continue;
 				if (!(key in nextProps)) {
 					if (instance.handlers.has(key)) releaseHandler(instance, key);
+					instance.lazyProps?.delete(key);
 					delete props[key];
 					changed = true;
 				}
@@ -334,6 +351,15 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				if (React.isValidElement(v)) continue;
 
 				const handlerId = instance.handlers.get(k);
+
+				if (isLazyProp(v)) {
+					if (handlerId) releaseHandler(instance, k);
+					(instance.lazyProps ??= new Map()).set(k, v[LAZY_PROP_SYMBOL]);
+					changed = true;
+					continue;
+				}
+
+				instance.lazyProps?.delete(k);
 
 				if (typeof v === "function") {
 					if (handlerId) {
@@ -440,7 +466,20 @@ const takeBatch = (container: Container): RenderBatch => {
 
 	for (const node of pending.nodes) {
 		node.propsPending = false;
-		if (node.attached) batch.nodes.push([node.id, node.props]);
+		if (node.attached) {
+			if (node.lazyProps && node.lazyProps.size > 0) {
+				for (const [key, resolve] of node.lazyProps) {
+					const resolved = resolve();
+					if (resolved === undefined) {
+						delete node.props[key];
+					} else {
+						node.props[key] = resolved;
+					}
+				}
+				node.lazyProps.clear();
+			}
+			batch.nodes.push([node.id, node.props]);
+		}
 	}
 
 	for (const node of pending.children) {
