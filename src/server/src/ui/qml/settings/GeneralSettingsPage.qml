@@ -54,12 +54,15 @@ Flickable {
             }
 
             SettingsRow {
-                label: qsTr("Close on focus loss")
-                // on Windows we always do that.
+                label: qsTr("Close launcher")
+                description: qsTr("When the launcher should close by itself.")
+                // on Windows we always close on focus loss.
                 visible: Qt.platform.os != "windows"
-                SettingsToggle {
-                    checked: root.model.closeOnFocusLoss
-                    onToggled: checked => root.model.closeOnFocusLoss = checked
+                SearchableDropdown {
+                    width: parent.width
+                    model: root.model.closeOnModel
+                    currentItem: root.model.currentCloseOn
+                    onActivated: item => root.model.selectCloseOn(item.id)
                 }
             }
 

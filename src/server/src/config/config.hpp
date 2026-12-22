@@ -328,11 +328,13 @@ template <> struct Partial<GlobalShortcuts> {
   std::optional<std::vector<std::string>> inhibitApps;
 };
 
+enum class CloseTrigger : std::uint8_t { ClickOutside, FocusLoss, Never };
+
 struct ConfigValue {
   std::string schema = SCHEMA;
   std::vector<std::string> imports;
   bool searchFilesInRoot = false;
-  bool closeOnFocusLoss = false;
+  std::string closeOn = "click_outside";
   bool considerPreedit = false;
   bool popToRootOnClose = false;
   std::optional<int> popToRootTimeout;
@@ -387,6 +389,12 @@ struct ConfigValue {
   }
 
   const SystemThemeConfig &systemTheme() const;
+
+  CloseTrigger closeTrigger() const {
+    if (closeOn == "focus_loss") return CloseTrigger::FocusLoss;
+    if (closeOn == "never") return CloseTrigger::Never;
+    return CloseTrigger::ClickOutside;
+  }
 };
 
 using PartialValue = Partial<ConfigValue>;
@@ -394,7 +402,7 @@ using PartialValue = Partial<ConfigValue>;
 template <> struct Partial<ConfigValue> {
   std::string schema = SCHEMA;
   std::optional<std::vector<std::string>> imports;
-  std::optional<bool> closeOnFocusLoss;
+  std::optional<std::string> closeOn;
   std::optional<bool> considerPreedit;
   std::optional<bool> popToRootOnClose;
   std::optional<int> popToRootTimeout;

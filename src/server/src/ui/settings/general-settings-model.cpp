@@ -23,6 +23,7 @@ GeneralSettingsModel::GeneralSettingsModel(QObject *parent) : QObject(parent) {
   m_keybindingSchemeModel.setSections(keybindingSchemeItems());
   m_languageModel.setSections(languageItems());
   m_popToRootModel.setSections(popToRootItems());
+  m_closeOnModel.setSections(closeOnItems());
   refreshDynamicModels();
 
   connect(ServiceRegistry::instance()->config(), &config::Manager::configChanged, this, [this]() {
@@ -51,11 +52,6 @@ config::Manager &GeneralSettingsModel::cfgManager() const { return *ServiceRegis
 bool GeneralSettingsModel::searchFilesInRoot() const { return cfg().searchFilesInRoot; }
 void GeneralSettingsModel::setSearchFilesInRoot(bool v) {
   cfgManager().mergeWithUser({.searchFilesInRoot = v});
-}
-
-bool GeneralSettingsModel::closeOnFocusLoss() const { return cfg().closeOnFocusLoss; }
-void GeneralSettingsModel::setCloseOnFocusLoss(bool v) {
-  cfgManager().mergeWithUser({.closeOnFocusLoss = v});
 }
 
 bool GeneralSettingsModel::closeOnEscape() const { return cfg().escapeKeyBehavior == "close_window"; }
@@ -411,6 +407,42 @@ void GeneralSettingsModel::selectPopToRoot(const QString &id) {
     value.popToRootOnClose = id == POP_TO_ROOT_IMMEDIATE;
     value.popToRootTimeout = ok ? std::optional{secs} : std::nullopt;
   });
+}
+
+static QVariant closeOnItem(config::CloseTrigger trigger) {
+  switch (trigger) {
+  case config::CloseTrigger::ClickOutside:
+    return makeDropdownItem(QStringLiteral("click_outside"), GeneralSettingsModel::tr("On click outside"));
+  case config::CloseTrigger::FocusLoss:
+    return makeDropdownItem(QStringLiteral("focus_loss"), GeneralSettingsModel::tr("On focus loss"));
+  case config::CloseTrigger::Never:
+    break;
+  }
+  return makeDropdownItem(QStringLiteral("never"), GeneralSettingsModel::tr("Never"));
+}
+
+// a click outside can only be told apart from a focus loss on a layer surface
+static bool supportsCloseOnClickOutside() { return platform::supports(platform::Capability::LayerShell); }
+
+QVariantList GeneralSettingsModel::closeOnItems() const {
+  QVariantList items;
+  items.reserve(3);
+  if (supportsCloseOnClickOutside()) items.append(closeOnItem(config::CloseTrigger::ClickOutside));
+  items.append(closeOnItem(config::CloseTrigger::FocusLoss));
+  items.append(closeOnItem(config::CloseTrigger::Never));
+  return wrapSection(tr("Close launcher"), items);
+}
+
+QVariant GeneralSettingsModel::currentCloseOn() const {
+  const auto trigger = cfg().closeTrigger();
+  if (trigger == config::CloseTrigger::ClickOutside && !supportsCloseOnClickOutside()) {
+    return closeOnItem(config::CloseTrigger::Never);
+  }
+  return closeOnItem(trigger);
+}
+
+void GeneralSettingsModel::selectCloseOn(const QString &id) {
+  cfgManager().mergeWithUser({.closeOn = id.toStdString()});
 }
 
 QString GeneralSettingsModel::toggleShortcut() const {
