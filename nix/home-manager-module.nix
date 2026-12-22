@@ -259,7 +259,7 @@ in {
       '';
       example = lib.literalExpression ''
         {
-          close_on = "focus_loss";
+          close_on_click_outside = true;
           consider_preedit = true;
           pop_to_root_on_close = true;
           favicon_service = "twenty";

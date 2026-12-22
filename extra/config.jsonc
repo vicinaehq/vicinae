@@ -54,13 +54,12 @@
 	// navigate back when backspace is pressed on an empty search input
 	"pop_on_backspace": true,
 
-	// When the launcher should close by itself.
-	// - "click_outside": close when clicking outside of the launcher. The click is not passed to what is under it.
-	//   Requires layer shell (see launcher_window.layer_shell), acts like "never" otherwise.
-	// - "focus_loss": close when another window gets focus. With layer shell, this turns the "exclusive"
-	//   keyboard interactivity into "on_demand", as an exclusive layer never loses focus.
-	// - "never": only close when asked to.
-	"close_on": "click_outside",
+	// Close the launcher when clicking outside of it.
+	// When the launcher is a layer surface (see launcher_window.layer_shell) this is on by default: the click closes
+	// the launcher and is not passed to what is under it.
+	// Otherwise a click outside can't be told apart from a loss of focus: this closes the launcher whenever it loses
+	// focus, and is off by default.
+	// "close_on_click_outside": true,
 
 	// Whether IME preedit strings should be searched in real time.
 	"consider_preedit": false,

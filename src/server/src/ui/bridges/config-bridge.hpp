@@ -125,7 +125,10 @@ public:
   }
   bool floatingStatusBar() const { return cfg().launcherWindow.floatingStatusBar; }
   bool dimBackground() const { return cfg().launcherWindow.dimBackground; }
-  bool closeOnClickOutside() const { return cfg().closeTrigger() == config::CloseTrigger::ClickOutside; }
+  bool closeOnClickOutside() const {
+    return cfg().resolvedCloseOnClickOutside(platform::supports(platform::Capability::LayerShell) &&
+                                             cfg().launcherWindow.layerShell.enabled);
+  }
 
   Q_INVOKABLE static QColor withAlpha(const QColor &c, qreal alpha) {
     return QColor::fromRgbF(c.redF(), c.greenF(), c.blueF(), alpha);

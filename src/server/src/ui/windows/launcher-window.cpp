@@ -153,7 +153,7 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
 
   auto *nav = ctx.navigation.get();
 
-  m_closeOnFocusLoss = ctx.services->config()->value().closeTrigger() == config::CloseTrigger::FocusLoss;
+  updateCloseOnFocusLoss();
 
   connect(nav, &NavigationController::windowVisiblityChanged, this, &LauncherWindow::handleVisibilityChanged);
 
@@ -346,8 +346,7 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
 
   connect(m_ctx.services->config(), &config::Manager::configChanged, this,
           [this](const auto &, const auto &) {
-            m_closeOnFocusLoss =
-                m_ctx.services->config()->value().closeTrigger() == config::CloseTrigger::FocusLoss;
+            updateCloseOnFocusLoss();
             applyWindowConfig();
             tryCompaction();
           });
@@ -1069,6 +1068,11 @@ void LauncherWindow::tryCompaction() {
                m_ctx.navigation->viewStackSize() == 1 && !m_toastActive);
 }
 
+void LauncherWindow::updateCloseOnFocusLoss() {
+  m_closeOnFocusLoss =
+      !isLayerShellActive() && m_ctx.services->config()->value().resolvedCloseOnClickOutside(false);
+}
+
 bool LauncherWindow::isLayerShellActive() const {
 #ifdef WAYLAND_LAYER_SHELL
   return Environment::isLayerShellSupported() &&
@@ -1100,11 +1104,9 @@ void LauncherWindow::updateLayerShellProps() {
   auto &cfg = m_ctx.services->config()->value();
   const auto &lc = cfg.launcherWindow.layerShell;
 
-  int layer = (lc.layer == "overlay") ? 3 : 2; // LayerOverlay : LayerTop
-  int ki = 2;                                  // OnDemand
-  if (lc.keyboardInteractivity == "exclusive" && cfg.closeTrigger() != config::CloseTrigger::FocusLoss) {
-    ki = 1; // Exclusive
-  }
+  int layer = (lc.layer == "overlay") ? 3 : 2;         // LayerOverlay : LayerTop
+  int ki = 2;                                          // OnDemand
+  if (lc.keyboardInteractivity == "exclusive") ki = 1; // Exclusive
 
   bool changed = false;
   if (m_lsLayer != layer) {

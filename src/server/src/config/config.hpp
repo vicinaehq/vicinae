@@ -328,13 +328,11 @@ template <> struct Partial<GlobalShortcuts> {
   std::optional<std::vector<std::string>> inhibitApps;
 };
 
-enum class CloseTrigger : std::uint8_t { ClickOutside, FocusLoss, Never };
-
 struct ConfigValue {
   std::string schema = SCHEMA;
   std::vector<std::string> imports;
   bool searchFilesInRoot = false;
-  std::string closeOn = "click_outside";
+  std::optional<bool> closeOnClickOutside;
   bool considerPreedit = false;
   bool popToRootOnClose = false;
   std::optional<int> popToRootTimeout;
@@ -390,10 +388,10 @@ struct ConfigValue {
 
   const SystemThemeConfig &systemTheme() const;
 
-  CloseTrigger closeTrigger() const {
-    if (closeOn == "focus_loss") return CloseTrigger::FocusLoss;
-    if (closeOn == "never") return CloseTrigger::Never;
-    return CloseTrigger::ClickOutside;
+  // Unset: on for a layer surface. Elsewhere a click outside is only seen as a loss of focus, which is too
+  // eager a trigger to be on by default.
+  bool resolvedCloseOnClickOutside(bool layerShellActive) const {
+    return closeOnClickOutside.value_or(layerShellActive);
   }
 };
 
@@ -402,7 +400,7 @@ using PartialValue = Partial<ConfigValue>;
 template <> struct Partial<ConfigValue> {
   std::string schema = SCHEMA;
   std::optional<std::vector<std::string>> imports;
-  std::optional<std::string> closeOn;
+  std::optional<bool> closeOnClickOutside;
   std::optional<bool> considerPreedit;
   std::optional<bool> popToRootOnClose;
   std::optional<int> popToRootTimeout;

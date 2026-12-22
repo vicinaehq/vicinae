@@ -15,8 +15,8 @@ class GeneralSettingsModel : public QObject {
   Q_PROPERTY(bool inputServerEnabled READ inputServerEnabled WRITE setInputServerEnabled NOTIFY configChanged)
   Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY configChanged)
   Q_PROPERTY(bool showUpdateNotice READ showUpdateNotice WRITE setShowUpdateNotice NOTIFY configChanged)
-  Q_PROPERTY(CompletionModel *closeOnModel READ closeOnModel CONSTANT)
-  Q_PROPERTY(QVariant currentCloseOn READ currentCloseOn NOTIFY configChanged)
+  Q_PROPERTY(
+      bool closeOnClickOutside READ closeOnClickOutside WRITE setCloseOnClickOutside NOTIFY configChanged)
   Q_PROPERTY(bool closeOnEscape READ closeOnEscape WRITE setCloseOnEscape NOTIFY configChanged)
   Q_PROPERTY(bool considerPreedit READ considerPreedit WRITE setConsiderPreedit NOTIFY configChanged)
   Q_PROPERTY(CompletionModel *popToRootModel READ popToRootModel CONSTANT)
@@ -66,6 +66,8 @@ public:
 
   bool searchFilesInRoot() const;
   void setSearchFilesInRoot(bool v);
+  bool closeOnClickOutside() const;
+  void setCloseOnClickOutside(bool v);
   bool closeOnEscape() const;
   void setCloseOnEscape(bool v);
   bool considerPreedit() const;
@@ -117,7 +119,6 @@ public:
   CompletionModel *keybindingSchemeModel() { return &m_keybindingSchemeModel; }
   CompletionModel *languageModel() { return &m_languageModel; }
   CompletionModel *popToRootModel() { return &m_popToRootModel; }
-  CompletionModel *closeOnModel() { return &m_closeOnModel; }
 
   QVariant currentWindowMaterial() const;
   Q_INVOKABLE void selectWindowMaterial(const QString &id);
@@ -129,7 +130,6 @@ public:
   QVariant currentFaviconService() const;
   QVariant currentKeybindingScheme() const;
   QVariant currentPopToRoot() const;
-  QVariant currentCloseOn() const;
 
   Q_INVOKABLE void selectTheme(const QString &id);
   Q_INVOKABLE void selectFont(const QString &id);
@@ -138,7 +138,6 @@ public:
   Q_INVOKABLE void selectKeybindingScheme(const QString &id);
   Q_INVOKABLE void selectLanguage(const QString &id);
   Q_INVOKABLE void selectPopToRoot(const QString &id);
-  Q_INVOKABLE void selectCloseOn(const QString &id);
 
   QString toggleShortcut() const;
   void setToggleShortcut(const QString &shortcut);
@@ -155,7 +154,6 @@ private:
   QVariantList keybindingSchemeItems() const;
   QVariantList languageItems() const;
   QVariantList popToRootItems() const;
-  QVariantList closeOnItems() const;
   void refreshDynamicModels();
 
   CompletionModel m_windowMaterialModel{this};
@@ -166,7 +164,6 @@ private:
   CompletionModel m_keybindingSchemeModel{this};
   CompletionModel m_languageModel{this};
   CompletionModel m_popToRootModel{this};
-  CompletionModel m_closeOnModel{this};
   QVariantList m_themeItems;
   QVariantList m_iconThemeItems;
 };
