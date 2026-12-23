@@ -1,5 +1,6 @@
 #include <QQuickWindow>
 #include <utility>
+#include "environment.hpp"
 #include "ui/windows/hud-bridge.hpp"
 
 HudBridge::HudBridge(QObject *parent) : QObject(parent) {
@@ -26,7 +27,13 @@ void HudBridge::hide() {
   m_visible = false;
   emit visibleChanged();
 
-  if (m_window) { m_window->hide(); }
+  if (!m_window) return;
+
+  if (Environment::layerShellAllowsSurfaceReuse()) {
+    m_window->hide();
+  } else {
+    m_window->destroy();
+  }
 }
 
 void HudBridge::showWindow() {

@@ -89,6 +89,11 @@ inline bool isLayerShellSupported() {
 #endif
 }
 
+// Qt keeps the wl_surface of a hidden window and requests a new layer surface for it when the window
+// is shown again. Muffin never lets a wl_surface become a layer surface twice and answers with a fatal
+// protocol error, so there a window has to come back with a new wl_surface.
+inline bool layerShellAllowsSurfaceReuse() { return !isCinnamonDesktop(); }
+
 inline bool isHudSupported() {
 #if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
   return true;

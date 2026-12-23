@@ -3,12 +3,17 @@
 #include <QMouseEvent>
 #include <QQuickWindow>
 #include <algorithm>
+#include "environment.hpp"
 
 LauncherZonePlacement::LauncherZonePlacement(QQuickWindow *window) : QObject(window), m_window(window) {
   m_window->installEventFilter(this);
-  // a reused surface isn't told again which output it is on, so get a new one per show
+  // a reused surface isn't told again which output it is on, and some compositors refuse to reuse it
+  // at all, so get a new one per show
   connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
-    if (!visible && QGuiApplication::screens().size() > 1) m_window->destroy();
+    if (visible) return;
+    if (QGuiApplication::screens().size() > 1 || !Environment::layerShellAllowsSurfaceReuse()) {
+      m_window->destroy();
+    }
   });
 }
 
