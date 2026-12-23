@@ -365,6 +365,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
   std::set<std::string> seen;
   std::vector<AppPtr> openers;
   std::queue<QString> mimeStack;
+  std::set<QString> queuedMimes{mimeName};
 
   mimeStack.emplace(mimeName);
 
@@ -373,7 +374,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
     mimeStack.pop();
 
     for (const auto &parent : m_mimeDb.mimeTypeForName(mime).parentMimeTypes()) {
-      mimeStack.emplace(parent);
+      if (queuedMimes.insert(parent).second) { mimeStack.emplace(parent); }
     }
 
     std::set<std::string> removed;
@@ -382,8 +383,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
     for (const auto &list : m_mimeAppsLists) {
       for (const auto &appId : list.defaultAssociations(mime.toStdString())) {
         if (auto appIt = appMap.find(appId.c_str()); appIt != appMap.end() && isExecutable(*appIt->second)) {
-          seen.insert(appIt->second->id().toStdString());
-          openers.emplace_back(appIt->second);
+          if (seen.insert(appIt->second->id().toStdString()).second) { openers.emplace_back(appIt->second); }
           break;
         }
       }
