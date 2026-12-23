@@ -2,6 +2,7 @@
 #include "environment.hpp"
 #include "service-registry.hpp"
 #include "services/global-shortcuts/global-shortcut-service.hpp"
+#include "services/input-source/input-source-service.hpp"
 #include "services/window-material/window-material-manager.hpp"
 #include <array>
 #include <utility>
@@ -78,12 +79,10 @@ bool supports(Capability cap) {
 #else
     return true;
 #endif
-  case Capability::InputSourceSwitching:
-#ifdef Q_OS_MACOS
-    return true;
-#else
-    return false;
-#endif
+  case Capability::InputSourceSwitching: {
+    const auto *service = ServiceRegistry::instance()->inputSource();
+    return service && service->isSupported();
+  }
   }
 
   return false;

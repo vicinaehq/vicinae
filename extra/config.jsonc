@@ -64,7 +64,7 @@
 
 	// macOS only: keyboard input source to activate when opening the launcher.
 	// Supports: "none" (disabled), "ascii" (system ASCII-capable source), or an input source ID (e.g. "com.apple.keylayout.US").
-	// "input_source_on_open": "ascii",
+	"input_source_on_open": "none",
 
 	// macOS only: restore the previous keyboard input source when closing the launcher.
 	"restore_input_source_on_close": false,

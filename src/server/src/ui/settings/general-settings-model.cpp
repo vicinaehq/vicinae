@@ -7,7 +7,7 @@
 #include "theme/theme-file.hpp"
 #include "favicon/favicon-service.hpp"
 #include "services/font-service/font-service.hpp"
-#include "services/input-source/input-source.hpp"
+#include "services/input-source/input-source-service.hpp"
 #ifdef Q_OS_LINUX
 #include "internal/icon-theme-db/icon-theme-db.hpp"
 #endif
@@ -424,12 +424,9 @@ void GeneralSettingsModel::setToggleShortcut(const QString &shortcut) {
       {.globalShortcuts = config::Partial<config::GlobalShortcuts>{.toggle = shortcut.toStdString()}});
 }
 
-static constexpr QLatin1StringView INPUT_SOURCE_NONE = QLatin1StringView("none");
-static constexpr QLatin1StringView INPUT_SOURCE_ASCII = QLatin1StringView("ascii");
-
 bool GeneralSettingsModel::hasInputSourceOnOpen() const {
-  const auto &src = cfg().inputSourceOnOpen;
-  return src && !src->empty() && *src != "none";
+  const auto &target = cfg().inputSourceOnOpen;
+  return !target.empty() && target != InputSourceService::NONE;
 }
 
 bool GeneralSettingsModel::restoreInputSourceOnClose() const { return cfg().restoreInputSourceOnClose; }
@@ -440,31 +437,34 @@ void GeneralSettingsModel::setRestoreInputSourceOnClose(bool v) {
 
 QVariantList GeneralSettingsModel::inputSourceItems() const {
   QVariantList items;
-  items.append(makeDropdownItem(INPUT_SOURCE_NONE, tr("None")));
-  items.append(makeDropdownItem(INPUT_SOURCE_ASCII, tr("System ASCII")));
-  for (const auto &src : InputSource::available()) {
+  items.append(makeDropdownItem(QString::fromUtf8(InputSourceService::NONE), tr("None")));
+  items.append(makeDropdownItem(QString::fromUtf8(InputSourceService::ASCII), tr("System ASCII")));
+  for (const auto &src : ServiceRegistry::instance()->inputSource()->sources()) {
     items.append(makeDropdownItem(QString::fromStdString(src.id), QString::fromStdString(src.name)));
   }
   return wrapSection(tr("Input Sources"), items);
 }
 
 QVariant GeneralSettingsModel::currentInputSource() const {
-  const auto &target = cfg().inputSourceOnOpen;
-  if (!target || target->empty() || *target == "none") {
-    return makeDropdownItem(INPUT_SOURCE_NONE, tr("None"));
+  if (!hasInputSourceOnOpen()) {
+    return makeDropdownItem(QString::fromUtf8(InputSourceService::NONE), tr("None"));
   }
-  if (*target == "ascii") { return makeDropdownItem(INPUT_SOURCE_ASCII, tr("System ASCII")); }
-  for (const auto &src : InputSource::available()) {
-    if (src.id == *target) {
+
+  const auto &target = cfg().inputSourceOnOpen;
+  if (target == InputSourceService::ASCII) {
+    return makeDropdownItem(QString::fromUtf8(InputSourceService::ASCII), tr("System ASCII"));
+  }
+  for (const auto &src : ServiceRegistry::instance()->inputSource()->sources()) {
+    if (src.id == target) {
       return makeDropdownItem(QString::fromStdString(src.id), QString::fromStdString(src.name));
     }
   }
-  const QString targetId = QString::fromStdString(*target);
+  const QString targetId = QString::fromStdString(target);
   return makeDropdownItem(targetId, targetId);
 }
 
 void GeneralSettingsModel::selectInputSource(const QString &id) {
   cfgManager().updateUser([&](config::Partial<config::ConfigValue> &value) {
-    value.inputSourceOnOpen = id.isEmpty() ? std::string{"none"} : id.toStdString();
+    value.inputSourceOnOpen = id.isEmpty() ? std::string{InputSourceService::NONE} : id.toStdString();
   });
 }

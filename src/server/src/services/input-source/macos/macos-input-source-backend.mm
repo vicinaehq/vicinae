@@ -1,10 +1,9 @@
-#include "services/input-source/input-source.hpp"
 #include <Carbon/Carbon.h>
 #include <Foundation/Foundation.h>
 #include <algorithm>
 #include <cstddef>
+#include "services/input-source/macos/macos-input-source-backend.hpp"
 
-namespace InputSource {
 namespace {
 
 std::optional<std::string> cfStringToStdString(CFStringRef ref) {
@@ -27,8 +26,8 @@ bool isSourceSelectable(TISInputSourceRef source) {
 
 } // namespace
 
-std::vector<InputSourceEntry> available() {
-  std::vector<InputSourceEntry> result;
+std::vector<InputSource> MacosInputSourceBackend::sources() const {
+  std::vector<InputSource> result;
 
   const CFMutableDictionaryRef filter = CFDictionaryCreateMutable(
       kCFAllocatorDefault, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
@@ -54,15 +53,15 @@ std::vector<InputSourceEntry> available() {
     if (!id || !name) continue;
 
     const bool duplicate =
-        std::any_of(result.begin(), result.end(), [&](const InputSourceEntry &e) { return e.id == *id; });
-    if (!duplicate) { result.emplace_back(InputSourceEntry{.id = std::move(*id), .name = std::move(*name)}); }
+        std::any_of(result.begin(), result.end(), [&](const InputSource &e) { return e.id == *id; });
+    if (!duplicate) { result.emplace_back(InputSource{.id = std::move(*id), .name = std::move(*name)}); }
   }
 
   CFRelease(list);
   return result;
 }
 
-std::optional<std::string> currentId() {
+std::optional<std::string> MacosInputSourceBackend::current() const {
   const TISInputSourceRef current = TISCopyCurrentKeyboardInputSource();
   if (!current) return std::nullopt;
   auto id = sourceId(current);
@@ -70,7 +69,16 @@ std::optional<std::string> currentId() {
   return id;
 }
 
-std::optional<std::string> asciiCapableId() {
+std::optional<std::string> MacosInputSourceBackend::asciiCapable() const {
+  if (const TISInputSourceRef current = TISCopyCurrentKeyboardInputSource()) {
+    const auto flag =
+        static_cast<CFBooleanRef>(TISGetInputSourceProperty(current, kTISPropertyInputSourceIsASCIICapable));
+    const bool capable = flag && CFBooleanGetValue(flag);
+    auto id = sourceId(current);
+    CFRelease(current);
+    if (capable) return id;
+  }
+
   const TISInputSourceRef ascii = TISCopyCurrentASCIICapableKeyboardInputSource();
   if (!ascii) return std::nullopt;
   auto id = sourceId(ascii);
@@ -78,17 +86,7 @@ std::optional<std::string> asciiCapableId() {
   return id;
 }
 
-bool isCurrentAsciiCapable() {
-  const TISInputSourceRef current = TISCopyCurrentKeyboardInputSource();
-  if (!current) return false;
-  const auto asciiCapable =
-      static_cast<CFBooleanRef>(TISGetInputSourceProperty(current, kTISPropertyInputSourceIsASCIICapable));
-  const bool result = asciiCapable && CFBooleanGetValue(asciiCapable);
-  CFRelease(current);
-  return result;
-}
-
-bool select(std::string_view id) {
+bool MacosInputSourceBackend::select(std::string_view id) {
   if (id.empty()) return false;
 
   NSString *const nsId = [[NSString alloc] initWithBytes:id.data()
@@ -119,5 +117,3 @@ bool select(std::string_view id) {
   CFRelease(list);
   return success;
 }
-
-} // namespace InputSource

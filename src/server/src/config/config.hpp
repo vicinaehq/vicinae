@@ -346,7 +346,7 @@ struct ConfigValue {
   std::string faviconService = "twenty";
   std::string keybinding = "default";
   std::optional<std::string> language;
-  std::optional<std::string> inputSourceOnOpen;
+  std::string inputSourceOnOpen = "none";
   bool restoreInputSourceOnClose = false;
   int pixmapCacheMb = 50;
 
