@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <QMimeData>
+#include <vector>
 #include "services/clipboard/clipboard-mime.hpp"
 
 // NOLINTBEGIN(bugprone-throwing-static-initialization)
@@ -123,5 +124,53 @@ TEST_CASE("selection mime data preserves images alongside text") {
 
   REQUIRE(data->data("image/png") == "png bytes");
   REQUIRE(data->text() == "caption");
+}
+TEST_CASE("plain text for selection prefers the plain text offer over html, byte for byte") {
+  ClipboardSelection selection;
+  selection.offers = {
+      {.mimeType = "text/html", .data = "<b>bold</b>"},
+      {.mimeType = "text/plain", .data = "  bold\n"},
+  };
+
+  REQUIRE(Clipboard::plainTextForSelection(selection) == "  bold\n");
+}
+
+TEST_CASE("plain text for selection converts html when there is no plain text offer") {
+  ClipboardSelection selection;
+  selection.offers = {{.mimeType = "text/html", .data = "<p>hello <b>world</b></p>"}};
+
+  REQUIRE(Clipboard::plainTextForSelection(selection) == "hello world");
+}
+
+TEST_CASE("plain text for selection is empty without text") {
+  ClipboardSelection selection;
+  selection.offers = {
+      {.mimeType = "text/rtf", .data = R"({\rtf1\ansi hello})"},
+      {.mimeType = "image/png", .data = "png bytes"},
+  };
+
+  REQUIRE_FALSE(Clipboard::plainTextForSelection(selection));
+}
+
+TEST_CASE("formatting is droppable when html or rtf comes with text") {
+  const auto check = [](std::initializer_list<QString> mimeTypes) {
+    return Clipboard::hasDroppableFormatting(std::vector<QString>(mimeTypes));
+  };
+
+  REQUIRE(check({"text/html", "text/plain"}));
+  REQUIRE(check({"text/html"}));
+  REQUIRE(check({"text/rtf", "text/plain;charset=utf-8"}));
+  REQUIRE(check({"application/rtf", "UTF8_STRING"}));
+}
+
+TEST_CASE("formatting is not droppable without a rich format or without text") {
+  const auto check = [](std::initializer_list<QString> mimeTypes) {
+    return Clipboard::hasDroppableFormatting(std::vector<QString>(mimeTypes));
+  };
+
+  REQUIRE_FALSE(check({"text/plain"}));
+  REQUIRE_FALSE(check({"text/plain", "text/x-moz-url", "chromium/x-source-url", "TARGETS"}));
+  REQUIRE_FALSE(check({"text/rtf"}));
+  REQUIRE_FALSE(check({"image/png", "text/uri-list"}));
 }
 // NOLINTEND(bugprone-throwing-static-initialization)
