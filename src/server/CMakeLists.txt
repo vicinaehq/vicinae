@@ -580,6 +580,8 @@ set(SRCS
 	src/builtins/notes/notes-view-host.hpp
 	src/builtins/system/open-tool.cpp
 
+	src/builtins/file/directory-browser.hpp
+	src/builtins/file/directory-browser.cpp
 	src/builtins/file/search-files-model.hpp
 	src/builtins/file/search-files-model.cpp
 	src/builtins/file/search-files-view-host.hpp
@@ -1477,7 +1479,6 @@ set(VICINAE_QML_FILES
 	src/ui/qml/list/ThemeItemDelegate.qml
 	src/ui/qml/views/GenericGridView.qml
 	src/ui/qml/views/GridCell.qml
-	src/ui/qml/views/GridCell.qml
 	src/ui/qml/views/EmptyView.qml
 	src/ui/qml/views/EmojiGridView.qml
 	src/ui/qml/controls/ViciButton.qml
@@ -1930,6 +1931,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/builtins/file/directory-browser.cpp
 		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
@@ -1938,8 +1940,9 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/preference.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
+		tests/directory-browser.cpp
 	)
-	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
+	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)
 	target_compile_features(${TEST_TARGET} PUBLIC cxx_std_23)
 endif()
