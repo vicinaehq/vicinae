@@ -1,19 +1,15 @@
 #include "ui/windows/launcher-zone.hpp"
-#include <QGuiApplication>
 #include <QMouseEvent>
 #include <QQuickWindow>
 #include <algorithm>
-#include "environment.hpp"
 
 LauncherZonePlacement::LauncherZonePlacement(QQuickWindow *window) : QObject(window), m_window(window) {
   m_window->installEventFilter(this);
-  // a reused surface isn't told again which output it is on, and some compositors refuse to reuse it
-  // at all, so get a new one per show
+  // Qt keeps the wl_surface of a hidden window and gives it a new layer surface on the next show. A
+  // reused surface isn't told again which output it is on, and muffin refuses to make it a layer
+  // surface twice, so get a new one per show.
   connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
-    if (visible) return;
-    if (QGuiApplication::screens().size() > 1 || !Environment::layerShellAllowsSurfaceReuse()) {
-      m_window->destroy();
-    }
+    if (!visible) m_window->destroy();
   });
 }
 

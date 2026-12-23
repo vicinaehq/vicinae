@@ -29,10 +29,11 @@ void HudBridge::hide() {
 
   if (!m_window) return;
 
-  if (Environment::layerShellAllowsSurfaceReuse()) {
-    m_window->hide();
-  } else {
+  // a layer surface needs a new wl_surface per show, see LauncherZonePlacement
+  if (Environment::isLayerShellSupported()) {
     m_window->destroy();
+  } else {
+    m_window->hide();
   }
 }
 
