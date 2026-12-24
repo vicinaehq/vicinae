@@ -6,6 +6,7 @@
 #include "command/typed-command.hpp"
 #include "vicinae.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class VicinaeStoreCommand : public TypedCallbackCommand<StoreIntroPreferences> {
   Q_DECLARE_TR_FUNCTIONS(VicinaeStoreCommand)
@@ -15,11 +16,7 @@ class VicinaeStoreCommand : public TypedCallbackCommand<StoreIntroPreferences> {
   QString description() const override { return tr("Install extensions from the Vicinae store"); }
   QString extensionId() const override { return "vicinae"; }
   QString commandId() const override { return "store"; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Cart)
-        .setBackgroundTint(Omnicast::ACCENT_COLOR)
-        .setBadge(BuiltinIcon::ArrowDown);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-store"); }
   void execute(const Controller &ctrl) const override {
     auto ctx = ctrl.context();
     const bool alwaysShowIntro = ctrl.preferences().alwaysShowIntro;

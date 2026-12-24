@@ -4,6 +4,7 @@
 #include "builtins/clipboard/history/clipboard-history-view-host.hpp"
 #include "command/typed-command.hpp"
 #include "vicinae.hpp"
+#include "ui/image/command-icon.hpp"
 
 class ClipboardHistoryCommand
     : public TypedViewCommand<ClipboardHistoryViewHost, ClipboardHistoryPreferences> {
@@ -13,7 +14,5 @@ class ClipboardHistoryCommand
   QString description() const override {
     return tr("Browse your clipboard's history, pin, edit and remove entries.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::CopyClipboard).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("clipboard"); }
 };

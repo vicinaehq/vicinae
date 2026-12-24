@@ -3,6 +3,7 @@
 #include "command/single-view-command-context.hpp"
 #include "vicinae.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class MarkdownShowcaseView : public IntroViewHost {
   Q_OBJECT
@@ -193,8 +194,6 @@ class MarkdownShowcase : public BuiltinViewCommand<MarkdownShowcaseView> {
   QString name() const override { return tr("Markdown Showcase"); }
   QString description() const override { return tr("Preview all supported markdown features"); }
   bool isFallback() const override { return false; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Text).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("internal-markdown"); }
   bool isInternal() const override { return true; }
 };

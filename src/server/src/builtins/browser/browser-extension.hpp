@@ -4,6 +4,7 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class BrowserExtension : public BuiltinCommandRepository {
   Q_DECLARE_TR_FUNCTIONS(BrowserExtension)
@@ -11,9 +12,7 @@ class BrowserExtension : public BuiltinCommandRepository {
   QString id() const override { return "browser-extension"; }
   QString displayName() const override { return tr("Browser Extension"); }
   QString description() const override { return tr("Browser extension related commands."); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Globe01).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser"); }
 
 public:
   BrowserExtension();

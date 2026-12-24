@@ -7,17 +7,14 @@
 #include "builtins/clipboard/clipboard-history-command.hpp"
 #include "builtins/clipboard/clipboard-tools.hpp"
 #include "service-registry.hpp"
+#include "ui/image/command-icon.hpp"
 
 class ClipboardClearCommand : public BuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(ClipboardClearCommand)
   QString id() const override { return "clear"; }
   QString name() const override { return tr("Clear Current Clipboard Data"); }
   QString description() const override { return tr("Clear the current content of the clipboard"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::CopyClipboard)
-        .setBackgroundTint(SemanticColor::Red)
-        .setBadge(BuiltinIcon::Xmark);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("clipboard-clear"); }
   void execute(CommandController &ctrl) const override {
     auto ctx = ctrl.context();
     auto clipman = ctx->services->clipman();
@@ -37,11 +34,7 @@ class ClearClipboardHistoryCommand : public BuiltinCallbackCommand {
   QString id() const override { return "clear-history"; }
   QString name() const override { return tr("Clear Clipboard History"); }
   QString description() const override { return tr("Clear the clipboard history"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::CopyClipboard)
-        .setBackgroundTint(SemanticColor::Red)
-        .setBadge(BuiltinIcon::Xmark);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("clipboard-clear"); }
   void execute(CommandController &ctrl) const override {
     auto ctx = ctrl.context();
     auto clipman = ctx->services->clipman();

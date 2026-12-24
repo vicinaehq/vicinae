@@ -3,6 +3,7 @@
 #include "command/single-view-command-context.hpp"
 #include "theme/colors.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class SearchMenuBarCommand : public BuiltinViewCommand<MenuBarSearchViewHost> {
   Q_DECLARE_TR_FUNCTIONS(SearchMenuBarCommand)
@@ -13,7 +14,5 @@ class SearchMenuBarCommand : public BuiltinViewCommand<MenuBarSearchViewHost> {
     return tr("Search and run menu bar items of the frontmost application");
   }
   std::vector<QString> keywords() const override { return {"menu", "bar", "items"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::AppWindowList).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-menu-bar"); }
 };

@@ -14,6 +14,7 @@
 #include <QCoreApplication>
 #include <QFuture>
 #include <vector>
+#include "ui/image/command-icon.hpp"
 
 static bool guard(CommandController &ctrl) {
   const auto browserService = ctrl.context()->services->browserExtension();
@@ -50,9 +51,7 @@ class CreateShortcutFromActiveBrowserTabCommand : public GuardedBuiltinCallbackC
     return tr("Create a vicinae shortcut from the currently active browser tab. May yield unexpected "
               "results if many browsers are connected at once.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Link).setBackgroundTint(SemanticColor::Red).setBadge(BuiltinIcon::Plus);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser-tab-shortcut"); }
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) return;
@@ -79,9 +78,7 @@ class SearchBrowserTabsCommand : public GuardedBuiltinCallbackCommand {
   QString id() const override { return "browse-tabs"; }
   QString name() const override { return tr("Search Browser Tabs"); }
   QString description() const override { return tr("Search tabs from all connected browsers"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::AppWindowSidebarLeft).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser-tabs"); }
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
@@ -95,9 +92,7 @@ class SearchBrowserBookmarksCommand : public GuardedBuiltinCallbackCommand {
   QString id() const override { return "browse-bookmarks"; }
   QString name() const override { return tr("Search Browser Bookmarks"); }
   QString description() const override { return tr("Search bookmarks from all connected browsers"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Bookmark).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser-bookmarks"); }
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
@@ -111,9 +106,7 @@ class SearchBrowserHistoryCommand : public GuardedBuiltinCallbackCommand {
   QString id() const override { return "browse-history"; }
   QString name() const override { return tr("Search Browser History"); }
   QString description() const override { return tr("Search browsing history from all connected browsers"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Clock).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser-history"); }
 
   void execute(CommandController &controller) const override {
     if (guard(controller)) { return; }
@@ -129,9 +122,7 @@ class ClearBrowserHistoryCommand : public BuiltinCallbackCommand {
   QString description() const override {
     return tr("Clear the browsing history of all connected browsers that allowed history access");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Clock).setBackgroundTint(SemanticColor::Red).setBadge(BuiltinIcon::Xmark);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("browser-history-clear"); }
 
   void execute(CommandController &controller) const override {
     const auto ctx = controller.context();

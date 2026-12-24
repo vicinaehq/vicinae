@@ -12,18 +12,16 @@
 #include <qcontainerfwd.h>
 #include "theme/colors.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 namespace {
-const auto COLOR = SemanticColor::Blue;
 
 class ToggleFullscreenWindowCommand : public BuiltinCallbackCommand {
   QString id() const override { return "toggle-fullscreen"; }
   QString name() const override {
     return QCoreApplication::translate("ToggleFullscreenWindowCommand", "Toggle Fullscreen");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Fullscreen).setBackgroundTint(COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("wm-fullscreen"); }
   void execute(CommandController &ctrl) const override {
     auto wm = ctrl.context()->services->windowManager();
     auto toast = ctrl.context()->services->toastService();
@@ -47,9 +45,7 @@ class ToggleFloatingWindowCommand : public BuiltinCallbackCommand {
   QString name() const override {
     return QCoreApplication::translate("ToggleFloatingWindowCommand", "Toggle Floating");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::FloatingWindow).setBackgroundTint(COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("wm-floating"); }
   void execute(CommandController &ctrl) const override {
     auto wm = ctrl.context()->services->windowManager();
     auto toast = ctrl.context()->services->toastService();
@@ -73,9 +69,7 @@ class ToggleOverviewCommand : public BuiltinCallbackCommand {
   QString name() const override {
     return QCoreApplication::translate("ToggleOverviewCommand", "Toggle Overview");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Overview).setBackgroundTint(COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("wm-overview"); }
   void execute(CommandController &controller) const override {
     auto wm = controller.context()->services->windowManager();
     wm->provider()->toggleOverview();
@@ -88,9 +82,7 @@ class SwitchWindowsCommand : public BuiltinViewCommand<SwitchWindowsViewHost> {
   QString name() const override {
     return QCoreApplication::translate("SwitchWindowsCommand", "Switch Windows");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::SwitchWindows).setBackgroundTint(COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("wm-switch-windows"); }
 };
 
 class SwitchWorkspacesCommand : public BuiltinViewCommand<SwitchWorkspacesViewHost> {
@@ -105,9 +97,7 @@ class SwitchWorkspacesCommand : public BuiltinViewCommand<SwitchWorkspacesViewHo
   std::vector<QString> keywords() const override {
     return {"workspaces", "desktops", "virtual desktops", "spaces"};
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Carousel).setBackgroundTint(COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("wm-switch-workspaces"); }
 };
 } // namespace
 
@@ -129,6 +119,4 @@ QString WindowManagementExtension::id() const { return "wm"; }
 QString WindowManagementExtension::displayName() const {
   return QCoreApplication::translate("WindowManagementExtension", "Window Management");
 }
-ImageURL WindowManagementExtension::iconUrl() const {
-  return ImageURL::builtin(BuiltinIcon::AppWindow).setBackgroundTint(COLOR);
-}
+ImageURL WindowManagementExtension::iconUrl() const { return CommandIcon::url("wm"); }
