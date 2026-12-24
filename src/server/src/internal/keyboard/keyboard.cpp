@@ -358,6 +358,15 @@ std::vector<DisplayTokenSpec> buildDisplayTokenSpecs(const Shortcut &shortcut) {
     if (modifiers.testFlag(modifier)) { tokens.emplace_back(modifierToken(modifier)); }
   };
 
+#ifdef Q_OS_MACOS
+  constexpr Qt::KeyboardModifiers HYPER =
+      Qt::MetaModifier | Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier;
+  if (modifiers.testFlags(HYPER)) {
+    tokens.emplace_back(DisplayTokenSpec{.text = QStringLiteral("✦"), .label = QStringLiteral("Hyper")});
+    modifiers &= ~HYPER;
+  }
+#endif
+
   appendModifier(Qt::MetaModifier);
   appendModifier(Qt::ControlModifier);
   appendModifier(Qt::AltModifier);
