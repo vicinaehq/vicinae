@@ -5,6 +5,7 @@
 //   node build.mjs --style pigment       one style
 //   node build.mjs --group power,media   only those groups
 //   node build.mjs --only theme,notes    only those icons
+//   node build.mjs --overview            the whole shipping set on one page, both themes
 //   node build.mjs --emit                write the shipping set into src/server/command-icons
 //
 // Every pixel on a sheet comes out of QtSvg, the rasteriser Vicinae uses, so
@@ -114,6 +115,22 @@ export function writeSheet(name, title, blurb, cells) {
   return png;
 }
 
+/** The whole set at a glance: no rows, no captions, one block per theme. */
+function writeOverview(styleId) {
+  const cells = buildStyle(styleId), cols = 12, size = 64, step = 92, pad = 28;
+  const W = 2 * pad + cols * step, blockH = 2 * pad + Math.ceil(cells.length / cols) * step - (step - size);
+  const block = (theme, y) => {
+    const t = themes[theme];
+    return `<rect x="0" y="${y}" width="${W}" height="${blockH}" fill="${t.background}"/>` +
+      cells.map((c, i) => image(pad + (i % cols) * step + (step - size) / 2, y + pad + Math.floor(i / cols) * step, size, c.big)).join('');
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${2 * blockH}" viewBox="0 0 ${W} ${2 * blockH}">${block('dark', 0)}${block('light', blockH)}</svg>`;
+  const file = join(BUILD, `overview-${styleId}.svg`), png = join(BUILD, `overview-${styleId}.png`);
+  writeFileSync(file, svg);
+  qt([[file, png, W * SCALE]]);
+  return png;
+}
+
 /** Write the shipping style where the app picks it up, plus its resource list. */
 function emit() {
   mkdirSync(SHIPPED_DIR, { recursive: true });
@@ -146,6 +163,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = name => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1]; };
   if (process.argv.includes('--emit')) {
     emit();
+    process.exit(0);
+  }
+  if (process.argv.includes('--overview')) {
+    mkdirSync(BUILD, { recursive: true });
+    console.log(writeOverview(arg('style') ?? SHIPPED_STYLE));
     process.exit(0);
   }
   const only = arg('only')?.split(','), groups = arg('group')?.split(',');
