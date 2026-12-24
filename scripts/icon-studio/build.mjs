@@ -6,6 +6,7 @@
 //   node build.mjs --group power,media   only those groups
 //   node build.mjs --only theme,notes    only those icons
 //   node build.mjs --overview            the whole shipping set on one page, both themes
+//   node build.mjs --gallery             a sample of each style across ten bundled themes
 //   node build.mjs --emit                write the shipping set into src/server/command-icons
 //
 // Every pixel on a sheet comes out of QtSvg, the rasteriser Vicinae uses, so
@@ -17,13 +18,13 @@ import { fileURLToPath } from 'node:url';
 import * as kit from './src/kit.mjs';
 import { icons } from './src/icons.mjs';
 import { compose, styles } from './src/styles.mjs';
-import { themes } from './src/tokens.mjs';
+import { gallery, themes } from './src/tokens.mjs';
 
 export const ROOT = dirname(fileURLToPath(import.meta.url));
 // Optional comparison artwork. It is someone else's, so it lives outside the
 // repository: a directory of images plus map.json ({ "our-icon-id": "their-file-prefix" }).
 export const REFS = process.env.ICON_STUDIO_REFS;
-const SHIPPED_STYLE = 'pigment';
+export const SHIPPED_STYLE = 'neutral';
 const SHIPPED_DIR = join(ROOT, '..', '..', 'src', 'server', 'command-icons');
 const BUILD = join(ROOT, 'build');
 const BIG = 88, SMALL = 22, SCALE = 2;
@@ -32,14 +33,15 @@ const qt = jobs => {
   if (jobs.length) execFileSync(join(ROOT, 'bin', 'qtsvg-render'), jobs.flat().map(String), { stdio: ['ignore', 'inherit', 'ignore'] });
 };
 
-/** Compose + rasterise one style. Returns cells: { ...icon, svg, big, small } (paths). */
-export function buildStyle(styleId, set = icons) {
-  const dist = join(ROOT, 'dist', styleId), raster = join(BUILD, 'raster', styleId);
+/** Compose + rasterise one style, for one theme if the style follows themes. Returns cells: { ...icon, svg, big, small } (paths). */
+export function buildStyle(styleId, set = icons, themeKey = 'vicinae-dark') {
+  const sub = styles[styleId].themed ? join(styleId, themeKey) : styleId;
+  const dist = join(ROOT, 'dist', sub), raster = join(BUILD, 'raster', sub);
   mkdirSync(dist, { recursive: true });
   mkdirSync(raster, { recursive: true });
   const cells = set.map(icon => {
     const svg = join(dist, `${icon.id}.svg`);
-    writeFileSync(svg, compose(icon, styleId, kit));
+    writeFileSync(svg, compose(icon, styleId, kit, gallery[themeKey]));
     return { ...icon, svg, big: join(raster, `${icon.id}@${BIG * SCALE}.png`), small: join(raster, `${icon.id}@${SMALL * SCALE}.png`) };
   });
   qt(cells.map(c => [c.svg, c.big, BIG * SCALE, c.svg, c.small, SMALL * SCALE]));
@@ -115,6 +117,33 @@ export function writeSheet(name, title, blurb, cells) {
   return png;
 }
 
+// A handful of icons that between them use every tile colour and every role.
+export const SAMPLE = ['clipboard', 'files', 'power-off', 'power-sleep', 'power-lock', 'calculator', 'snippets-create', 'ai', 'browser', 'notes', 'media-volume-high', 'theme', 'vicinae-settings', 'wm-switch-workspaces'];
+export const SAMPLE_TITLES = ['Clipboard History', 'Search Files', 'Power Off System', 'Put System to Sleep', 'Lock Session', 'Calculator History'];
+
+/** One style across the theme gallery: does it sit well on themes it was not drawn for? */
+export function writeGallery(styleId) {
+  const set = SAMPLE.map(id => icons.find(i => i.id === id));
+  const pad = 22, icon = 44, gap = 14, colW = 2 * pad + SAMPLE.length * (icon + gap) - gap, blockH = 196;
+  const keys = Object.keys(gallery), perCol = Math.ceil(keys.length / 2), W = 2 * colW, H = 46 + perCol * blockH;
+  let out = `<rect width="${W}" height="${H}" fill="#08090b"/>` + text(pad, 30, `${styles[styleId].label}: ${styles[styleId].blurb}`, { size: 14, weight: 600, fill: '#e7e5e4' });
+  keys.forEach((key, n) => {
+    const t = gallery[key], cells = buildStyle(styleId, set, key), x = Math.floor(n / perCol) * colW, y = 46 + (n % perCol) * blockH;
+    out += `<rect x="${x}" y="${y}" width="${colW}" height="${blockH}" fill="${t.background}"/>` + text(x + pad, y + 24, t.name, { size: 11, weight: 600, fill: t.foreground, opacity: 0.6 });
+    cells.forEach((c, i) => { out += image(x + pad + i * (icon + gap), y + 36, icon, c.big); });
+    const rowW = (colW - 2 * pad - 2 * 10) / 3;
+    cells.slice(0, 6).forEach((c, i) => {
+      const rx = x + pad + (i % 3) * (rowW + 10), ry = y + 94 + Math.floor(i / 3) * 42;
+      if (i === 0) out += `<rect x="${rx}" y="${ry}" width="${rowW}" height="38" rx="9" fill="${t.listItemSelectionBackground ?? t.secondaryBackground}"/>`;
+      out += image(rx + 9, ry + 8, SMALL, c.small) + text(rx + 41, ry + 24, SAMPLE_TITLES[i], { weight: 600, fill: t.foreground });
+    });
+  });
+  const file = join(BUILD, `gallery-${styleId}.svg`), png = join(BUILD, `gallery-${styleId}.png`);
+  writeFileSync(file, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out}</svg>`);
+  qt([[file, png, W * SCALE]]);
+  return png;
+}
+
 /** The whole set at a glance: no rows, no captions, one block per theme. */
 function writeOverview(styleId) {
   const cells = buildStyle(styleId), cols = 12, size = 64, step = 92, pad = 28;
@@ -136,7 +165,7 @@ function emit() {
   mkdirSync(SHIPPED_DIR, { recursive: true });
   for (const f of readdirSync(SHIPPED_DIR)) if (f.endsWith('.svg')) rmSync(join(SHIPPED_DIR, f));
   const ids = icons.map(i => i.id).sort();
-  for (const icon of icons) writeFileSync(join(SHIPPED_DIR, `${icon.id}.svg`), compose(icon, SHIPPED_STYLE, kit));
+  for (const icon of icons) writeFileSync(join(SHIPPED_DIR, `${icon.id}.svg`), compose(icon, SHIPPED_STYLE, kit, themes.dark));
   writeFileSync(join(SHIPPED_DIR, 'command-icons.qrc'), `<!DOCTYPE RCC>\n<RCC version="1.0">\n\t<qresource prefix="/command-icons">\n${ids.map(id => `\t\t<file>${id}.svg</file>`).join('\n')}\n\t</qresource>\n</RCC>\n`);
   console.log(`${ids.length} icons -> ${SHIPPED_DIR}`);
   checkReferences(new Set(ids));
@@ -163,6 +192,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const arg = name => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? null : process.argv[i + 1]; };
   if (process.argv.includes('--emit')) {
     emit();
+    process.exit(0);
+  }
+  if (process.argv.includes('--gallery')) {
+    mkdirSync(BUILD, { recursive: true });
+    for (const id of arg('style') ? [arg('style')] : Object.keys(styles)) console.log(writeGallery(id));
     process.exit(0);
   }
   if (process.argv.includes('--overview')) {

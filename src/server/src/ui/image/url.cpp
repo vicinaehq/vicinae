@@ -284,6 +284,15 @@ ImageURL ImageURL::local(const QString &path) {
 
 ImageURL ImageURL::local(const std::filesystem::path &path) { return local(QString(path.c_str())); }
 
+ImageURL ImageURL::commandIcon(const QString &name) {
+  ImageURL url;
+
+  url.setType(ImageURLType::CommandArtwork);
+  url.setName(name);
+
+  return url;
+}
+
 ImageURL ImageURL::macBundle(const std::filesystem::path &bundlePath) {
   ImageURL url;
   QString const name = QString::fromStdString(bundlePath.string());

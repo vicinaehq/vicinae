@@ -6,7 +6,7 @@
 // (PNG files, shown in name order) above everything else.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, buildStyle, referenceCells } from './build.mjs';
+import { ROOT, SHIPPED_STYLE, buildStyle, referenceCells } from './build.mjs';
 import { icons } from './src/icons.mjs';
 import { styles } from './src/styles.mjs';
 import { themes } from './src/tokens.mjs';
@@ -19,7 +19,7 @@ const uri = path => `data:image/${path.endsWith('.svg') ? 'svg+xml' : 'png'};bas
 // sets[id] = { label, blurb, icons: { iconId: { big, small } } }
 const sets = {};
 for (const [id, style] of Object.entries(styles)) {
-  sets[id] = { label: style.label, blurb: style.blurb, icons: Object.fromEntries(buildStyle(id).map(c => [c.id, { big: uri(c.svg), small: uri(c.small) }])) };
+  sets[id] = { label: style.label, blurb: style.blurb, icons: Object.fromEntries(buildStyle(id).map(c => [c.id, { big: uri(c.big), small: uri(c.small) }])) };
 }
 const reference = referenceCells();
 if (reference.length) {
@@ -84,8 +84,8 @@ table.cmp{border-collapse:collapse;width:100%;min-width:560px}
 .shots figcaption{font-size:12px;color:#8a8884;margin-top:5px}
 </style></head><body><main>
 <h1>Inkwell command icons</h1>
-<p>${count} original icons, one for every built-in command, drawn once and rendered in three styles. Pigment is the one wired into the app on this branch. The 22 px icons in the rows are rasterised by QtSvg, the renderer Vicinae uses, so they are what the app draws.</p>
-${shots ? `<h2>In the running app</h2><p>The launcher window of this branch's build, captured by Vicinae itself. Pigment style.</p><div class="shots">${shots}</div><h2>All styles</h2>` : ''}
+<p>${count} original icons, one for every built-in command, drawn once and rendered in every style, shown here on the two built-in themes. ${styles[SHIPPED_STYLE].label} is the one the app ships. The 22 px icons in the rows are rasterised by QtSvg, the renderer Vicinae uses, so they are what the app draws.</p>
+${shots ? `<h2>In the running app</h2><p>The launcher window of this branch's build, captured by Vicinae itself.</p><div class="shots">${shots}</div><h2>All styles</h2>` : ''}
 <div class="bar"><div class="seg" id="styles" role="group" aria-label="Icon style"></div></div>
 <p id="blurb"></p>
 <div class="stage">

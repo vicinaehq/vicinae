@@ -1,5 +1,6 @@
 #pragma once
 #include "ui/image/omni-painter.hpp"
+#include <QColor>
 #include <QFuture>
 #include <QImage>
 #include <QSize>
@@ -17,6 +18,17 @@ QFuture<QImage> renderFirstFrame(const ImageURL &url, const QSize &size, bool sa
 std::optional<QImage> cachedFrame(const ImageURL &url);
 
 QImage renderBuiltinSvg(const QString &name, const QSize &size);
+
+// The theme tints a command icon may ask for, captured on the GUI thread.
+struct CommandIconPalette {
+  QColor red, orange, accent, green, cyan, blue, purple;
+
+  static CommandIconPalette current();
+  QString cacheKey() const;
+};
+
+// Renders :/command-icons/<name>.svg with the tile colours of `palette`.
+QImage renderCommandIcon(const QString &name, const QSize &size, const CommandIconPalette &palette);
 QImage renderEmoji(const QString &emoji, const QSize &size);
 QImage renderSymbol(const QString &symbol, const QSize &size);
 QImage renderFontPreview(const QString &spec, const QSize &size);

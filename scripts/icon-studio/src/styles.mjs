@@ -8,7 +8,7 @@
 //   coin    the badge disc in the bottom-right corner, and `mark` the sign on it
 // Everything here stays inside what QtSvg renders (see README "QtSvg rules").
 import { SIZE, squircle } from './kit.mjs';
-import { themes, mix, lighten, darken } from './tokens.mjs';
+import { themes, mix, lighten, darken, tileTone, shift } from './tokens.mjs';
 
 const T = themes.dark;
 const INK = T.background; // #0f1014
@@ -50,10 +50,61 @@ function tile({ top, bottom, rimLight = 0.42, rimDark = 0.28, sheen = 0.16 }) {
   };
 }
 
+// Category -> tint. A tint is one of the theme's own colours; the app already
+// gives each extension's tile one of these.
+const TINTS = { clay: 'red', amber: 'orange', sand: 'accent', moss: 'green', sage: 'cyan', azure: 'blue', iris: 'purple', slate: 'neutral' };
+const NEUTRAL_TINT = '#80848a';
+// The same categories as plain hues, for a look that ignores the theme.
+const PLAIN = { red: '#e5534b', orange: '#f08a3c', accent: '#d9a53a', green: '#3fa568', cyan: '#2fa39a', blue: '#3b82f6', purple: '#8b5cf6' };
+
+// White glyphs with a tonal second voice: nothing here has a colour of its
+// own, so the only hue in an icon is its tile.
+//
+// Every colour that depends on the tint is an XML entity declared at the top
+// of the file. That keeps the SVG valid on its own, and lets the app restate
+// those few lines for the active theme (renderCommandIcon in image-renderer.cpp
+// does the same arithmetic as here).
+function neutral(tint, palette) {
+  const tone = tileTone(tint === 'neutral' ? NEUTRAL_TINT : palette[tint]);
+  return {
+    entities: {
+      tint,
+      tileTop: shift(tone, 0.025, -0.03, 0.1),
+      tileBottom: shift(tone, -0.015, 0.06, -0.05),
+      deep: shift(tone, 0, 0.04, -0.24),
+      accentLight: mix('#ffffff', tone, 0.3),
+      accentDark: mix('#ffffff', tone, 0.5),
+    },
+    tile: tile({ top: '&tileTop;', bottom: '&tileBottom;', rimLight: 0.3, rimDark: 0.2, sheen: 0.1 }),
+    defs: grad('paper', [[0.15, '#ffffff'], [0.9, '#e2e5eb']]) + grad('accent', [[0.15, '&accentLight;'], [0.9, '&accentDark;']]) + shadow('lift', '&deep;', 0.5),
+    roles: {
+      paper: { paint: 'url(#paper)', filter: 'lift' },
+      paper2: { paint: '#ffffff', opacity: 0.45 },
+      ink: { paint: '&deep;' },
+      accent: { paint: 'url(#accent)', filter: 'lift' },
+      coin: { paint: 'url(#paper)', filter: 'lift' },
+      mark: { paint: '&deep;' },
+    },
+  };
+}
+
 const parchment = id => grad(id, [[0.15, '#ffffff'], [0.9, mix(PARCHMENT, '#cfc5ae', 0.75)]]);
 const brass = id => grad(id, [[0.15, lighten(T.syntaxFunction, 0.12)], [0.9, darken(T.accent, 0.14)]]);
 
 export const styles = {
+  // Follows the active theme: tiles take the theme's tints, glyphs are white.
+  neutral: {
+    label: 'Neutral',
+    blurb: 'White glyphs on tiles tinted by the active theme, exactly as tiles are tinted today.',
+    themed: true,
+    build: (category, theme) => neutral(TINTS[category], theme),
+  },
+  // The same treatment on fixed hues, identical under every theme.
+  plain: {
+    label: 'Neutral, fixed hues',
+    blurb: 'The same white glyphs on one fixed set of plain hues, whatever the theme.',
+    build: category => neutral(TINTS[category], PLAIN),
+  },
   // A: category-coloured grounds, parchment glyphs, one brass accent.
   pigment: {
     label: 'Pigment',
@@ -122,9 +173,9 @@ export const styles = {
   },
 };
 
-/** Compose one icon in one style into a standalone SVG string. */
-export function compose(icon, styleId, kit) {
-  const style = styles[styleId].build(icon.category);
+/** Compose one icon in one style into a standalone SVG string. `theme` only matters to themed styles. */
+export function compose(icon, styleId, kit, theme = themes.dark) {
+  const style = styles[styleId].build(icon.category, theme);
   const role = name => (...shapes) => {
     const r = style.roles[name];
     const attrs = `${r.filter ? ` filter="url(#${r.filter})"` : ''}${r.opacity ? ` opacity="${r.opacity}"` : ''}`;
@@ -132,5 +183,8 @@ export function compose(icon, styleId, kit) {
   };
   const roles = Object.fromEntries(Object.keys(style.roles).map(name => [name, role(name)]));
   const layers = icon.draw({ ...kit, ...roles });
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}"><defs>${style.tile.defs}${style.defs}</defs>${style.tile.body}${layers.flat().join('')}</svg>\n`;
+  const prolog = style.entities
+    ? `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE svg [\n${Object.entries(style.entities).map(([name, value]) => `  <!ENTITY ${name} "${value}">`).join('\n')}\n]>\n`
+    : '';
+  return `${prolog}<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}"><defs>${style.tile.defs}${style.defs}</defs>${style.tile.body}${layers.flat().join('')}</svg>\n`;
 }

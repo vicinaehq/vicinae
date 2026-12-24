@@ -19,7 +19,9 @@ here. Do not edit those SVGs by hand.
    the app refers to an icon that is not drawn.
 
 `node artifact.mjs [--out dir]` writes a single-file HTML review page with every
-style side by side.
+style side by side. `node build.mjs --gallery` and `node gallery-page.mjs` show a
+sample of each style on ten of the bundled themes, which is how to tell whether
+a style only works on the theme it was drawn for.
 
 In C++ an icon is `CommandIcon::url("power-lock")`
 (`src/server/src/ui/image/command-icon.hpp`).
@@ -43,6 +45,27 @@ clang++ -std=c++17 -O2 tools/qtsvg-render.cpp -o bin/qtsvg-render -F$Q/lib \
   -I$Q/lib/QtCore.framework/Headers -I$Q/lib/QtGui.framework/Headers -I$Q/lib/QtSvg.framework/Headers
 ```
 
+## Following the theme
+
+The shipped style, `neutral`, has no colours of its own beyond white: each icon
+names one theme tint (`red`, `orange`, `accent`, `green`, `cyan`, `blue`,
+`purple` or `neutral`) and every colour derived from it is an XML entity
+declared at the top of the file:
+
+```xml
+<!DOCTYPE svg [
+  <!ENTITY tint "red">
+  <!ENTITY tileTop "#d27558">
+  ...
+]>
+```
+
+The file is a valid SVG on its own, drawn for Inkwell. When the app renders it,
+`renderCommandIcon()` in `image-renderer.cpp` restates that block from the
+active theme, using the same tile arithmetic as tinted glyph tiles. If you
+change the arithmetic in `neutral()` (`src/styles.mjs`), change it there too.
+A style without entities, such as `pigment`, is drawn as is under every theme.
+
 ## QtSvg rules
 
 Measured against Qt 6.11.1. Re-check on the oldest Qt the project supports
@@ -64,6 +87,7 @@ So: no clipping (build the shape instead), and one shadow recipe (`shadow()` in
 - Nothing thinner than 5 units: at 22 px one unit is a fifth of a pixel.
 - At most one accent per icon, and it marks the thing the command acts on.
 - The accent needs ink or the tile behind it; on bare paper it washes out.
+- A drawing never picks a colour. It picks roles, and the style paints them.
 - Variants of a command share its drawing and add a badge (`withBadge`).
 - Icons of one extension share a tile colour unless the colour itself says
   something (power off is clay, sleep is iris).
