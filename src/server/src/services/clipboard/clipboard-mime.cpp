@@ -64,32 +64,28 @@ std::unique_ptr<QMimeData> mimeDataForSelection(const ClipboardSelection &select
     data->setData(offer.mimeType, offer.data);
   }
 
-  // Some Wayland clients, such as Firefox, only paste plain text that advertises a UTF-8 charset.
-  auto ensureUtf8PlainText = [&data]() {
-    if (!data->hasFormat("text/plain;charset=utf-8")) {
-      data->setData("text/plain;charset=utf-8", data->data("text/plain"));
-    }
-  };
-
   // Qt derives the X11 text targets (UTF8_STRING, STRING...) from text/plain
-  if (data->hasFormat("text/plain")) {
-    ensureUtf8PlainText();
-    return data;
+  if (!data->hasFormat("text/plain")) {
+    if (auto text = plainTextForSelection(selection)) data->setText(*text);
   }
 
-  if (auto it = findPlainTextOffer(selection); it != selection.offers.end()) {
-    data->setText(QString::fromUtf8(it->data));
-    ensureUtf8PlainText();
-    return data;
+  // Some Wayland clients, such as Firefox, only paste plain text that advertises a UTF-8 charset.
+  if (data->hasFormat("text/plain") && !data->hasFormat("text/plain;charset=utf-8")) {
+    data->setData("text/plain;charset=utf-8", data->data("text/plain"));
+  }
+
+  return data;
+}
+
+std::optional<QString> plainTextForSelection(const ClipboardSelection &selection) {
+  if (const auto it = findPlainTextOffer(selection); it != selection.offers.end()) {
+    return QString::fromUtf8(it->data);
   }
 
   if (const auto it = findOffer(selection, QLatin1StringView("text/html")); it != selection.offers.end()) {
     auto text = QTextDocumentFragment::fromHtml(QString::fromUtf8(it->data)).toPlainText();
     text.remove(QChar::ObjectReplacementCharacter);
-    if (text = text.trimmed(); !text.isEmpty()) {
-      data->setText(text);
-      ensureUtf8PlainText();
-    }
+    if (text = text.trimmed(); !text.isEmpty()) return text;
   }
 
   return std::nullopt;
