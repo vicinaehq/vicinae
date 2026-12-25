@@ -111,6 +111,7 @@ bool XdgAppDatabase::scan() {
   m_mimeAppsLists.clear();
   m_dataDirToApps.clear();
   m_mimeAppsLists = xdgpp::getAllMimeAppsLists();
+  watchSearchPathResolution();
 
   std::set<std::string> seen;
 
@@ -628,4 +629,35 @@ void XdgAppDatabase::applyPreferences(const AppPreferences &preferences) {
   }
 }
 
-XdgAppDatabase::XdgAppDatabase() { scan(); }
+std::vector<fs::path> XdgAppDatabase::resolvedSearchPaths() const {
+  return searchPaths() | std::views::transform([](const fs::path &path) {
+           std::error_code ec;
+           return fs::canonical(path, ec);
+         }) |
+         std::ranges::to<std::vector>();
+}
+
+void XdgAppDatabase::watchSearchPathResolution() {
+  QStringList dirs;
+
+  for (const auto &path : searchPaths()) {
+    for (const auto &dir : xdgpp::resolutionDirs(path)) {
+      dirs.append(QString::fromStdString(dir.string()));
+    }
+  }
+
+  dirs.removeDuplicates();
+  m_resolvedSearchPaths = resolvedSearchPaths();
+  if (auto watched = m_resolutionWatcher.directories(); !watched.isEmpty()) {
+    m_resolutionWatcher.removePaths(watched);
+  }
+  if (!dirs.isEmpty()) m_resolutionWatcher.addPaths(dirs);
+}
+
+XdgAppDatabase::XdgAppDatabase() {
+  // app dirs are often symlinks that get repointed (e.g. nix profiles), or created after we start
+  connect(&m_resolutionWatcher, &QFileSystemWatcher::directoryChanged, this, [this] {
+    if (resolvedSearchPaths() != m_resolvedSearchPaths) emit changed();
+  });
+  scan();
+}
