@@ -643,7 +643,9 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     ctx.navigation->setPopToRootOnClose(next.popToRootOnClose);
     ctx.navigation->setPopToRootTimeout(
         next.popToRootTimeout.transform([](int secs) { return std::chrono::seconds{secs}; }));
-    ctx.navigation->setCloseOnFocusLoss(next.closeOnFocusLoss);
+    const bool layerShellActive =
+        Environment::isLayerShellSupported() && next.launcherWindow.layerShell.enabled;
+    ctx.navigation->setCloseOnFocusLoss(!layerShellActive && next.resolvedCloseOnClickOutside(false));
 #ifdef Q_OS_LINUX
     ctx.services->inputServer()->setEnabled(next.inputServer.enabled);
 #endif

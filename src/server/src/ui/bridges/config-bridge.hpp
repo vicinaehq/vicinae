@@ -37,6 +37,7 @@ private:
   Q_PROPERTY(bool blurEnabled READ blurEnabled NOTIFY changed)
   Q_PROPERTY(bool floatingStatusBar READ floatingStatusBar NOTIFY changed)
   Q_PROPERTY(bool dimBackground READ dimBackground NOTIFY changed)
+  Q_PROPERTY(bool closeOnClickOutside READ closeOnClickOutside NOTIFY changed)
   Q_PROPERTY(QString windowMaterial READ windowMaterial NOTIFY changed)
   Q_PROPERTY(QString popupMaterial READ popupMaterial NOTIFY changed)
 
@@ -124,6 +125,10 @@ public:
   }
   bool floatingStatusBar() const { return cfg().launcherWindow.floatingStatusBar; }
   bool dimBackground() const { return cfg().launcherWindow.dimBackground; }
+  bool closeOnClickOutside() const {
+    return cfg().resolvedCloseOnClickOutside(platform::supports(platform::Capability::LayerShell) &&
+                                             cfg().launcherWindow.layerShell.enabled);
+  }
 
   Q_INVOKABLE static QColor withAlpha(const QColor &c, qreal alpha) {
     return QColor::fromRgbF(c.redF(), c.greenF(), c.blueF(), alpha);
