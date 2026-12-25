@@ -29,8 +29,8 @@ template <typename T> static std::vector<T> parseDirs(std::string_view data) {
   std::string current;
 
   for (const auto &c : data) {
-    if (c == ':' && !current.empty()) {
-      if (!seen.contains(current)) {
+    if (c == ':') {
+      if (!current.empty() && !seen.contains(current)) {
         seen.insert(current);
         paths.emplace_back(current);
       }

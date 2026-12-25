@@ -41,6 +41,7 @@
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
+#include "services/input-source/input-source-service.hpp"
 #include "environment.hpp"
 #include "vicinae.hpp"
 #include "internal/keyboard/keyboard.hpp"
@@ -466,7 +467,9 @@ void LauncherWindow::handleVisibilityChanged(bool visible) {
     // layer-shell has its own focus mechanism, we don't need a token
     if (!isLayerShellActive()) { Wayland::XdgActivation::activateWindow(m_window); }
 #endif
+    m_ctx.services->inputSource()->activate(m_ctx.services->config()->value().inputSourceOnOpen);
   } else {
+    m_ctx.services->inputSource()->deactivate(m_ctx.services->config()->value().restoreInputSourceOnClose);
     setCommandHeld(false);
     LauncherWindowPlatform::suppressHeldKeyReleases();
     if (m_dragOverlayVisible) endWindowDrag();
@@ -773,6 +776,13 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
     m_ctx.settings->openWindow();
     return true;
   }
+
+#ifdef Q_OS_MACOS
+  if (press.matches(Keyboard::Shortcut(Qt::Key_W, Qt::ControlModifier))) {
+    m_ctx.navigation->closeWindow();
+    return true;
+  }
+#endif
 
   return false;
 }

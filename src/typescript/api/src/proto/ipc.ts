@@ -197,6 +197,32 @@ export type BrowserHistoryItemInfo = {
 	visitCount: number;
 }
 
+export type BrowserBookmarkFolderInfo = {
+	id: string;
+	path: string[];
+}
+
+export type SetPinnedRequest = {
+	tabId: number;
+	pinned: boolean;
+}
+
+export type SetMutedRequest = {
+	tabId: number;
+	muted: boolean;
+}
+
+export type BookmarkTabRequest = {
+	tabId: number;
+	title: string;
+	url: string;
+	folderId?: string;
+}
+
+export type DuplicateTabRequest = {
+	tabId: number;
+}
+
 export type FileResult = {
 	path: string;
 	score: number;

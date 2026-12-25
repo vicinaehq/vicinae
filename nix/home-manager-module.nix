@@ -195,7 +195,6 @@ in {
       '';
       example =
         lib.literalExpression # nix
-        
         ''
           {
             catppuccin-mocha = {
@@ -237,7 +236,6 @@ in {
       default = [];
       example =
         lib.literalExpression # nix
-        
         ''
           [
             ${config.xdg.configHome}/vicinae/override.json

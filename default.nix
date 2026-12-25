@@ -1,3 +1,5 @@
-{pkgs ? import <nixpkgs> {}}: {
+{
+  pkgs ? import <nixpkgs> {},
+}: {
   vicinae = pkgs.callPackage ./nix/vicinae.nix {};
 }

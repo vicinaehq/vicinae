@@ -7,6 +7,7 @@
 #include "theme/theme-file.hpp"
 #include "favicon/favicon-service.hpp"
 #include "services/font-service/font-service.hpp"
+#include "services/input-source/input-source-service.hpp"
 #ifdef Q_OS_LINUX
 #include "internal/icon-theme-db/icon-theme-db.hpp"
 #endif
@@ -39,6 +40,12 @@ void GeneralSettingsModel::refreshDynamicModels() {
   if (auto items = iconThemeItems(); items != m_iconThemeItems) {
     m_iconThemeItems = items;
     m_iconThemeModel.setSections(items);
+  }
+  if (platform::supports(platform::Capability::InputSourceSwitching)) {
+    if (auto items = inputSourceItems(); items != m_inputSourceItems) {
+      m_inputSourceItems = items;
+      m_inputSourceModel.setSections(items);
+    }
   }
 }
 
@@ -146,6 +153,11 @@ bool GeneralSettingsModel::floatingStatusBar() const { return cfg().launcherWind
 void GeneralSettingsModel::setFloatingStatusBar(bool v) {
   cfgManager().mergeWithUser(
       {.launcherWindow = config::Partial<config::WindowConfig>{.floatingStatusBar = v}});
+}
+
+bool GeneralSettingsModel::dimBackground() const { return cfg().launcherWindow.dimBackground; }
+void GeneralSettingsModel::setDimBackground(bool v) {
+  cfgManager().mergeWithUser({.launcherWindow = config::Partial<config::WindowConfig>{.dimBackground = v}});
 }
 
 bool GeneralSettingsModel::inputServerEnabled() const { return cfg().inputServer.enabled; }
@@ -415,4 +427,49 @@ QString GeneralSettingsModel::toggleShortcut() const {
 void GeneralSettingsModel::setToggleShortcut(const QString &shortcut) {
   cfgManager().mergeWithUser(
       {.globalShortcuts = config::Partial<config::GlobalShortcuts>{.toggle = shortcut.toStdString()}});
+}
+
+bool GeneralSettingsModel::hasInputSourceOnOpen() const {
+  const auto &target = cfg().inputSourceOnOpen;
+  return !target.empty() && target != InputSourceService::NONE;
+}
+
+bool GeneralSettingsModel::restoreInputSourceOnClose() const { return cfg().restoreInputSourceOnClose; }
+
+void GeneralSettingsModel::setRestoreInputSourceOnClose(bool v) {
+  cfgManager().mergeWithUser({.restoreInputSourceOnClose = v});
+}
+
+QVariantList GeneralSettingsModel::inputSourceItems() const {
+  QVariantList items;
+  items.append(makeDropdownItem(QString::fromUtf8(InputSourceService::NONE), tr("None")));
+  items.append(makeDropdownItem(QString::fromUtf8(InputSourceService::ASCII), tr("System ASCII")));
+  for (const auto &src : ServiceRegistry::instance()->inputSource()->sources()) {
+    items.append(makeDropdownItem(QString::fromStdString(src.id), QString::fromStdString(src.name)));
+  }
+  return wrapSection(tr("Input Sources"), items);
+}
+
+QVariant GeneralSettingsModel::currentInputSource() const {
+  if (!hasInputSourceOnOpen()) {
+    return makeDropdownItem(QString::fromUtf8(InputSourceService::NONE), tr("None"));
+  }
+
+  const auto &target = cfg().inputSourceOnOpen;
+  if (target == InputSourceService::ASCII) {
+    return makeDropdownItem(QString::fromUtf8(InputSourceService::ASCII), tr("System ASCII"));
+  }
+  for (const auto &src : ServiceRegistry::instance()->inputSource()->sources()) {
+    if (src.id == target) {
+      return makeDropdownItem(QString::fromStdString(src.id), QString::fromStdString(src.name));
+    }
+  }
+  const QString targetId = QString::fromStdString(target);
+  return makeDropdownItem(targetId, targetId);
+}
+
+void GeneralSettingsModel::selectInputSource(const QString &id) {
+  cfgManager().updateUser([&](config::Partial<config::ConfigValue> &value) {
+    value.inputSourceOnOpen = id.isEmpty() ? std::string{InputSourceService::NONE} : id.toStdString();
+  });
 }

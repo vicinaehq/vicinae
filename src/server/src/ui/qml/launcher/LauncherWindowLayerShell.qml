@@ -58,6 +58,14 @@ LauncherWindow {
     onScreenChanged: if (visible)
         Launcher.prepareShow()
 
+    BackgroundDim {
+        anchors.fill: parent
+        z: -1
+        visible: Config.dimBackground && !Launcher.capturing
+        cutout: root.launcherRect
+        radius: root.cornerRadius
+    }
+
     DragGuides {
         anchors.fill: parent
         z: 1000
