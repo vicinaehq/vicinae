@@ -777,6 +777,13 @@ bool LauncherWindow::forwardKey(int rawKey, int modifiers, int scanCode) {
     return true;
   }
 
+#ifdef Q_OS_MACOS
+  if (press.matches(Keyboard::Shortcut(Qt::Key_W, Qt::ControlModifier))) {
+    m_ctx.navigation->closeWindow();
+    return true;
+  }
+#endif
+
   return false;
 }
 
