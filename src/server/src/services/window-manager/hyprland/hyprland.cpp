@@ -79,7 +79,17 @@ AbstractWindowManager::WindowPtr HyprlandWindowManager::getFocusedWindowSync() c
 }
 
 void HyprlandWindowManager::focusWindowSync(const AbstractWindow &window) const {
-  dispatchLua(std::format(R"(hl.dsp.focus({{ window = "{}" }}))", windowTarget(window)));
+  const auto target = windowTarget(window);
+  if (!dispatchLua(std::format(R"(hl.dsp.focus({{ window = "{}" }}))", target))) return;
+
+  // Hyprland can give a covered floating window keyboard focus without raising it.
+  const auto active = Hyprctl::oneshot<ipc::Window>("-j/activewindow");
+  if (!active || active->address != window.id().toStdString() || !active->floating || active->pinned ||
+      active->fullscreen != 0) {
+    return;
+  }
+
+  dispatchLua(std::format(R"(hl.dsp.window.alter_zorder({{ mode = "top", window = "{}" }}))", target));
 }
 
 void HyprlandWindowManager::focusWorkspaceSync(const AbstractWorkspace &workspace) const {
