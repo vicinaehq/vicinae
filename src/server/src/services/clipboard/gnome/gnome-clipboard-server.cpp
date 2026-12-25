@@ -10,6 +10,7 @@
 #include <QDebug>
 #include <QTimer>
 #include <QMetaObject>
+#include <QScopeGuard>
 
 GnomeClipboardServer::GnomeClipboardServer()
     : m_bus(QDBusConnection::sessionBus()), m_reconnectTimer(new QTimer(this)) {
@@ -220,18 +221,16 @@ void GnomeClipboardServer::attemptReconnection() {
 }
 
 bool GnomeClipboardServer::writeClipboard(QMimeData *data, const Clipboard::CopyOptions &options) {
+  const auto cleanup = qScopeGuard([data] { data->deleteLater(); });
   if (!m_interface || !m_interface->isValid()) {
     qWarning() << "GnomeClipboardServer: D-Bus interface not available";
     return false;
   }
 
-  // The extension reports every copy it sets, unless it is told the copy is concealed
-  bool const concealed = options.concealed || options.transient;
-
   // The extension offers exactly one type per copy, and file managers only paste files from a
   // uri-list, so local files go as text/uri-list. Web links stay text so text fields can paste them.
   if (data->hasUrls() && std::ranges::all_of(data->urls(), &QUrl::isLocalFile)) {
-    return setBinaryContent(data->data(Clipboard::URI_LIST), Clipboard::URI_LIST, concealed);
+    return setBinaryContent(data->data(Clipboard::URI_LIST), Clipboard::URI_LIST, options);
   }
 
   QStringList const formats = data->formats();
@@ -251,8 +250,8 @@ bool GnomeClipboardServer::writeClipboard(QMimeData *data, const Clipboard::Copy
   qDebug() << "GnomeClipboardServer: Setting clipboard content" << preferredFormat << contentData.size()
            << "bytes";
 
-  return preferredFormat.startsWith("text/") ? setTextContent(data->text(), concealed)
-                                             : setBinaryContent(contentData, preferredFormat, concealed);
+  return preferredFormat.startsWith("text/") ? setTextContent(data->text(), options)
+                                             : setBinaryContent(contentData, preferredFormat, options);
 }
 
 QString GnomeClipboardServer::selectPreferredFormat(const QStringList &formats) {
@@ -270,22 +269,26 @@ QString GnomeClipboardServer::selectPreferredFormat(const QStringList &formats) 
   return {};
 }
 
-bool GnomeClipboardServer::setTextContent(const QString &text, bool concealed) {
-  return callSetter("SetContent", "SetConcealedContent", {text}, concealed);
+bool GnomeClipboardServer::setTextContent(const QString &text, const Clipboard::CopyOptions &options) {
+  return callSetter("SetContent", "SetConcealedContent", {text}, options);
 }
 
-bool GnomeClipboardServer::setBinaryContent(const QByteArray &data, const QString &mimeType, bool concealed) {
-  return callSetter("SetContentBinary", "SetConcealedContentBinary", {data, mimeType}, concealed);
+bool GnomeClipboardServer::setBinaryContent(const QByteArray &data, const QString &mimeType,
+                                            const Clipboard::CopyOptions &options) {
+  return callSetter("SetContentBinary", "SetConcealedContentBinary", {data, mimeType}, options);
 }
 
 bool GnomeClipboardServer::callSetter(const QString &method, const QString &concealedMethod,
-                                      const QVariantList &args, bool concealed) {
-  if (concealed) {
+                                      const QVariantList &args, const Clipboard::CopyOptions &options) {
+  if (options.concealed || options.transient) {
     QDBusMessage const reply = m_interface->callWithArgumentList(QDBus::Block, concealedMethod, args);
-    if (reply.type() != QDBusMessage::ErrorMessage) return true;
+    if (reply.type() != QDBusMessage::ErrorMessage) {
+      emit selectionWritten();
+      return true;
+    }
 
     // Extensions older than the concealed setters only have the reporting ones
-    if (reply.errorName() != "org.freedesktop.DBus.Error.UnknownMethod") {
+    if (options.requireConcealment || reply.errorName() != "org.freedesktop.DBus.Error.UnknownMethod") {
       qWarning() << "GnomeClipboardServer:" << concealedMethod << "failed:" << reply.errorMessage();
       return false;
     }

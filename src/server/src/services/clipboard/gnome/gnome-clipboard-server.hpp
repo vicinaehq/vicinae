@@ -29,10 +29,11 @@ private:
 
   // Clipboard content helpers
   QString selectPreferredFormat(const QStringList &formats);
-  bool setTextContent(const QString &text, bool concealed);
-  bool setBinaryContent(const QByteArray &data, const QString &mimeType, bool concealed);
+  bool setTextContent(const QString &text, const Clipboard::CopyOptions &options);
+  bool setBinaryContent(const QByteArray &data, const QString &mimeType,
+                        const Clipboard::CopyOptions &options);
   bool callSetter(const QString &method, const QString &concealedMethod, const QVariantList &args,
-                  bool concealed);
+                  const Clipboard::CopyOptions &options);
 
 private slots:
   void handleClipboardChanged(const QByteArray &content, const QString &mimeType, const QString &sourceApp);

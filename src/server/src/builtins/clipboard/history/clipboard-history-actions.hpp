@@ -147,8 +147,11 @@ class RemoveSelectionAction : public AbstractAction {
   void execute(ApplicationContext *ctx) override {
     auto clipman = ctx->services->clipman();
     auto toast = ctx->services->toastService();
-    if (clipman->removeSelection(m_id)) {
+    const auto result = clipman->removeSelection(m_id);
+    if (result) {
       toast->setToast(tr("Entry removed"));
+    } else if (result.error() == ClipboardRemovalError::SelectionNotFound) {
+      toast->setToast(tr("Entry no longer exists"));
     } else {
       toast->setToast(tr("Failed to remove entry"), ToastStyle::Danger);
     }

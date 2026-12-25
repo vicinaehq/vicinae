@@ -269,6 +269,7 @@ void ExtensionCommandRuntime::finish(RunResult result) {
 
 void ExtensionCommandRuntime::unload() {
   RelativeAssetResolver::instance()->removePath(m_command->assetPath());
+  if (m_server) m_server->Clipboard()->setHistoryEvents(false);
   auto manager = context()->services->extensionManager();
   auto toast = context()->services->toastService();
 

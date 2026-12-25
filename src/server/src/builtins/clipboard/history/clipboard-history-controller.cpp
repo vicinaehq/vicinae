@@ -4,20 +4,7 @@ ClipboardHistoryController::ClipboardHistoryController(ClipboardService *clipboa
     : QObject(parent), m_clipboard(clipboard) {
 
   connect(&m_watcher, &QueryWatcher::finished, this, &ClipboardHistoryController::handleResults);
-  connect(clipboard, &ClipboardService::selectionPinStatusChanged, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::selectionKeywordsChanged, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::selectionMetadataGenerated, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::selectionRemoved, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::allSelectionsRemoved, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::itemInserted, this,
-          &ClipboardHistoryController::handleClipboardChanged);
-  connect(clipboard, &ClipboardService::selectionUpdated, this,
-          &ClipboardHistoryController::handleClipboardChanged);
+  connect(clipboard, &ClipboardService::historyChanged, this, &ClipboardHistoryController::reloadSearch);
 }
 
 void ClipboardHistoryController::setFilter(const QString &query) {
@@ -62,5 +49,3 @@ void ClipboardHistoryController::handleResults() {
   emit dataLoadingChanged(false);
   emit dataRetrieved(m_watcher.result());
 }
-
-void ClipboardHistoryController::handleClipboardChanged() { reloadSearch(); }

@@ -94,6 +94,16 @@ export type ConfirmAlertActionStyle = 'Default' | 'Destructive' | 'Cancel';
 
 export type NotificationUrgency = 'Low' | 'Normal' | 'High';
 
+export type ClipboardHistoryKind = 'Unknown' | 'Text' | 'Link' | 'Image' | 'File';
+
+export type ClipboardHistoryOperation = 'Inserted' | 'Updated' | 'Removed';
+
+export type ClipboardHistoryOrigin = 'Capture' | 'Import' | 'Local' | 'Eviction';
+
+export type ClipboardHistoryField = 'Offers' | 'Recency' | 'Pin' | 'Keywords' | 'GeneratedMetadata';
+
+export type ClipboardHistoryMutationOrigin = 'Local' | 'Import';
+
 export type FileSearchCategory = 'Other' | 'Directory' | 'Image' | 'Video' | 'Audio' | 'Document' | 'Archive' | 'Application';
 
 export type LaunchType = 'User' | 'Background' | 'CommandLine';
@@ -211,8 +221,94 @@ export type ClipboardContent = {
 	urls?: string[];
 }
 
+export type ClipboardReadContent = {
+	text?: string;
+	html?: string;
+	urls?: string[];
+	observedAt?: number;
+}
+
 export type ClipboardOptions = {
 	concealed: boolean;
+}
+
+export type ClipboardHistoryInfo = {
+	id: string;
+	createdAt: number;
+	updatedAt: number;
+	pinnedAt?: number;
+	sourceApp?: string;
+	preferredMimeType: string;
+	kind: ClipboardHistoryKind;
+	textPreview: string;
+	keywords: string;
+	keywordsGenerated: boolean;
+	contentHash: string;
+}
+
+export type ClipboardHistoryOfferInfo = {
+	mimeType: string;
+	size: number;
+	md5sum: string;
+}
+
+export type ClipboardHistoryOfferData = {
+	mimeType: string;
+	md5sum: string;
+	base64: string;
+}
+
+export type ClipboardHistorySummary = {
+	info: ClipboardHistoryInfo;
+	offers: ClipboardHistoryOfferInfo[];
+}
+
+export type ClipboardHistoryPage = {
+	entries: ClipboardHistorySummary[];
+	nextCursor?: string;
+}
+
+export type ClipboardHistoryEntry = {
+	info: ClipboardHistoryInfo;
+	offers: ClipboardHistoryOfferData[];
+}
+
+export type ClipboardHistoryReadResult = {
+	entry?: ClipboardHistoryEntry;
+}
+
+export type ClipboardHistoryOfferInput = {
+	mimeType: string;
+	base64: string;
+}
+
+export type ClipboardHistoryInsert = {
+	offers: ClipboardHistoryOfferInput[];
+	sourceApp?: string;
+	createdAt?: number;
+	updatedAt?: number;
+	pinnedAt?: number;
+	keywords?: string;
+}
+
+export type ClipboardHistoryInsertResult = {
+	id: string;
+	inserted: boolean;
+}
+
+export type ClipboardHistoryUpdate = {
+	offers?: ClipboardHistoryOfferInput[];
+	updatedAt?: number;
+	pinnedAt?: number;
+	clearPin?: boolean;
+	keywords?: string;
+}
+
+export type ClipboardHistoryChange = {
+	operation: ClipboardHistoryOperation;
+	selectionIds: string[];
+	origin: ClipboardHistoryOrigin;
+	fields: ClipboardHistoryField[];
 }
 
 export type FileInfo = {
@@ -473,10 +569,41 @@ class ClipboardService {
 		return this.transport.request("Clipboard/clear", { });	
 	}
 
-	readContent(): Promise<ClipboardContent> {
+	readContent(): Promise<ClipboardReadContent> {
 		return this.transport.request("Clipboard/readContent", { });	
 	}
 
+	listHistory(cursor?: string, limit?: number): Promise<ClipboardHistoryPage> {
+		return this.transport.request("Clipboard/listHistory", { cursor, limit});
+	}
+
+	readHistory(id: string, mimeTypes?: string[]): Promise<ClipboardHistoryReadResult> {
+		return this.transport.request("Clipboard/readHistory", { id, mimeTypes});
+	}
+
+	copyHistory(id: string): Promise<boolean> {
+		return this.transport.request("Clipboard/copyHistory", { id});
+	}
+
+	insertHistory(entry: ClipboardHistoryInsert): Promise<ClipboardHistoryInsertResult> {
+		return this.transport.request("Clipboard/insertHistory", { entry});
+	}
+
+	updateHistory(id: string, patch: ClipboardHistoryUpdate, origin?: ClipboardHistoryMutationOrigin): Promise<boolean> {
+		return this.transport.request("Clipboard/updateHistory", { id, patch, origin});
+	}
+
+	removeHistory(id: string, origin?: ClipboardHistoryMutationOrigin): Promise<boolean> {
+		return this.transport.request("Clipboard/removeHistory", { id, origin});
+	}
+
+	setHistoryEvents(enabled: boolean): Promise<void> {
+		return this.transport.request("Clipboard/setHistoryEvents", { enabled});
+	}
+
+	historyChanged(handler: (change: ClipboardHistoryChange) => void): EventSubscription {
+		return this.transport.subscribe("Clipboard/historyChanged", (msg) => handler(msg.change))
+	}
 }
 
 class StorageService {

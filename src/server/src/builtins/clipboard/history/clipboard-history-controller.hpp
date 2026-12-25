@@ -25,7 +25,6 @@ signals:
 
 private slots:
   void handleResults();
-  void handleClipboardChanged();
 
 private:
   void requestQuery();

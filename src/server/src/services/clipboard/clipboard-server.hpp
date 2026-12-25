@@ -13,6 +13,7 @@ struct CopyOptions {
   bool concealed = false;
   bool transient = false;
   std::optional<QString> sourceApp;
+  bool requireConcealment = false;
 };
 } // namespace Clipboard
 
