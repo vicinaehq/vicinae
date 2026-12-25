@@ -32,6 +32,7 @@ public:
     std::vector<AI::ImagePart> images;
     /** A tag the prompt wraps the text in, stripped from the response if the model echoes it back. */
     std::optional<std::string> echoTag;
+    std::optional<std::string> reasoningEffort;
   };
 
   explicit TextRewrite(AI::Service &ai, QObject *parent = nullptr);
@@ -43,6 +44,7 @@ public:
 
 private:
   void complete();
+  bool thinksLonger(const AI::ModelRef &model, const std::optional<std::string> &effort) const;
   void fail(const QString &reason);
   void release();
 

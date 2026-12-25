@@ -1,7 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace AI {
@@ -16,6 +18,9 @@ struct ReasoningOptions {
   std::string id;
   std::vector<ReasoningChoice> choices;
   std::optional<std::string> current;
+  bool offers(std::string_view choice) const {
+    return std::ranges::contains(choices, choice, &ReasoningChoice::id);
+  }
   bool operator==(const ReasoningOptions &) const = default;
 };
 
