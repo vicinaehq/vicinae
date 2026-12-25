@@ -1898,6 +1898,7 @@ qt_add_translations(${TARGET}
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_it.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ja.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ko.ts
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_nl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_pl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ru.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_tr.ts
