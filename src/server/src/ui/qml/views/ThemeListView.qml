@@ -58,6 +58,7 @@ GenericListView {
                 quickAccessIndex: delegateLoader.quickAccessIndex
                 selected: themeListView.currentIndex === delegateLoader.index
                 onClicked: themeListView.currentIndex = delegateLoader.index
+                onHoverSelected: themeListView.currentIndex = delegateLoader.index
                 onActivated: themeListView.itemActivated(delegateLoader.index)
             }
         }

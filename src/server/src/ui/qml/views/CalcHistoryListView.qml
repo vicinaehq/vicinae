@@ -60,6 +60,7 @@ GenericListView {
                 quickAccessIndex: delegateLoader.quickAccessIndex
                 selected: calcHistoryView.currentIndex === delegateLoader.index
                 onClicked: calcHistoryView.currentIndex = delegateLoader.index
+                onHoverSelected: calcHistoryView.currentIndex = delegateLoader.index
                 onActivated: calcHistoryView.itemActivated(delegateLoader.index)
             }
         }
@@ -77,6 +78,7 @@ GenericListView {
                 quickAccessIndex: delegateLoader.quickAccessIndex
                 selected: calcHistoryView.currentIndex === delegateLoader.index
                 onClicked: calcHistoryView.currentIndex = delegateLoader.index
+                onHoverSelected: calcHistoryView.currentIndex = delegateLoader.index
                 onActivated: calcHistoryView.itemActivated(delegateLoader.index)
             }
         }
