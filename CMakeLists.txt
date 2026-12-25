@@ -99,9 +99,6 @@ if (ENABLE_CLANG_TIDY)
 	set(CMAKE_CXX_CLANG_TIDY clang-tidy)
 endif()
 
-# disabled for now, as it seems to be incompatible with ccache, and as such slows us down more than anything
-option(USE_PRECOMPILED_HEADERS "Use precompiled headers to speed up compilation" OFF)
-
 set(LIB_DIR "${CMAKE_SOURCE_DIR}/src/lib")
 set(EXTRA_DIR "${CMAKE_SOURCE_DIR}/extra")
 set(THEME_DIR "${EXTRA_DIR}/themes")
@@ -420,6 +417,31 @@ if (NOT IGNORE_CCACHE)
 		set(CMAKE_C_COMPILER_LAUNCHER "${COMPILER_CACHE}")
 		set(CMAKE_CXX_COMPILER_LAUNCHER "${COMPILER_CACHE}")
 	endif()
+endif()
+
+# Most of the compile time goes into parsing the same Qt, glaze and standard library headers in every
+# translation unit, which is what the precompiled header saves. Off by default where it is untested (MSVC)
+# or known not to work well: sccache does not handle precompiled headers, and clang-tidy would have to
+# read the compiler's precompiled header.
+set(COMPILER_LAUNCHER_NAME "")
+if (CMAKE_CXX_COMPILER_LAUNCHER)
+	list(GET CMAKE_CXX_COMPILER_LAUNCHER 0 COMPILER_LAUNCHER_NAME)
+	get_filename_component(COMPILER_LAUNCHER_NAME "${COMPILER_LAUNCHER_NAME}" NAME_WE)
+endif()
+
+set(USE_PRECOMPILED_HEADERS_DEFAULT ON)
+if (MSVC OR ENABLE_CLANG_TIDY OR COMPILER_LAUNCHER_NAME STREQUAL "sccache")
+	set(USE_PRECOMPILED_HEADERS_DEFAULT OFF)
+endif()
+option(USE_PRECOMPILED_HEADERS "Use precompiled headers to speed up compilation" ${USE_PRECOMPILED_HEADERS_DEFAULT})
+
+# Without these settings, ccache does not cache compilations that use a precompiled header,
+# so every rebuild would miss. https://ccache.dev/manual/latest.html#_precompiled_headers
+if (USE_PRECOMPILED_HEADERS AND CCACHE AND COMPILER_LAUNCHER_NAME STREQUAL "ccache")
+	include(PrecompiledHeaders)
+	ccache_pch_launcher(${CCACHE} CCACHE_PCH_LAUNCHER)
+	set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_PCH_LAUNCHER})
+	set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PCH_LAUNCHER})
 endif()
 
 add_compile_definitions(BUILD_INFO="${BUILD_INFO}")
