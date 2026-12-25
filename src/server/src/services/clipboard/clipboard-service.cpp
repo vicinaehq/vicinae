@@ -273,8 +273,10 @@ bool ClipboardService::copyText(const QString &text, const Clipboard::CopyOption
   return copyQMimeData(mimeData, options);
 }
 
+void ClipboardService::snapshotClipboard() { m_clipboardServer->snapshotClipboard(); }
+
 void ClipboardService::scheduleClipboardRestore(int delayMs) {
-  if (!m_lastSelection || m_lastSelection->offers.empty()) return;
+  if (!m_clipboardServer->hasSnapshot() && (!m_lastSelection || m_lastSelection->offers.empty())) return;
 
   m_restoreTimer.stop();
   m_restoreTimer.setSingleShot(true);
@@ -896,6 +898,7 @@ bool ClipboardService::copyQMimeData(QMimeData *data, const Clipboard::CopyOptio
 }
 
 void ClipboardService::restoreClipboard() {
+  if (m_clipboardServer->restoreSnapshot()) return;
   if (!m_lastSelection || m_lastSelection->offers.empty()) return;
 
   auto data = Clipboard::mimeDataForSelection(*m_lastSelection);
