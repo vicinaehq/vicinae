@@ -7,6 +7,7 @@ import { useEventCounted } from "../hooks/use-event-counted";
 import { usePagination } from "./pagination";
 import { Clipboard } from "../clipboard";
 import { Deferred } from "./deferred";
+import { resolvePrimaryActionProp } from "./primary-action";
 
 enum GridInset {
 	Zero = "zero",
@@ -292,9 +293,12 @@ const GridItem: React.FC<Grid.Item.Props> = ({
 			}
 		: undefined;
 
+	const primaryAction = resolvePrimaryActionProp(actions);
+
 	return (
 		<grid-item
 			{...props}
+			primaryAction={primaryAction}
 			content={serializedContent}
 			dragContent={
 				dragContent ? Clipboard.serializeContent(dragContent) : undefined

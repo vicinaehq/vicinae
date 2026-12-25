@@ -216,6 +216,7 @@ struct RootItemMetadata {
   std::optional<std::uint64_t> lastVisitedAt;
   std::optional<std::string> alias;
   std::optional<std::string> shortcut;
+  bool indexInRootSearch = false;
   std::string providerId;
   std::shared_ptr<RootItem> item;
 };
@@ -289,6 +290,8 @@ public:
 
   bool setAlias(const EntrypointId &id, std::string_view alias);
   bool setShortcut(const EntrypointId &id, std::string_view shortcut);
+  bool isIndexedInRootSearch(const EntrypointId &id) const;
+  void setIndexInRootSearch(const EntrypointId &id, bool enabled);
 
   PreferenceValues getProviderPreferenceValues(const QString &id) const;
   PreferenceValues getItemPreferenceValues(const EntrypointId &id) const;

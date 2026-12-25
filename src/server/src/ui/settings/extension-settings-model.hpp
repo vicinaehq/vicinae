@@ -56,7 +56,9 @@ public:
     ExpandedRole,
     ExpandableRole,
     DescriptionRole,
-    ProvenanceRole
+    ProvenanceRole,
+    IndexInRootSearchRole,
+    SupportsRootIndexRole
   };
 
   explicit ExtensionSettingsModel(AI::ToolRegistry &tools, QObject *parent = nullptr);
@@ -95,6 +97,7 @@ public:
   Q_INVOKABLE void activate();
   Q_INVOKABLE void selectProviderById(const QString &providerId);
   Q_INVOKABLE void setEnabledByEntrypointId(const QString &id, bool value);
+  Q_INVOKABLE void setIndexInRootSearchByEntrypointId(const QString &id, bool value);
   Q_INVOKABLE void setAliasByEntrypointId(const QString &id, const QString &alias);
   Q_INVOKABLE void setShortcutByEntrypointId(const QString &id, const QString &shortcut);
   Q_INVOKABLE void clearShortcutByEntrypointId(const QString &id);
@@ -118,12 +121,16 @@ private:
     QString provenance;
     bool expanded = true;
     int childCount = 0;
+    bool indexInRootSearch = false;
+    bool supportsRootIndex = false;
   };
 
   void rebuild(const QString &filter);
   void rebuildVisible();
   void loadCommandsForProvider(const QString &providerId);
   int findVisibleEntryByEntrypointId(const QString &id) const;
+  void applyIndexInRootSearch(const EntrypointId &id, bool value);
+  void setIndexInRootSearch(int row, bool value);
 
 public:
   static QString provenanceForProvider(RootProvider *provider);

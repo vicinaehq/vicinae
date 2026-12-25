@@ -4,6 +4,7 @@
 #include "actions/color-actions.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "actions/clipboard-actions.hpp"
+#include "actions/search-index-actions.hpp"
 #include "theme/colors.hpp"
 #include "keyboard/keybind.hpp"
 #include "keyboard/keyboard.hpp"
@@ -418,6 +419,44 @@ std::unique_ptr<ActionPanelState> RootResultsSection::actionPanel(int i) const {
 const RootItem *RootResultsSection::rootItem(int i) const {
   if (std::cmp_greater_equal(i, m_items.size())) return nullptr;
   return m_items[i].item.get();
+}
+
+QString RootIndexSection::itemId(int i) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return {};
+  return QStringLiteral("search-index:%1:%2")
+      .arg(QString::fromStdString(m_items[i].source), QString::fromStdString(m_items[i].id));
+}
+
+QString RootIndexSection::itemTitle(int i) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return {};
+  return QString::fromStdString(m_items[i].title);
+}
+
+QString RootIndexSection::itemSubtitle(int i) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return {};
+  return QString::fromStdString(m_items[i].subtitle);
+}
+
+std::optional<ImageURL> RootIndexSection::itemIcon(int i) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return {};
+  return search_index::resolveIndexIcon(m_items[i].icon, m_items[i].sourceIcon, m_items[i].action.type);
+}
+
+QVariant RootIndexSection::customData(int i, int role) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return {};
+  if (role == AccessoryText) return QString::fromStdString(m_items[i].sourceName);
+  return {};
+}
+
+QHash<int, QByteArray> RootIndexSection::customRoleNames() const { return root_search::customRoleNames(); }
+
+QHash<int, QVariant> RootIndexSection::customRoleDefaults() const {
+  return root_search::customRoleDefaults();
+}
+
+std::unique_ptr<ActionPanelState> RootIndexSection::actionPanel(int i) const {
+  if (i < 0 || std::cmp_greater_equal(i, m_items.size())) return nullptr;
+  return search_index::buildActionPanel(m_items[i], scope().appContext());
 }
 
 QString RootFilesSection::itemId(int i) const {

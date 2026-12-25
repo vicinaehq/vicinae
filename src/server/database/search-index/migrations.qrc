@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="database/search-index">
+        <file>migrations/001_init.sql</file>
+    </qresource>
+</RCC>

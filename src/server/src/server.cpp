@@ -33,6 +33,7 @@
 #include "builtins/ai/ai-command-run.hpp"
 #include "root-search/ai-commands/ai-command-root-provider.hpp"
 #include "services/ai-commands/ai-command-store.hpp"
+#include "services/search-index/search-index-service.hpp"
 #ifdef Q_OS_MACOS
 #include "root-search/apple-shortcuts/apple-shortcut-root-provider.hpp"
 #include "root-search/macos-settings/macos-settings-root-provider.hpp"
@@ -452,6 +453,12 @@ int startServer(const ServerLaunchOptions &launchOpts) {
                            QCoreApplication::translate("ConversationStore", "Could not save conversation."));
                      });
     registry->setTools(std::make_unique<AI::ToolRegistry>(*registry->config(), *registry->rootItemManager()));
+    auto searchIndex =
+        std::make_unique<search_index::SearchIndexService>(Omnicast::dataDir() / "search-index.db");
+    if (auto result = searchIndex->initialize(); !result) {
+      qWarning() << "Failed to initialize search index:" << QString::fromStdString(result.error());
+    }
+    registry->setSearchIndex(std::move(searchIndex));
 
     auto root = registry->rootItemManager();
     auto builtinCommandDb = std::make_unique<CommandDatabase>(*registry);
@@ -520,6 +527,25 @@ int startServer(const ServerLaunchOptions &launchOpts) {
 
     // Force reload providers to make sure items that depend on them are shown
     root->updateIndex();
+
+    auto pruneStaleExtensionIndex = []() {
+      auto *root = ServiceRegistry::instance()->rootItemManager();
+      auto *index = ServiceRegistry::instance()->searchIndex();
+      if (!root || !index) return;
+
+      static constexpr std::string_view EXT_PREFIX = "ext:";
+      for (const auto &source : index->listSources()) {
+        if (!source.source.starts_with(EXT_PREFIX)) continue;
+        const auto id = EntrypointId::fromSerialized(source.source.substr(EXT_PREFIX.size()));
+        const auto *item = root->findItemById(id);
+        const bool active = item && root->itemMetadata(id).enabled && root->isIndexedInRootSearch(id);
+        if (!active) { index->clearSource(source.source); }
+      }
+    };
+
+    pruneStaleExtensionIndex();
+    QObject::connect(root, &RootItemManager::metadataChanged, root, pruneStaleExtensionIndex);
+    QObject::connect(root, &RootItemManager::itemsChanged, root, pruneStaleExtensionIndex);
   }
 
   FaviconService::initialize(new FaviconService(Omnicast::dataDir() / "favicon"));

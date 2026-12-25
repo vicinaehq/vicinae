@@ -29,6 +29,7 @@ class ExtUIService : public tsapi::AbstractUI {
   Q_OBJECT
 
   using Void = tsapi::Result<void>;
+  using HeadlessRenderCallback = std::function<void(const RenderModel &)>;
 
   struct ViewEntry {
     BaseView *baseView;
@@ -49,7 +50,21 @@ public:
     m_command->setSubtitleOverride(subtitle);
   }
 
+  void setHeadlessRenderSink(HeadlessRenderCallback sink) { m_headlessSink = std::move(sink); }
+
+  void stopHeadless() {
+    m_stopped = true;
+    m_headlessSink = nullptr;
+    m_renderQueue = {};
+    m_views.clear();
+  }
+
+  void notifyHandler(const std::string &handler, const QJsonArray &args) {
+    m_eventCore->emithandlerActivated(handler, qJsonValueToGlazeGeneric(args).get_array());
+  }
+
   Void::Future render(std::string json) override {
+    if (m_stopped) return Void::ok();
     m_renderQueue.push(std::move(json));
     processNextRender();
     return Void::ok();
@@ -57,6 +72,7 @@ public:
 
   Void::Future showToast(std::string id, std::string title, std::string message,
                          tsapi::ToastStyle style) override {
+    if (m_headlessSink) return Void::ok();
     m_toast.setToast(QString::fromStdString(title), mapToastStyle(style), QString::fromStdString(message));
     return Void::ok();
   }
@@ -64,11 +80,13 @@ public:
   Void::Future updateToast(std::string id, std::string title) override { return Void::ok(); }
 
   Void::Future hideToast(std::string id) override {
+    if (m_headlessSink) return Void::ok();
     m_toast.clear();
     return Void::ok();
   }
 
   Void::Future showHud(std::string text, bool clear_root, tsapi::PopToRootType popToRoot) override {
+    if (m_headlessSink) return Void::ok();
     m_navigation->closeWindow({
         .popToRootType = mapPopToRoot(popToRoot),
         .clearRootSearch = clear_root,
@@ -78,17 +96,20 @@ public:
   }
 
   Void::Future closeMainWindow(bool clearRoot, tsapi::PopToRootType popToRoot) override {
+    if (m_headlessSink) return Void::ok();
     using namespace std::chrono_literals;
     m_navigation->closeWindow({.popToRootType = mapPopToRoot(popToRoot), .clearRootSearch = clearRoot}, 50ms);
     return Void::ok();
   }
 
   Void::Future popToRoot(bool clearSearchBar) override {
+    if (m_headlessSink) return Void::ok();
     m_navigation->popToRoot({.clearSearch = clearSearchBar});
     return Void::ok();
   }
 
   tsapi::Result<bool>::Future confirmAlert(tsapi::ConfirmAlertPayload payload) override {
+    if (m_headlessSink || m_stopped) return tsapi::Result<bool>::ok(false);
     auto alert = new CallbackAlertWidget;
     auto promise = std::make_shared<QPromise<tsapi::Result<bool>::Type>>();
     auto future = promise->future();
@@ -116,8 +137,17 @@ public:
   }
 
   Void::Future pushView() override {
+    const bool isRootView = m_views.empty();
+    if (m_headlessSink) {
+      auto sink = isRootView ? m_headlessSink : HeadlessRenderCallback{[](const RenderModel &) {}};
+      m_views.emplace_back(ViewEntry{nullptr, std::move(sink)});
+      QTimer::singleShot(0, this, [this]() { emitviewPushed(); });
+      return Void::ok();
+    }
+
     auto notifyFn = makeNotifyFn();
     auto *host = new ExtensionViewHost(notifyFn);
+    host->setIsRootView(isRootView);
     connect(host, &ExtensionViewHost::deferredRequested, this,
             [this](const std::vector<std::string> &mount, const std::vector<std::string> &release) {
               emitdeferredRequested(mount, release);
@@ -135,11 +165,19 @@ public:
   }
 
   Void::Future popView() override {
+    if (m_headlessSink) {
+      if (m_views.size() > 1) {
+        m_views.pop_back();
+        emitviewPoped();
+      }
+      return Void::ok();
+    }
     m_navigation->popCurrentView();
     return Void::ok();
   }
 
   Void::Future setSearchText(std::string text) override {
+    if (m_headlessSink) return Void::ok();
     m_navigation->setSearchText(QString::fromStdString(text));
     return Void::ok();
   }
@@ -154,6 +192,7 @@ public:
   }
 
   tsapi::Result<void>::Future sendDesktopNotification(tsapi::DesktopNotificationPayload data) override {
+    if (m_headlessSink || m_stopped) return Void::ok();
     QString title = QString::fromStdString(data.title);
     QString body = QString::fromStdString(data.body);
     auto urgency = mapNotificationUrgency(data.urgency);
@@ -187,12 +226,14 @@ public:
 private slots:
   void modelCreated() {
     m_renderInFlight = false;
+    if (m_stopped) return;
     auto models = m_modelWatcher.result();
 
     for (size_t i = 0; i < models.items.size() && i < m_views.size(); ++i) {
       const auto &model = models.items[i];
-      const auto &entry = m_views[i];
-      if (model.dirty) entry.renderFn(model.root);
+      const auto renderFn = m_views[i].renderFn;
+      if (model.dirty && renderFn) renderFn(model.root);
+      if (m_stopped) return;
     }
 
     processNextRender();
@@ -210,7 +251,7 @@ private slots:
 
 private:
   void processNextRender() {
-    if (m_renderInFlight || m_renderQueue.empty()) return;
+    if (m_stopped || m_renderInFlight || m_renderQueue.empty()) return;
 
     auto json = std::move(m_renderQueue.front());
     m_renderQueue.pop();
@@ -295,6 +336,7 @@ private:
   }
 
   std::vector<ViewEntry> m_views;
+  HeadlessRenderCallback m_headlessSink;
   std::queue<std::string> m_renderQueue;
   // only touched by the task that parses a render, and a single one of those runs at a time
   std::shared_ptr<RenderTree> m_renderTree = std::make_shared<RenderTree>();
@@ -302,6 +344,7 @@ private:
   // a parsed render is only done once applied: the watcher stops running before modelCreated is called,
   // and giving it a new future in between would discard the result
   bool m_renderInFlight = false;
+  bool m_stopped = false;
   NavigationController *m_navigation;
   std::shared_ptr<ExtensionCommand> m_command;
   tsapi::AbstractEventCore *m_eventCore;

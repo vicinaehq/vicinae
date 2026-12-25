@@ -183,6 +183,109 @@ struct AiAskResponse {
   model: string;
 };
 
+enum IndexActionType {
+  OpenUrl,
+  OpenPath,
+  CopyText,
+  PasteText,
+  RevealPath,
+  LaunchCommand,
+  Deeplink
+};
+
+struct IndexAction {
+  type: IndexActionType;
+  target: string;
+  title?: string;
+  app?: string;
+  fallbackText?: string;
+  concealed?: bool;
+};
+
+struct IndexItemInput {
+  id: string;
+  title: string;
+  subtitle?: string;
+  keywords?: string[];
+  icon?: string;
+  action: IndexAction;
+  updatedAt?: double;
+};
+
+struct IndexUpsertRequest {
+  source: string;
+  sourceName?: string;
+  sourceIcon?: string;
+  items: IndexItemInput[];
+  replace?: bool;
+};
+
+struct IndexUpsertResponse {
+  upserted: uint;
+  removed: uint;
+};
+
+struct IndexDeleteRequest {
+  source: string;
+  ids: string[];
+};
+
+struct IndexDeleteResponse {
+  deleted: uint;
+};
+
+struct IndexClearSourceRequest {
+  source: string;
+};
+
+struct IndexClearSourceResponse {
+  deleted: uint;
+};
+
+struct IndexSourceInfo {
+  source: string;
+  name: string;
+  icon?: string;
+  itemCount: uint;
+  updatedAt: double;
+};
+
+struct IndexListSourcesResponse {
+  sources: IndexSourceInfo[];
+};
+
+struct IndexQueryRequest {
+  query: string;
+  source?: string;
+  limit?: uint;
+};
+
+struct IndexQueryItem {
+  id: string;
+  source: string;
+  sourceName: string;
+  title: string;
+  subtitle?: string;
+  icon?: string;
+  action: IndexAction;
+  score: double;
+};
+
+struct IndexQueryResponse {
+  items: IndexQueryItem[];
+};
+
+struct IndexRefreshRequest {
+  entrypoint: string;
+  timeoutMs?: uint;
+};
+
+struct IndexRefreshResponse {
+  source: string;
+  upserted: uint;
+  removed: uint;
+};
+
 service Ipc {
   fn ping() => PingResponse;
   fn deeplink(req: DeeplinkRequest) => DeeplinkResponse;
@@ -206,6 +309,14 @@ service Ipc {
 
   fn mcpSend(message: string) => void;
   event mcpMessage(message: string);
+
+  // push-to-index root search entries
+  fn indexUpsert(req: IndexUpsertRequest) => IndexUpsertResponse;
+  fn indexDelete(req: IndexDeleteRequest) => IndexDeleteResponse;
+  fn indexClearSource(req: IndexClearSourceRequest) => IndexClearSourceResponse;
+  fn indexListSources() => IndexListSourcesResponse;
+  fn indexQuery(req: IndexQueryRequest) => IndexQueryResponse;
+  fn indexRefresh(req: IndexRefreshRequest) => IndexRefreshResponse;
 
   // implemented by the browser extension
   client fn browserFocusTab(tabId: int) => void;

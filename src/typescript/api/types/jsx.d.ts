@@ -10,6 +10,7 @@ import type {
 	SerializedImageLike,
 } from "../src";
 import type { ClipboardContent } from "../src/api/proto/api";
+import type { PrimaryActionProp } from "../src/api/components/primary-action";
 
 type BaseFormField = {
 	onBlur?: Function;
@@ -70,6 +71,7 @@ declare module "react" {
 					  };
 				keywords?: string[];
 				dragContent?: ClipboardContent;
+				primaryAction?: PrimaryActionProp;
 				accessories?: List.Item.SerializedAccessory[];
 				active?: boolean;
 				children?: React.ReactNode;
@@ -113,6 +115,7 @@ declare module "react" {
 				tooltip?: string;
 				keywords?: string[];
 				dragContent?: ClipboardContent;
+				primaryAction?: PrimaryActionProp;
 				accessory?: {
 					icon?: SerializedImageLike;
 					tooltip?: string | null;
