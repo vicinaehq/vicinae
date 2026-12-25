@@ -65,8 +65,14 @@ std::unique_ptr<QMimeData> mimeDataForSelection(const ClipboardSelection &select
   }
 
   // Qt derives the X11 text targets (UTF8_STRING, STRING...) from text/plain
-  if (data->hasFormat("text/plain")) return data;
-  if (auto text = plainTextForSelection(selection)) data->setText(*text);
+  if (!data->hasFormat("text/plain")) {
+    if (auto text = plainTextForSelection(selection)) data->setText(*text);
+  }
+
+  // Some Wayland clients, such as Firefox, only paste plain text that advertises a UTF-8 charset.
+  if (data->hasFormat("text/plain") && !data->hasFormat("text/plain;charset=utf-8")) {
+    data->setData("text/plain;charset=utf-8", data->data("text/plain"));
+  }
 
   return data;
 }
