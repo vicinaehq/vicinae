@@ -909,8 +909,12 @@ oss << serializeEventParams(s->name, e);
         oss << "\t\t" << (firstMethod ? "if" : "} else if") << " (req.method == " << std::quoted(methodId)
             << ") {\n";
         firstMethod = false;
-        oss << "\t\t\t" << getMethodParamName(s->name, m.name) << " payload;\n";
-        oss << "\t\t\t[[maybe_unused]] auto res = glz::read_json(payload, req.params.str);\n";
+        oss << "\t\t\t" << getMethodParamName(s->name, m.name) << " payload{};\n";
+        oss << "\t\t\tauto params = std::string_view{req.params.str};\n";
+        oss << "\t\t\tif (auto error = glz::read_json(payload, params.empty() ? \"{}\" : params)) {\n";
+        oss << "\t\t\t\tm_transport.replyError(req.id, \"Invalid parameters\");\n";
+        oss << "\t\t\t\treturn;\n";
+        oss << "\t\t\t}\n";
         oss << "\t\t\t" << "handleResult(req.id, req.method, sentAt, " << "m_" << s->name << "->" << m.name
             << "(";
         for (const auto &[idx, param] : m.params | vicinae::enumerate) {

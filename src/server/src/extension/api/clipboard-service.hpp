@@ -21,13 +21,13 @@ public:
   }
 
   Void::Future clear() override {
-    QGuiApplication::clipboard()->clear();
+    m_clipboard.clear();
     return Void::ok();
   }
 
-  tsapi::Result<tsapi::ClipboardContent>::Future readContent() override {
-    auto rc = ClipboardService::readContent();
-    tsapi::ClipboardContent result;
+  tsapi::Result<tsapi::ClipboardReadContent>::Future readContent() override {
+    auto rc = m_clipboard.readContent();
+    tsapi::ClipboardReadContent result;
 
     result.text = rc.text.toStdString();
     if (rc.html) result.html = rc.html->toStdString();
@@ -38,8 +38,24 @@ public:
         result.urls->emplace_back(url.toString().toStdString());
     }
 
-    return tsapi::Result<tsapi::ClipboardContent>::ok(std::move(result));
+    result.observedAt =
+        rc.observedAt.transform([](std::int64_t value) { return static_cast<double>(value); });
+    return tsapi::Result<tsapi::ClipboardReadContent>::ok(std::move(result));
   }
+
+  tsapi::Result<tsapi::ClipboardHistoryPage>::Future listHistory(std::optional<std::string> cursor,
+                                                                 std::optional<std::uint32_t> limit) override;
+  tsapi::Result<tsapi::ClipboardHistoryReadResult>::Future
+  readHistory(std::string id, std::optional<std::vector<std::string>> mimeTypes) override;
+  tsapi::Result<bool>::Future copyHistory(std::string id) override;
+  tsapi::Result<tsapi::ClipboardHistoryInsertResult>::Future
+  insertHistory(tsapi::ClipboardHistoryInsert entry) override;
+  tsapi::Result<bool>::Future
+  updateHistory(std::string id, tsapi::ClipboardHistoryUpdate patch,
+                std::optional<tsapi::ClipboardHistoryMutationOrigin> origin) override;
+  tsapi::Result<bool>::Future
+  removeHistory(std::string id, std::optional<tsapi::ClipboardHistoryMutationOrigin> origin) override;
+  Void::Future setHistoryEvents(bool enabled) override;
 
 private:
   static Clipboard::Content parseContent(const tsapi::ClipboardContent &content) {
@@ -61,4 +77,5 @@ private:
 
   ClipboardService &m_clipboard;
   PasteService &m_paste;
+  QMetaObject::Connection m_historyConnection;
 };

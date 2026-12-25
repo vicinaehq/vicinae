@@ -76,10 +76,9 @@ AI::AbstractTool::RawToolTask SearchClipboardTool::runRaw(std::string_view argum
                   .id = entry.id.toStdString(),
                   .kind = entry.kind,
                   .preview = entry.textPreview.toStdString(),
-                  .copied_at = QDateTime::fromSecsSinceEpoch(static_cast<qint64>(entry.updatedAt))
-                                   .toString(Qt::ISODate)
-                                   .toStdString(),
-                  .pinned = entry.pinnedAt != 0,
+                  .copied_at =
+                      QDateTime::fromSecsSinceEpoch(entry.updatedAt).toString(Qt::ISODate).toStdString(),
+                  .pinned = entry.pinnedAt.has_value(),
                   .url_host = entry.urlHost.transform([](const QString &host) { return host.toStdString(); }),
               });
             }

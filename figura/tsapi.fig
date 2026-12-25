@@ -194,15 +194,115 @@ struct ClipboardContent {
   urls?: string[];
 };
 
+struct ClipboardReadContent {
+  text?: string;
+  html?: string;
+  urls?: string[];
+  observedAt?: double;
+};
+
 struct ClipboardOptions {
   concealed: bool;
+};
+
+enum ClipboardHistoryKind { Unknown, Text, Link, Image, File };
+enum ClipboardHistoryOperation { Inserted, Updated, Removed };
+enum ClipboardHistoryOrigin { Capture, Import, Local, Eviction };
+enum ClipboardHistoryField { Offers, Recency, Pin, Keywords, GeneratedMetadata };
+enum ClipboardHistoryMutationOrigin { Local, Import };
+
+struct ClipboardHistoryInfo {
+  id: string;
+  createdAt: double;
+  updatedAt: double;
+  pinnedAt?: double;
+  sourceApp?: string;
+  preferredMimeType: string;
+  kind: ClipboardHistoryKind;
+  textPreview: string;
+  keywords: string;
+  keywordsGenerated: bool;
+  contentHash: string;
+};
+
+struct ClipboardHistoryOfferInfo {
+  mimeType: string;
+  size: double;
+  md5sum: string;
+};
+
+struct ClipboardHistoryOfferData {
+  mimeType: string;
+  md5sum: string;
+  base64: string;
+};
+
+struct ClipboardHistorySummary {
+  info: ClipboardHistoryInfo;
+  offers: ClipboardHistoryOfferInfo[];
+};
+
+struct ClipboardHistoryPage {
+  entries: ClipboardHistorySummary[];
+  nextCursor?: string;
+};
+
+struct ClipboardHistoryEntry {
+  info: ClipboardHistoryInfo;
+  offers: ClipboardHistoryOfferData[];
+};
+
+struct ClipboardHistoryReadResult {
+  entry?: ClipboardHistoryEntry;
+};
+
+struct ClipboardHistoryOfferInput {
+  mimeType: string;
+  base64: string;
+};
+
+struct ClipboardHistoryInsert {
+  offers: ClipboardHistoryOfferInput[];
+  sourceApp?: string;
+  createdAt?: double;
+  updatedAt?: double;
+  pinnedAt?: double;
+  keywords?: string;
+};
+
+struct ClipboardHistoryInsertResult {
+  id: string;
+  inserted: bool;
+};
+
+struct ClipboardHistoryUpdate {
+  offers?: ClipboardHistoryOfferInput[];
+  updatedAt?: double;
+  pinnedAt?: double;
+  clearPin?: bool;
+  keywords?: string;
+};
+
+struct ClipboardHistoryChange {
+  operation: ClipboardHistoryOperation;
+  selectionIds: string[];
+  origin: ClipboardHistoryOrigin;
+  fields: ClipboardHistoryField[];
 };
 
 service Clipboard {
   fn copy(content: ClipboardContent, options: ClipboardOptions) => void;
   fn paste(content: ClipboardContent) => void;
   fn clear() => void;
-  fn readContent() => ClipboardContent;
+  fn readContent() => ClipboardReadContent;
+  fn listHistory(cursor?: string, limit?: uint) => ClipboardHistoryPage;
+  fn readHistory(id: string, mimeTypes?: string[]) => ClipboardHistoryReadResult;
+  fn copyHistory(id: string) => bool;
+  fn insertHistory(entry: ClipboardHistoryInsert) => ClipboardHistoryInsertResult;
+  fn updateHistory(id: string, patch: ClipboardHistoryUpdate, origin?: ClipboardHistoryMutationOrigin) => bool;
+  fn removeHistory(id: string, origin?: ClipboardHistoryMutationOrigin) => bool;
+  fn setHistoryEvents(enabled: bool) => void;
+  event historyChanged(change: ClipboardHistoryChange);
 }
 
 // Storage
