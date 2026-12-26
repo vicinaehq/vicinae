@@ -125,7 +125,7 @@ void ExtensionFormModel::setFilePaths(int index, const QVariantList &paths) {
     emit dataChanged(createIndex(index, 0), createIndex(index, 0), {ValueRole});
   }
 
-  if (item.onChange) { m_notify(toQ(*item.onChange), QJsonArray{arr}); }
+  if (item.onChange) { m_notify(toQ(*item.onChange), QJsonArray{QJsonValue(arr)}); }
 }
 
 void ExtensionFormModel::dropdownSearchTextChanged(int index, const QString &text) {
