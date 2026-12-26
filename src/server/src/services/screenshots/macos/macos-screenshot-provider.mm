@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QMimeDatabase>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <algorithm>
 #include <array>
@@ -26,6 +27,8 @@ namespace {
 
 constexpr std::size_t FIRST_PAGE_SIZE = 24;
 constexpr int RESCAN_DEBOUNCE_MS = 150;
+constexpr auto CAPTURE_SUFFIXES =
+    std::to_array<QStringView>({u"png", u"jpg", u"jpeg", u"heic", u"tiff", u"gif", u"bmp", u"mov", u"mp4"});
 
 struct Candidate {
   std::filesystem::path path;
@@ -66,14 +69,26 @@ QDateTime fromTimespec(const timespec &time) {
   return QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time.tv_sec) * 1000 + time.tv_nsec / 1'000'000);
 }
 
+// macOS does not always tag captures with metadata attributes, so also accept the default
+// "<name> <date> <time>" file naming. Only the digits are matched since the words are localized.
+bool hasCaptureFileName(const QFileInfo &file, const QRegularExpression &pattern) {
+  const auto suffix = file.suffix();
+  return std::ranges::any_of(
+             CAPTURE_SUFFIXES,
+             [&](QStringView known) { return suffix.compare(known, Qt::CaseInsensitive) == 0; }) &&
+         pattern.match(file.completeBaseName()).hasMatch();
+}
+
 // Screenshots in the capture folder, newest first. Only reads directory entries and extended attributes.
 std::vector<Candidate> listDirectory(const QString &directory) {
+  const QRegularExpression captureName(
+      QStringLiteral(R"(^\S.* \d{4}-\d{2}-\d{2}\D+\d{1,2}[.:]\d{2}[.:]\d{2})"));
   const auto files = QDir(directory).entryInfoList(QDir::Files | QDir::Readable | QDir::NoSymLinks);
   std::vector<Candidate> candidates;
   candidates.reserve(files.size());
   for (const auto &file : files) {
     const auto path = file.absoluteFilePath();
-    if (!hasCaptureAttribute(path)) continue;
+    if (!hasCaptureFileName(file, captureName) && !hasCaptureAttribute(path)) continue;
     auto createdAt = file.birthTime();
     if (!createdAt.isValid()) createdAt = file.lastModified();
     candidates.emplace_back(Candidate{.path = path.toStdString(), .createdAt = createdAt});
