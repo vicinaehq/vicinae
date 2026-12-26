@@ -1,52 +1,58 @@
-.cache
+# --- Build output ---
 /build
 /build-*
-.vscode
-CMakeUserPresets.json
-.tmp
-extension-manager/runtime/node_modules
 /cmake-build-debug
 /CMakeFiles
-/.idea
-/vgcore*
-.env
-.direnv
-.DS_Store
-
-*.tar.gz
-!extra/icons/vicinae-icon-theme.tar.gz
-/dist
-
 __cmake*
-*.tgz
-
+CMakeUserPresets.json
 /qt6
-**/.qmlls.ini
 
+# --- Dependencies ---
+extension-manager/runtime/node_modules
+
+# --- Packaging and release artifacts ---
+/dist
+/dist-test
 /AppDir
 *AppImage
+*.tgz
+*.tar.gz
+!extra/icons/vicinae-icon-theme.tar.gz
 
+# --- Nix ---
 /result
 
+# --- Environment and secrets ---
+.env
+.envrc.local
+.direnv
+
+# --- Editors, IDEs and language servers ---
+.vscode
+/.idea
+.cache
+**/.qmlls.ini
+
+# --- Debugging and profiling ---
+/vgcore*
 heaptrack*
 
+# --- AI tooling ---
 .claude/*
 !.claude/CLAUDE.md
-
-# you can symlink AGENTS.md yourself
+# You can symlink AGENTS.md yourself
 /CLAUDE.md
-
-.omx/
 .codex/
+.omx/
 .gitnexus/
 
+# --- Local working files ---
+.tmp
 /tmp
-
-/internal-docs
-
-
 .worktrees
-.envrc.local
-
+/internal-docs
 # Local translation tooling (stored, not part of translation PRs)
 BACKUP/
+
+# --- OS ---
+.DS_Store
