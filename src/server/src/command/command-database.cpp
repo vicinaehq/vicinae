@@ -66,8 +66,5 @@ CommandDatabase::CommandDatabase(const ServiceRegistry &services) {
 #endif
 
   registerRepository<MediaExtension>();
-
-#ifdef Q_OS_UNIX
   registerRepository<SystemExtension>();
-#endif
 }
