@@ -111,7 +111,6 @@ echo "==> macdeployqt"
 macdeployqt "$BUNDLE" -qmldir="$SRC_DIR/src/server/src/ui/qml" -verbose=2
 
 # we prune all the frameworks and modules we don't need
-# in particular, we prune the default openssl-backed tls backend because we want to force QT to use SecureTransport
 PRUNE_FRAMEWORKS=(
   QtSql QtWidgets QtLabsFolderListModel QtQmlLocalStorage QtQmlXmlListModel
   QtQuickParticles
@@ -140,7 +139,6 @@ rm -f "$BUNDLE/Contents/PlugIns/imageformats/libqtga.dylib" \
 
 rm -rf "$BUNDLE/Contents/PlugIns/sqldrivers" \
        "$BUNDLE/Contents/PlugIns/styles" \
-       "$BUNDLE/Contents/PlugIns/tls/libqopensslbackend.dylib" \
        "$BUNDLE/Contents/PlugIns/quick/libparticlesplugin.dylib" \
        "$BUNDLE/Contents/PlugIns/quick/libqmlfolderlistmodelplugin.dylib" \
        "$BUNDLE/Contents/PlugIns/quick/libqmlxmllistmodelplugin.dylib" \
@@ -161,6 +159,25 @@ rm -rf "$BUNDLE/Contents/PlugIns/sqldrivers" \
        "$BUNDLE/Contents/Resources/qml/QtQuick/Controls/macOS" \
        "$BUNDLE/Contents/Resources/qml/QtQuick/Controls/iOS" \
        "$BUNDLE/Contents/Resources/qml/QtQuick/Controls/FluentWinUI3"
+
+# Qt's openssl tls backend dlopens these from Frameworks/ and falls back to
+# SecureTransport (no TLS 1.3) when they are missing
+bundle_openssl() {
+  local dir="$HOME/Qt/openssl/3.5.10"
+  if [[ ! -f "$dir/lib/libssl.3.dylib" || ! -f "$dir/lib/libcrypto.3.dylib" ]]; then
+    echo "macdeploy.sh: OpenSSL not found under $dir (run 'make mac-deps')" >&2
+    exit 1
+  fi
+
+  echo "==> bundling OpenSSL"
+  # dylibbundler only rewrites the id of libraries it copies itself
+  for lib in libssl.3.dylib libcrypto.3.dylib; do
+    cp "$dir/lib/$lib" "$BUNDLE/Contents/Frameworks/"
+    install_name_tool -id "@executable_path/../Frameworks/$lib" "$BUNDLE/Contents/Frameworks/$lib"
+  done
+}
+
+bundle_openssl
 
 # official Qt ships universal binaries; we only target Apple Silicon
 echo "==> thin to arm64"
