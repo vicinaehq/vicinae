@@ -7,6 +7,7 @@
 #include <QMimeDatabase>
 #include <QString>
 #include <QVariantList>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <vector>
@@ -20,6 +21,7 @@ inline QUrl componentUrl(QStringView name) {
 }
 
 inline constexpr int64_t MAX_PREVIEW_SIZE = 2 * 1024 * 1024;
+inline constexpr std::size_t MAX_PREVIEW_ENTRIES = 1000;
 
 struct FilePreviewContent {
   QString mimeType;
@@ -28,6 +30,7 @@ struct FilePreviewContent {
 };
 
 FilePreviewContent resolveFilePreview(const std::filesystem::path &path, QMimeDatabase &mimeDb);
+QVariantList resolveDirectoryPreview(const std::filesystem::path &path);
 
 QVariantList metadataToVariantList(const MetadataModel &metadata);
 QVariantList accessoriesToVariantList(const AccessoryList &accessories);

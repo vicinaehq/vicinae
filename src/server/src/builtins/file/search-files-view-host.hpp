@@ -6,6 +6,7 @@
 #include "services/files-service/abstract-file-indexer.hpp"
 #include <QStringList>
 #include <QTimer>
+#include <QVariantList>
 #include <qfuturewatcher.h>
 #include <qmimedatabase.h>
 
@@ -20,6 +21,7 @@ class SearchFilesViewHost : public ListViewHost {
   Q_PROPERTY(QString detailLastModified READ detailLastModified NOTIFY detailChanged)
   Q_PROPERTY(QString detailImageSource READ detailImageSource NOTIFY detailChanged)
   Q_PROPERTY(QString detailTextContent READ detailTextContent NOTIFY detailChanged)
+  Q_PROPERTY(QVariantList detailDirectoryEntries READ detailDirectoryEntries NOTIFY detailChanged)
   Q_PROPERTY(CompletionModel *categoryFilterModel READ categoryFilterModel CONSTANT)
   Q_PROPERTY(int currentCategoryFilter READ currentCategoryFilter NOTIFY currentCategoryFilterChanged)
 
@@ -42,6 +44,7 @@ public:
   QString detailLastModified() const { return m_detailLastModified; }
   QString detailImageSource() const { return m_detailImageSource; }
   QString detailTextContent() const { return m_detailTextContent; }
+  QVariantList detailDirectoryEntries() const { return m_detailDirectoryEntries; }
   CompletionModel *categoryFilterModel() { return &m_categoryFilterModel; }
   int currentCategoryFilter() const { return m_currentCategoryFilter; }
 
@@ -82,6 +85,7 @@ private:
   QString m_detailLastModified;
   QString m_detailImageSource;
   QString m_detailTextContent;
+  QVariantList m_detailDirectoryEntries;
   CompletionModel m_categoryFilterModel{this};
   int m_currentCategoryFilter = 0;
 };

@@ -2,10 +2,15 @@
 #include "theme/theme.hpp"
 #include "theme/theme-file.hpp"
 #include "utils/utils.hpp"
+#include <QCollator>
 #include <QFile>
 #include <qcontainerfwd.h>
+#include <algorithm>
 #include <cstddef>
 #include <ranges>
+#include <system_error>
+#include <tuple>
+#include <vector>
 
 namespace qml {
 
@@ -25,6 +30,50 @@ FilePreviewContent resolveFilePreview(const std::filesystem::path &path, QMimeDa
     }
   } else {
     result.imageSource = imageSourceFor(ImageURL::fileIcon(path));
+  }
+
+  return result;
+}
+
+QVariantList resolveDirectoryPreview(const std::filesystem::path &path) {
+  namespace fs = std::filesystem;
+
+  struct Entry {
+    fs::path path;
+    QString name;
+    bool isFile;
+    bool isHidden;
+  };
+
+  std::vector<Entry> entries;
+  std::error_code ec;
+
+  for (fs::directory_iterator it(path, ec), end; it != end && entries.size() < MAX_PREVIEW_ENTRIES;
+       it.increment(ec)) {
+    std::error_code statusEc;
+    auto name = QString::fromStdString(it->path().filename().string());
+    bool const isHidden = name.startsWith('.');
+    entries.emplace_back(it->path(), std::move(name), !it->is_directory(statusEc), isHidden);
+  }
+
+  QCollator collator;
+  collator.setNumericMode(true);
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+
+  std::ranges::sort(entries, [&](const Entry &a, const Entry &b) {
+    auto const group = [](const Entry &entry) { return std::tie(entry.isFile, entry.isHidden); };
+    if (group(a) != group(b)) return group(a) < group(b);
+    return collator.compare(a.name, b.name) < 0;
+  });
+
+  QVariantList result;
+  result.reserve(static_cast<qsizetype>(entries.size()));
+
+  for (const auto &entry : entries) {
+    result.append(QVariantMap{
+        {QStringLiteral("name"), entry.name},
+        {QStringLiteral("icon"), imageSourceFor(ImageURL::fileIcon(entry.path))},
+    });
   }
 
   return result;

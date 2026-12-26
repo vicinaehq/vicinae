@@ -55,6 +55,7 @@ Item {
                 anchors.fill: parent
                 imageSource: root.host.detailImageSource
                 textContent: root.host.detailTextContent
+                directoryEntries: root.host.detailDirectoryEntries
                 mimeType: root.host.detailMimeType
             }
         }
