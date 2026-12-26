@@ -1,0 +1,77 @@
+# Vicinae theme based on the macOS light appearance.
+# The accent palette is Apple's macOS system colors, Accessible variant, Aqua column. The
+# Default variant is what a Mac shows out of the box, but its yellow (#FFCC00) and cyan
+# (#55BEF0) are unreadable as text on a near-white surface, which is what Accessible exists
+# for. The window tint keeps Default's system blue so it matches a Mac's starting accent color.
+# Apple publishes no values for the window and control surfaces and asks apps to read them
+# through AppKit, so each surface below names the AppKit color it stands in for.
+
+[meta]
+name = "macOS Light"
+description = "macOS light appearance palette"
+variant = "light"
+inherits = "vicinae-light"
+
+[colors.core]
+accent = "#007AFF"                  # systemBlueColor, Default variant
+accent_foreground = "#FFFFFF"
+background = "#F5F5F5"              # controlBackgroundColor
+foreground = "#D9000000"            # labelColor
+secondary_background = "#ECECEC"    # windowBackgroundColor
+border = "#D4D4D8"                  # separatorColor
+
+[colors.accents]
+blue = "#0040DD"
+green = "#007D1B"
+magenta = "#D30F45"                 # systemPinkColor
+orange = "#C93400"
+red = "#D70015"
+yellow = "#A05A00"
+cyan = "#0071A4"
+purple = "#AD44AB"
+
+[colors.main_window]
+border = "#B8B8BC"
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "#B8B8BC"
+
+[colors.shortcut]
+border = "#C8C8CC"
+
+[colors.text]
+muted = "#80000000"                 # secondaryLabelColor
+danger = "#D70015"
+success = "#007D1B"
+placeholder = "#66000000"           # placeholderTextColor, which sits above tertiaryLabelColor
+# selectedTextBackgroundColor, the pale blue macOS has used for selected text for years.
+selection = { background = "#B3D7FF", foreground = "#000000" }
+
+[colors.text.links]
+default = "colors.core.accent"
+
+[colors.input]
+background = "#FFFFFF"              # textBackgroundColor
+border = "#D4D4D8"
+border_focus = "colors.core.accent"
+border_error = "#D70015"
+
+[colors.button.primary]
+background = "#FFFFFF"              # controlColor
+foreground = "#D9000000"
+hover = { background = "#F0F0F2" }
+focus = { outline = "colors.core.accent" }
+
+[colors.list.item.selection]
+background = "#E0E0E2"
+foreground = "#D9000000"
+
+[colors.grid.item]
+background = "#ECECEC"
+hover = { outline = "colors.core.accent" }
+selection = { outline = "colors.core.accent" }
+
+[colors.loading]
+bar = "colors.core.accent"
+spinner = "#D9000000"
