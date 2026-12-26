@@ -14,15 +14,19 @@ void ScreenshotsViewHost::initialize() {
   auto service = context()->services->screenshots();
   connect(service, &ScreenshotService::loadingChanged, this,
           [this, service] { setLoading(service->isLoading()); });
+  connect(service, &ScreenshotService::itemsChanged, this,
+          [this, service] { m_model.setItems(service->items()); });
   connect(service, &ScreenshotService::refreshed, this, [this, service] {
-    m_model.setItems(service->items());
     if (service->error()) context()->services->toastService()->failure(*service->error());
   });
 }
 
 void ScreenshotsViewHost::loadInitialData() {
+  auto service = context()->services->screenshots();
   m_model.setFilter(searchText());
-  context()->services->screenshots()->refresh();
+  m_model.setItems(service->items());
+  service->refresh();
+  setLoading(service->isLoading());
 }
 
 void ScreenshotsViewHost::onReactivated() { context()->services->screenshots()->refresh(); }
