@@ -343,6 +343,7 @@ set(SRCS
 	${EXTRA_PATH}/extension-boilerplate/boilerplate.qrc
 
 	./icons/icons.qrc
+	./command-icons/command-icons.qrc
 
 	./database/vicinae/migrations.qrc
 	./database/clipboard/migrations.qrc

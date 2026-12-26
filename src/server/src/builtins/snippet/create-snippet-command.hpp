@@ -3,15 +3,12 @@
 #include "ui/image/url.hpp"
 #include "command/single-view-command-context.hpp"
 #include "builtins/snippet/snippet-form-view-host.hpp"
+#include "ui/image/command-icon.hpp"
 
 class CreateSnippetCommand : public BuiltinViewCommand<SnippetFormViewHost> {
   QString id() const override { return "create"; }
   QString name() const override {
     return QCoreApplication::translate("CreateSnippetCommand", "Create Snippet");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Snippets)
-        .setBackgroundTint(SemanticColor::Orange)
-        .setBadge(BuiltinIcon::Plus);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("snippets-create"); }
 };

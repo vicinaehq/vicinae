@@ -14,7 +14,9 @@
 #include "ui/image/win-file-icon-loader.hpp"
 #endif
 #include <QBuffer>
+#include <QByteArrayView>
 #include <QCoreApplication>
+#include <QFile>
 #include <QFontMetricsF>
 #include <QFutureWatcher>
 #include <QGuiApplication>
@@ -356,6 +358,19 @@ static QColor clampTileTone(const QColor &bg) {
   return QColor::fromHslF(h, s, l, a);
 }
 
+static QColor shifted(const QColor &c, float dh, float ds, float dl) {
+  float h, s, l, a;
+  c.getHslF(&h, &s, &l, &a);
+  if (h < 0.f) h = 0.f;
+  h = std::fmod(h + dh + 1.f, 1.f);
+  s = std::clamp(s + ds, 0.f, 1.f);
+  l = std::clamp(l + dl, 0.f, 1.f);
+  return QColor::fromHslF(h, s, l, a);
+}
+
+static QColor tileTop(const QColor &tile) { return shifted(tile, 0.025f, -0.03f, 0.10f); }
+static QColor tileBottom(const QColor &tile) { return shifted(tile, -0.015f, 0.06f, -0.05f); }
+
 static void applyBackdrop(QImage &image, const QSize &size, const QColor &tile) {
   QImage canvas(size, QImage::Format_ARGB32_Premultiplied);
   canvas.fill(Qt::transparent);
@@ -367,19 +382,9 @@ static void applyBackdrop(QImage &image, const QSize &size, const QColor &tile) 
   int const side = qMin(size.width(), size.height());
   qreal const radius = side * 0.25;
 
-  auto shifted = [](const QColor &c, float dh, float ds, float dl) {
-    float h, s, l, a;
-    c.getHslF(&h, &s, &l, &a);
-    if (h < 0.f) h = 0.f;
-    h = std::fmod(h + dh + 1.f, 1.f);
-    s = std::clamp(s + ds, 0.f, 1.f);
-    l = std::clamp(l + dl, 0.f, 1.f);
-    return QColor::fromHslF(h, s, l, a);
-  };
-
   QLinearGradient gradient(tileRect.topLeft(), tileRect.bottomLeft());
-  gradient.setColorAt(0, shifted(tile, 0.025f, -0.03f, 0.10f));
-  gradient.setColorAt(1, shifted(tile, -0.015f, 0.06f, -0.05f));
+  gradient.setColorAt(0, tileTop(tile));
+  gradient.setColorAt(1, tileBottom(tile));
   painter.setBrush(gradient);
   painter.setPen(Qt::NoPen);
   painter.drawRoundedRect(tileRect, radius, radius);
@@ -429,6 +434,85 @@ void applyPostTransforms(QImage &image, const QColor &fg, const QColor &bg, cons
   case OmniPainter::NoMask:
     break;
   }
+}
+
+CommandIconPalette CommandIconPalette::current() {
+  const auto &theme = ThemeService::instance().theme();
+  return {.red = theme.resolve(SemanticColor::Red),
+          .orange = theme.resolve(SemanticColor::Orange),
+          .accent = theme.resolve(SemanticColor::Accent),
+          .green = theme.resolve(SemanticColor::Green),
+          .cyan = theme.resolve(SemanticColor::Cyan),
+          .blue = theme.resolve(SemanticColor::Blue),
+          .purple = theme.resolve(SemanticColor::Purple)};
+}
+
+QString CommandIconPalette::cacheKey() const {
+  QString key;
+  for (const QColor &color : {red, orange, accent, green, cyan, blue, purple})
+    key += color.name(QColor::HexRgb);
+  return key;
+}
+
+static QColor commandIconTint(QByteArrayView name, const CommandIconPalette &palette) {
+  if (name == "red") return palette.red;
+  if (name == "orange") return palette.orange;
+  if (name == "accent") return palette.accent;
+  if (name == "green") return palette.green;
+  if (name == "cyan") return palette.cyan;
+  if (name == "blue") return palette.blue;
+  if (name == "purple") return palette.purple;
+  return QColor(128, 132, 138);
+}
+
+// A flat glyph can switch to a dark fill on a bright tile; an illustration
+// cannot. Darken the tile instead until a white glyph reads on it.
+static QColor commandIconTone(const QColor &tint) {
+  static constexpr double GLYPH_CONTRAST = 3.6;
+  float h, s, l, a;
+  clampTileTone(tint).getHslF(&h, &s, &l, &a);
+  if (h < 0.f) h = 0.f;
+  while (l > 0.2f && ContrastHelper::getContrastRatio(Qt::white, QColor::fromHslF(h, s, l)) < GLYPH_CONTRAST)
+    l -= 0.01f;
+  return QColor::fromHslF(h, s, l);
+}
+
+// A command icon declares every tint-dependent colour as an XML entity in its
+// DOCTYPE, along with the name of the tint it wants. Restating that block for
+// the active theme recolours the icon; the arithmetic mirrors neutral() in
+// scripts/icon-studio/src/styles.mjs.
+static void retintCommandIcon(QByteArray &svg, const CommandIconPalette &palette) {
+  static constexpr QByteArrayView TINT_DECLARATION = "<!ENTITY tint \"";
+  qsizetype const start = svg.indexOf("<!DOCTYPE");
+  qsizetype const end = svg.indexOf("]>", start);
+  qsizetype const tintStart = svg.indexOf(TINT_DECLARATION, start);
+  if (start < 0 || end < 0 || tintStart < 0 || tintStart > end) return;
+
+  qsizetype const nameStart = tintStart + TINT_DECLARATION.size();
+  QByteArrayView const tintName =
+      QByteArrayView(svg).sliced(nameStart, svg.indexOf('"', nameStart) - nameStart);
+  QColor const tone = commandIconTone(commandIconTint(tintName, palette));
+  auto towardsWhite = [&tone](float amount) {
+    auto channel = [amount](int value) { return qRound(255 + (value - 255) * amount); };
+    return QColor(channel(tone.red()), channel(tone.green()), channel(tone.blue()));
+  };
+  auto entity = [](const char *name, const QColor &color) {
+    return QByteArray("<!ENTITY ") + name + " \"" + color.name(QColor::HexRgb).toLatin1() + "\">";
+  };
+
+  QByteArray const doctype =
+      "<!DOCTYPE svg [" + entity("tileTop", tileTop(tone)) + entity("tileBottom", tileBottom(tone)) +
+      entity("tone", tone) + entity("deep", shifted(tone, 0.f, 0.04f, -0.2f)) +
+      entity("accentLight", towardsWhite(0.08f)) + entity("accentDark", towardsWhite(0.24f)) + "]>";
+  svg.replace(start, end + 2 - start, doctype);
+}
+
+QImage renderCommandIcon(const QString &name, const QSize &size, const CommandIconPalette &palette) {
+  QFile file(QStringLiteral(":/command-icons/%1.svg").arg(name));
+  if (!file.open(QIODevice::ReadOnly)) return {};
+  QByteArray svg = file.readAll();
+  retintCommandIcon(svg, palette);
+  return decodeAndTransform(svg, size);
 }
 
 QFuture<QImage> renderFavicon(const QString &domain, const QSize &size, const QColor &fg, const QColor &bg,

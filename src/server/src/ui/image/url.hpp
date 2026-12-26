@@ -27,7 +27,8 @@ enum ImageURLType : std::uint8_t {
   FontPreview,
   WinShellIcon,
   WinStockIcon,
-  FileThumbnail
+  FileThumbnail,
+  CommandArtwork
 };
 
 static std::vector<std::pair<QString, ImageURLType>> iconTypes = {
@@ -47,6 +48,7 @@ static std::vector<std::pair<QString, ImageURLType>> iconTypes = {
     {"symbol", Symbol},
     {"datauri", DataURI},
     {"font-preview", FontPreview},
+    {"command-icon", CommandArtwork},
 };
 
 static std::vector<std::pair<QString, SemanticColor>> colorTints = {
@@ -159,6 +161,8 @@ public:
   static ImageURL rawData(const QByteArray &data, const QString &mimeType);
   static ImageURL fileIcon(const std::filesystem::path &path);
   static ImageURL fileThumbnail(const std::filesystem::path &path);
+  // Artwork of a built-in command, by name. Recoloured for the active theme when rendered.
+  static ImageURL commandIcon(const QString &name);
 
 private:
   ImageURLType _type = ImageURLType::Invalid;

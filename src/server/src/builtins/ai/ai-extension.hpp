@@ -12,6 +12,7 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 #include "vicinae.hpp"
+#include "ui/image/command-icon.hpp"
 
 class QuickAICommand : public GuardedBuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(QuickAICommand)
@@ -30,9 +31,7 @@ class AIChatCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("AI Chat"); }
   QString description() const override { return tr("Open your AI conversations in a dedicated window."); }
   std::vector<QString> keywords() const override { return {"chat", "conversation", "window"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::SpeechBubbleActive).setBackgroundTint(QuickAI::COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("ai-chat"); }
   void execute(CommandController &controller) const override;
 };
 
@@ -42,11 +41,7 @@ class OpenLastChatCommand : public GuardedBuiltinCallbackCommand {
   QString name() const override { return tr("Open Last AI Chat"); }
   QString description() const override { return tr("Pick up your most recent AI conversation."); }
   std::vector<QString> keywords() const override { return {"resume", "continue", "recent", "conversation"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::SpeechBubbleActive)
-        .setBackgroundTint(QuickAI::COLOR)
-        .setBadge(BuiltinIcon::RotateAntiClockwise);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("ai-chat-resume"); }
   void execute(CommandController &controller) const override;
 };
 
@@ -56,11 +51,7 @@ class ConversationHistoryCommand : public BuiltinViewCommand<ConversationHistory
   QString name() const override { return tr("Browse AI Conversations"); }
   std::vector<QString> keywords() const override { return {"chat", "history"}; }
   QString description() const override { return tr("Reopen and continue previous AI conversations."); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::SpeechBubble)
-        .setBackgroundTint(QuickAI::COLOR)
-        .setBadge(BuiltinIcon::MagnifyingGlass);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("ai-chat-history"); }
 };
 
 class ManageAiCommandsCommand : public BuiltinViewCommand<AiCommandsViewHost> {
@@ -79,7 +70,7 @@ class CreateAiCommandCommand : public GuardedBuiltinCallbackCommand {
   QString id() const override { return QStringLiteral("create-command"); }
   QString name() const override { return tr("Create AI Command"); }
   std::vector<QString> keywords() const override { return {"rewrite", "prompt", "selection"}; }
-  ImageURL iconUrl() const override { return AiCommands::defaultIconUrl().setBadge(BuiltinIcon::Plus); }
+  ImageURL iconUrl() const override { return CommandIcon::url("ai-command-create"); }
   void execute(CommandController &controller) const override {
     AiCommands::openCreateForm(controller.context());
   }

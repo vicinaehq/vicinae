@@ -60,6 +60,8 @@ static QString makeLatestCacheKey(const ImageURL &url) {
   auto key = url.toString();
   if (url.type() == ImageURLType::System || url.type() == ImageURLType::FileIcon)
     key += QStringLiteral("|it:") + QIcon::themeName();
+  if (url.type() == ImageURLType::CommandArtwork)
+    key += QStringLiteral("|") + ImageRendering::CommandIconPalette::current().cacheKey();
   if (url.type() == ImageURLType::FileThumbnail) {
     const QFileInfo file(url.name());
     key += QStringLiteral("|%1:%2").arg(file.size()).arg(file.lastModified().toMSecsSinceEpoch());
@@ -107,6 +109,8 @@ ImageStream::ImageStream(const ImageURL &url, const QSize &size, ImageStreamOpti
   m_bg = resolveBackgroundTint(m_url);
   m_mask = m_url.mask();
   m_badge = m_url.badge();
+  if (m_url.type() == ImageURLType::CommandArtwork)
+    m_commandIconPalette = ImageRendering::CommandIconPalette::current();
   m_cacheKey = makeCacheKey(m_url, size, m_opts.safetyMargins);
   if (!m_opts.fallback) m_cacheKey += QStringLiteral("|no-fallback");
   m_originalCacheKey = m_cacheKey;
@@ -207,6 +211,13 @@ void ImageStream::startStatic() {
   switch (m_url.type()) {
   case ImageURLType::Builtin:
     runInPool([name, size = renderSize]() { return ImageRendering::renderBuiltinSvg(name, size); }, m_fg);
+    break;
+  case ImageURLType::CommandArtwork:
+    runInPool(
+        [name, size = renderSize, palette = m_commandIconPalette]() {
+          return ImageRendering::renderCommandIcon(name, size, palette);
+        },
+        QColor());
     break;
   case ImageURLType::Emoji:
     runInPool([name, size = renderSize]() { return ImageRendering::renderEmoji(name, size); }, m_fg);

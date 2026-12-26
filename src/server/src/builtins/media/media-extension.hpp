@@ -10,10 +10,9 @@
 #include "builtins/media/player-app.hpp"
 #include "builtins/media/now-playing-view-host.hpp"
 #include "services/media-control/media-control-service.hpp"
+#include "ui/image/command-icon.hpp"
 
 namespace {
-
-const QColor MEDIA_COMMAND_TINT = QColor(128, 132, 138);
 
 QString playerQuery(const CommandController &controller) {
   const auto &args = controller.launchProps().arguments;
@@ -77,9 +76,7 @@ class PlayPauseCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Play / Pause"); }
   QString description() const override { return tr("Toggle playback of the active media player"); }
   std::vector<QString> keywords() const override { return {"media", "music", "play", "pause", "resume"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::Play}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-play-pause"); }
   std::vector<CommandArgument> arguments() const override { return playerArgument(tr("player")); }
 
   void execute(CommandController &controller) const override {
@@ -108,9 +105,7 @@ class NextTrackCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Next Track"); }
   QString description() const override { return tr("Skip to the next track"); }
   std::vector<QString> keywords() const override { return {"media", "music", "skip", "forward"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::Forward}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-next"); }
   std::vector<CommandArgument> arguments() const override { return playerArgument(tr("player")); }
 
   void execute(CommandController &controller) const override {
@@ -142,9 +137,7 @@ class PreviousTrackCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Previous Track"); }
   QString description() const override { return tr("Skip to the previous track"); }
   std::vector<QString> keywords() const override { return {"media", "music", "back", "rewind"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::Rewind}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-previous"); }
   std::vector<CommandArgument> arguments() const override { return playerArgument(tr("player")); }
 
   void execute(CommandController &controller) const override {
@@ -176,9 +169,7 @@ class NowPlayingCommand : public BuiltinViewCommand<NowPlayingViewHost> {
   QString name() const override { return tr("Now Playing"); }
   QString description() const override { return tr("Browse and control running media players"); }
   std::vector<QString> keywords() const override { return {"media", "music", "player", "mpris"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::Music}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media"); }
 };
 
 ImageURL volumeIcon(float level) {
@@ -201,9 +192,7 @@ class VolumeUpCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Turn Volume Up"); }
   QString description() const override { return tr("Increase system volume"); }
   std::vector<QString> keywords() const override { return {"audio", "sound", "louder"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::SpeakerUp}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-volume-up"); }
   std::vector<CommandArgument> arguments() const override {
     return {{.name = "step", .type = CommandArgument::Text, .placeholder = "+5", .required = false}};
   }
@@ -237,9 +226,7 @@ class VolumeDownCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Turn Volume Down"); }
   QString description() const override { return tr("Decrease system volume"); }
   std::vector<QString> keywords() const override { return {"audio", "sound", "quieter"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::SpeakerDown}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-volume-down"); }
   std::vector<CommandArgument> arguments() const override {
     return {{.name = "step", .type = CommandArgument::Text, .placeholder = "-5", .required = false}};
   }
@@ -266,7 +253,7 @@ class VolumeDownCommand : public BuiltinCallbackCommand {
   }
 };
 
-template <int Percent, BuiltinIcon Icon> class SetVolumeCommand : public BuiltinCallbackCommand {
+template <int Percent> class SetVolumeCommand : public BuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(SetVolumeCommand)
 
   static constexpr float LEVEL = static_cast<float>(Percent) / 100.0f;
@@ -275,7 +262,10 @@ template <int Percent, BuiltinIcon Icon> class SetVolumeCommand : public Builtin
   QString name() const override { return tr("Set Volume to %1%").arg(Percent); }
   QString description() const override { return tr("Set system volume to %1%").arg(Percent); }
   std::vector<QString> keywords() const override { return {"audio", "sound", "volume"}; }
-  ImageURL iconUrl() const override { return ImageURL{Icon}.setBackgroundTint(MEDIA_COMMAND_TINT); }
+  ImageURL iconUrl() const override {
+    if (Percent == 0) return CommandIcon::url("media-mute");
+    return CommandIcon::url(Percent <= 50 ? "media-volume-low" : "media-volume-high");
+  }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -296,9 +286,7 @@ class ToggleMuteCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Toggle Mute"); }
   QString description() const override { return tr("Mute or unmute system audio"); }
   std::vector<QString> keywords() const override { return {"audio", "sound", "volume", "mute", "unmute"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::SpeakerOff}.setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media-mute"); }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -323,9 +311,7 @@ class MediaExtension : public BuiltinCommandRepository {
   QString id() const override { return "media"; }
   QString displayName() const override { return tr("Media"); }
   QString description() const override { return tr("Control media playback and system audio"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Music).setBackgroundTint(MEDIA_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("media"); }
 
 public:
   MediaExtension() {
@@ -335,11 +321,11 @@ public:
     registerCommand<PreviousTrackCommand>();
     registerCommand<VolumeUpCommand>();
     registerCommand<VolumeDownCommand>();
-    registerCommand<SetVolumeCommand<100, BuiltinIcon::SpeakerHigh>>();
-    registerCommand<SetVolumeCommand<75, BuiltinIcon::SpeakerHigh>>();
-    registerCommand<SetVolumeCommand<50, BuiltinIcon::SpeakerLow>>();
-    registerCommand<SetVolumeCommand<25, BuiltinIcon::SpeakerLow>>();
-    registerCommand<SetVolumeCommand<0, BuiltinIcon::SpeakerOff>>();
+    registerCommand<SetVolumeCommand<100>>();
+    registerCommand<SetVolumeCommand<75>>();
+    registerCommand<SetVolumeCommand<50>>();
+    registerCommand<SetVolumeCommand<25>>();
+    registerCommand<SetVolumeCommand<0>>();
     registerCommand<ToggleMuteCommand>();
   }
 };

@@ -91,6 +91,11 @@ genicon:
 	node scripts/generate-icons.js
 .PHONY: genicon
 
+# full-colour icons of built-in commands, drawn by scripts/icon-studio
+command-icons:
+	node scripts/icon-studio/build.mjs --emit
+.PHONY: command-icons
+
 emoji:
 	$(MAKE) -C src/lib/glyph gen-db
 .PHONY: emoji

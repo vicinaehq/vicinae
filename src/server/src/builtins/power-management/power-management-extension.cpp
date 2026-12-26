@@ -13,6 +13,7 @@
 #include "services/power-manager/power-manager.hpp"
 #include "services/toast/toast-service.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 struct PowerCommandPreferences {
   bool confirm = true;
@@ -99,9 +100,7 @@ class LockCommand : public PowerManagementCommand {
   std::vector<QString> keywords() const override { return {"lock"}; }
   bool requiresDefaultConfirmation() const override { return false; }
 
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::Lock}.setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-lock"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -129,9 +128,7 @@ class HibernateCommand : public PowerManagementCommand {
   }
   std::vector<QString> keywords() const override { return {"disk", "suspend"}; }
   bool requiresDefaultConfirmation() const override { return true; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::HardDrive}.setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-hibernate"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -156,9 +153,7 @@ class RebootCommand : public PowerManagementCommand {
   QString description() const override { return tr("Reboot the system"); }
   std::vector<QString> keywords() const override { return {"restart"}; }
   bool requiresDefaultConfirmation() const override { return true; }
-  ImageURL iconUrl() const override {
-    return ImageURL{BuiltinIcon::RotateAntiClockwise}.setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-reboot"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -185,9 +180,7 @@ class SoftRebootCommand : public PowerManagementCommand {
   }
   std::vector<QString> keywords() const override { return {"restart"}; }
   bool requiresDefaultConfirmation() const override { return true; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::RotateAntiClockwise).setBackgroundTint(SemanticColor::Cyan);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-soft-reboot"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -211,9 +204,7 @@ class PowerOffCommand : public PowerManagementCommand {
   QString name() const override { return tr("Power Off System"); }
   QString description() const override { return tr("Power off the system"); }
   std::vector<QString> keywords() const override { return {"shutdown"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Power).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-off"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -240,9 +231,7 @@ class SuspendCommand : public PowerManagementCommand {
               "break on power loss.");
   }
   std::vector<QString> keywords() const override { return {"suspend"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Pause).setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-suspend"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -265,9 +254,7 @@ class SleepCommand : public PowerManagementCommand {
   QString id() const override { return "sleep"; }
   QString name() const override { return tr("Put System to Sleep"); }
   QString description() const override { return tr("Put system to sleep"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Moon).setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-sleep"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
@@ -296,9 +283,7 @@ class LogOutCommand : public PowerManagementCommand {
 
   std::vector<QString> keywords() const override { return {"logout"}; }
 
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Logout).setBackgroundTint(SemanticColor::Red);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("power-logout"); }
 
   void confirm(const ApplicationContext *ctx) const override {
     auto pm = ctx->services->powerManager();
