@@ -183,6 +183,7 @@ void SearchFilesViewHost::loadDetail(const fs::path &path) {
   m_detailMimeType = preview.mimeType;
   m_detailImageSource = preview.imageSource;
   m_detailTextContent = preview.textContent;
+  m_detailDirectoryEntries = info.isDir() ? qml::resolveDirectoryPreview(path) : QVariantList{};
 
   emit detailChanged();
 }
@@ -195,6 +196,7 @@ void SearchFilesViewHost::clearDetail() {
   m_detailLastModified.clear();
   m_detailImageSource.clear();
   m_detailTextContent.clear();
+  m_detailDirectoryEntries.clear();
   emit detailChanged();
 }
 
