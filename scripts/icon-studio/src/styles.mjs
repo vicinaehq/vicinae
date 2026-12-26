@@ -4,11 +4,12 @@
 //   paper   the main mass of the glyph (casts a shadow)
 //   paper2  a mass sitting behind the main one
 //   ink     detail drawn on top of paper
-//   accent  the single warm highlight each icon is allowed
+//   accent  the highlight each icon is allowed, where it sits on the tile
+//   spot    the same highlight where it sits on paper instead
 //   coin    the badge disc in the bottom-right corner, and `mark` the sign on it
 // Everything here stays inside what QtSvg renders (see README "QtSvg rules").
 import { SIZE, squircle } from './kit.mjs';
-import { themes, mix, lighten, darken, tileTone, shift } from './tokens.mjs';
+import { themes, mix, lighten, darken, iconTone, shift } from './tokens.mjs';
 
 const T = themes.dark;
 const INK = T.background; // #0f1014
@@ -57,23 +58,25 @@ const NEUTRAL_TINT = '#80848a';
 // The same categories as plain hues, for a look that ignores the theme.
 const PLAIN = { red: '#e5534b', orange: '#f08a3c', accent: '#d9a53a', green: '#3fa568', cyan: '#2fa39a', blue: '#3b82f6', purple: '#8b5cf6' };
 
-// White glyphs with a tonal second voice: nothing here has a colour of its
-// own, so the only hue in an icon is its tile.
+// White glyphs on a tinted tile: nothing here has a colour of its own, so the
+// only hue in an icon is its tile. The accent is a barely tinted white on the
+// tile and the tile colour itself on paper, so it reads on either ground.
 //
 // Every colour that depends on the tint is an XML entity declared at the top
 // of the file. That keeps the SVG valid on its own, and lets the app restate
-// those few lines for the active theme (renderCommandIcon in image-renderer.cpp
+// those few lines for the active theme (retintCommandIcon in image-renderer.cpp
 // does the same arithmetic as here).
 function neutral(tint, palette) {
-  const tone = tileTone(tint === 'neutral' ? NEUTRAL_TINT : palette[tint]);
+  const tone = iconTone(tint === 'neutral' ? NEUTRAL_TINT : palette[tint]);
   return {
     entities: {
       tint,
       tileTop: shift(tone, 0.025, -0.03, 0.1),
       tileBottom: shift(tone, -0.015, 0.06, -0.05),
-      deep: shift(tone, 0, 0.04, -0.24),
-      accentLight: mix('#ffffff', tone, 0.3),
-      accentDark: mix('#ffffff', tone, 0.5),
+      tone,
+      deep: shift(tone, 0, 0.04, -0.2),
+      accentLight: mix('#ffffff', tone, 0.08),
+      accentDark: mix('#ffffff', tone, 0.24),
     },
     tile: tile({ top: '&tileTop;', bottom: '&tileBottom;', rimLight: 0.3, rimDark: 0.2, sheen: 0.1 }),
     defs: grad('paper', [[0.15, '#ffffff'], [0.9, '#e2e5eb']]) + grad('accent', [[0.15, '&accentLight;'], [0.9, '&accentDark;']]) + shadow('lift', '&deep;', 0.5),
@@ -82,6 +85,7 @@ function neutral(tint, palette) {
       paper2: { paint: '#ffffff', opacity: 0.45 },
       ink: { paint: '&deep;' },
       accent: { paint: 'url(#accent)', filter: 'lift' },
+      spot: { paint: '&tone;' },
       coin: { paint: 'url(#paper)', filter: 'lift' },
       mark: { paint: '&deep;' },
     },
@@ -95,7 +99,7 @@ export const styles = {
   // Follows the active theme: tiles take the theme's tints, glyphs are white.
   neutral: {
     label: 'Neutral',
-    blurb: 'White glyphs on tiles tinted by the active theme, exactly as tiles are tinted today.',
+    blurb: 'White glyphs on tiles tinted by the active theme, darkened where needed so the glyph always reads.',
     themed: true,
     build: (category, theme) => neutral(TINTS[category], theme),
   },
@@ -120,6 +124,7 @@ export const styles = {
           paper2: { paint: lighten(p, 0.7), opacity: 0.72 },
           ink: { paint: deep },
           accent: { paint: 'url(#accent)', filter: 'lift' },
+          spot: { paint: 'url(#accent)' },
           // Brass on a sand tile disappears, so there the coin is struck in ink.
           coin: category === 'sand' ? { paint: deep, filter: 'lift' } : { paint: 'url(#accent)', filter: 'lift' },
           mark: { paint: category === 'sand' ? '#fbf7ee' : deep },
@@ -142,6 +147,7 @@ export const styles = {
           paper2: { paint: '#8b8d99', opacity: 0.7 },
           ink: { paint: mix(INK, '#3a3c49', 0.35) },
           accent: { paint: 'url(#accent)', filter: 'lift' },
+          spot: { paint: 'url(#accent)' },
           coin: { paint: 'url(#accent)', filter: 'lift' },
           mark: { paint: mix(INK, '#3a3c49', 0.35) },
         },
@@ -165,6 +171,7 @@ export const styles = {
           paper2: { paint: '#8c8676', opacity: 0.75 },
           ink: { paint: '#f6f1e6' },
           accent: { paint: 'url(#accent)', filter: 'lift' },
+          spot: { paint: 'url(#accent)' },
           coin: { paint: 'url(#accent)', filter: 'lift' },
           mark: { paint: '#f6f1e6' },
         },

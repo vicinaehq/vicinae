@@ -4,7 +4,9 @@
 //   - live area 20..88, optical centre 54,54
 //   - no feature thinner than 5 units: at 22 px one unit is 0.2 px
 //   - at most one accent per icon, and it marks the thing the command acts on
-//   - the accent needs the tile or ink behind it; on bare paper it washes out
+//   - `accent` goes on the tile, `spot` goes on paper; a shape that crosses
+//     both gets an ink halo under it (see `haloed`)
+//   - if a detail does not survive at 22 px, leave it out at every size
 
 // ---- motifs ---------------------------------------------------------------
 
@@ -38,25 +40,25 @@ const BADGES = {
   check: k => k.stroke('M73 81.5L78.5 87L89 75.5', 6),
   rotate: k => k.arrowArc(81, 81, 7.5, -20, 250, 4.6, 'start'),
 };
-const badge = (k, name) => [k.coin(k.fill(k.circ(81, 81, 17))), k.mark(BADGES[name](k))];
+const badge = (k, name) => [k.ink(k.fill(k.circ(81, 81, 20.5))), k.coin(k.fill(k.circ(81, 81, 17))), k.mark(BADGES[name](k))];
+// A stroked accent that crosses both paper and tile: an ink stroke under it
+// keeps its edge visible on either ground.
+const haloed = (k, d, width, halo = 5.5) => [k.ink(k.stroke(d, width + halo)), k.accent(k.stroke(d, width))];
 const withBadge = (draw, name) => k => [...draw(k), ...badge(k, name)];
 
 const gear = k => [k.paper(k.fill(gearPath(k, 54, 54, 32, 23.5) + k.circ(54, 54, 15), { soft: 5 })), k.accent(k.fill(k.circ(54, 54, 6.5)))];
 
 const clipboard = k => [
   k.paper(k.fill(k.rr(26, 24, 56, 66, 12))),
-  k.ink(
-    k.fill(k.circ(40, 50, 3.6)), k.stroke('M50 50H68', 6),
-    k.fill(k.circ(40, 63, 3.6)), k.stroke('M50 63H68', 6),
-    k.fill(k.circ(40, 76, 3.6)), k.stroke('M50 76H60', 6),
-  ),
+  k.ink(k.stroke('M39 50H69M39 63H69M39 76H57', 6.5)),
+  k.ink(k.fill(k.rr(35.5, 13.5, 37, 22, 9.5))),
   k.accent(k.fill(k.rr(38, 16, 32, 17, 7))),
 ];
 
 const snippetCard = k => [
   k.paper(k.fill(k.rr(19, 27, 70, 54, 12))),
-  k.ink(k.stroke('M32 45H76', 6, { opacity: 0.45 }), k.stroke('M32 62H46', 6)),
-  k.accent(k.stroke('M56 54V70', 5.5)),
+  k.ink(k.stroke('M32 54H50', 7)),
+  k.spot(k.stroke('M61 42V66', 6.5)),
 ];
 
 const bolt = k => [k.accent(k.fill(k.poly([[60, 19], [30, 60], [49, 60], [46, 89], [78, 47], [58, 47]]), { soft: 7 }))];
@@ -71,19 +73,18 @@ const viewfinder = k => [
 
 const globe = k => [
   k.paper(k.fill(k.circ(54, 54, 32))),
-  k.ink(k.stroke('M54 22a14 32 0 0 0 0 64a14 32 0 0 0 0-64z', 5, { opacity: 0.7 }), k.stroke('M23 54H85', 5, { opacity: 0.7 })),
+  k.ink(k.stroke('M54 22a14 32 0 0 0 0 64a14 32 0 0 0 0-64z', 5.5), k.stroke('M23 54H85', 5.5)),
 ];
 
 const clock = k => [
   k.paper(k.fill(k.circ(54, 54, 32))),
-  k.ink(k.stroke('M54 35V54L67 62', 6.5)),
-  k.accent(k.fill(k.circ(54, 54, 5))),
+  k.ink(k.stroke('M54 35V54L67 62', 7)),
 ];
 
 const terminal = k => [
   k.paper(k.fill(k.rr(16, 24, 76, 60, 13))),
   k.ink(k.stroke('M30 43L42 54L30 65', 7)),
-  k.accent(k.stroke('M50 66H68', 7)),
+  k.spot(k.stroke('M50 66H68', 7)),
 ];
 
 const speaker = k => k.paper(k.fill('M22 43h11l17-15a3 3 0 0 1 5 2.3v47.4a3 3 0 0 1-5 2.3L33 65H22a5 5 0 0 1-5-5V48a5 5 0 0 1 5-5z', { soft: 3 }));
@@ -92,7 +93,7 @@ const wave = (k, r) => k.stroke(k.arc(50, 54, r, -42, 42), 7);
 const trash = k => [
   k.accent(k.stroke('M43 30V26a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v4', 6)),
   k.paper(k.fill('M31 38H77L73.5 82a7 7 0 0 1-7 6.5H41.5a7 7 0 0 1-7-6.5z', { soft: 3 }), k.stroke('M24 31H84', 8.5)),
-  k.ink(k.stroke('M46 51V75M62 51V75', 5.5, { opacity: 0.45 })),
+  k.ink(k.stroke('M46 51V75M62 51V75', 6, { opacity: 0.55 })),
 ];
 
 const hammer = k => [
@@ -102,39 +103,39 @@ const hammer = k => [
 const mic = k => [
   k.accent(k.stroke('M30 50a24 24 0 0 0 48 0M54 74V88M42 88H66', 7)),
   k.paper(k.fill(k.rr(41, 16, 26, 46, 13))),
-  k.ink(k.stroke('M48 31H60M48 42H60', 4.5, { opacity: 0.4 })),
 ];
 
 const book = k => [
   k.paper(k.fill(k.rr(24, 18, 60, 72, 10))),
-  k.ink(k.stroke('M37 20V88', 5, { opacity: 0.3 }), k.stroke('M48 62H72M48 74H64', 5.5, { opacity: 0.5 })),
-  k.accent(k.fill('M56 16h16v30l-8-7l-8 7z', { soft: 2 })),
+  k.ink(k.stroke('M37 64H71M37 76H59', 6, { opacity: 0.55 })),
+  k.spot(k.fill('M52 18h18v30l-9-8l-9 8z', { soft: 2 })),
 ];
 
 const styleSheet = k => [
   k.paper(k.fill(k.rr(20, 20, 54, 68, 11))),
-  k.ink(k.stroke('M32 37H62M32 51H56M32 65H44', 5.5, { opacity: 0.5 })),
-  k.accent(k.stroke('M58 82L84 48', 10)),
+  k.ink(k.stroke('M32 38H62M32 53H50', 6, { opacity: 0.55 })),
+  haloed(k, 'M58 82L84 48', 10),
 ];
 
 const sparkles = k => [k.paper(k.fill(k.star4(48, 58, 31))), k.accent(k.fill(k.star4(79, 29, 13)))];
 
 const chat = k => [
-  k.paper(k.fill(k.rr(17, 24, 66, 48, 15) + k.poly([[32, 68], [32, 87], [52, 68]]), { soft: 3 })),
-  k.ink(k.fill(k.star4(50, 48, 15))),
-  k.accent(k.fill(k.star4(83, 25, 11))),
+  // One outline, tail included: overlapping subpaths would punch a hole (even-odd).
+  k.paper(k.fill('M33 22H75a15 15 0 0 1 15 15v20a15 15 0 0 1-15 15H52L35 88V72h-2a15 15 0 0 1-15-15V37a15 15 0 0 1 15-15z', { soft: 3 })),
+  k.ink(k.fill(k.star4(54, 47, 16))),
 ];
 
 const aiCommand = k => [
   k.paper(k.fill(k.rr(17, 28, 70, 56, 13))),
-  k.ink(k.stroke('M30 46L41 56L30 66', 6.5), k.stroke('M49 67H63', 6.5, { opacity: 0.5 })),
+  k.ink(k.stroke('M33 45L45 56L33 67', 7)),
+  k.ink(k.fill(k.star4(80, 30, 19))),
   k.accent(k.fill(k.star4(80, 30, 14))),
 ];
 
 const feather = k => [
   k.accent(k.stroke('M38 70L22 90', 7)),
   k.paper(k.fill('M84 16C56 15 31 34 28 66c0 4 2 9 6 12c4-3 10-4 16-6c18-8 32-28 34-56z', { soft: 3 })),
-  k.ink(k.stroke('M72 29L38 70', 4.5, { opacity: 0.4 })),
+  k.ink(k.stroke('M72 29L38 70', 5, { opacity: 0.5 })),
 ];
 
 const cycle = (head, k) => [k.paper(k.arrowArc(54, 54, 25, -40, 250, 9.5, head)), k.accent(k.fill(k.circ(54, 54, 7.5)))];
@@ -142,15 +143,15 @@ const cycle = (head, k) => [k.paper(k.arrowArc(54, 54, 25, -40, 250, 9.5, head))
 const configDoc = k => [
   k.paper(k.fill(k.rr(24, 18, 60, 72, 11))),
   k.ink(
-    k.stroke('M36 38H72M36 54H72M36 70H72', 4.5, { opacity: 0.35 }),
+    k.stroke('M36 38H72M36 54H72M36 70H72', 5, { opacity: 0.45 }),
     k.fill(k.circ(47, 38, 6)), k.fill(k.circ(63, 54, 6)), k.fill(k.circ(44, 70, 6)),
   ),
 ];
 
 const appWindow = k => [
   k.paper(k.fill(k.rr(16, 24, 76, 60, 13))),
-  k.ink(k.fill(k.circ(43, 38, 4.3), { opacity: 0.4 }), k.fill(k.circ(55, 38, 4.3), { opacity: 0.4 })),
-  k.accent(k.fill(k.circ(31, 38, 4.6))),
+  k.ink(k.stroke('M44 39H76', 6, { opacity: 0.4 })),
+  k.spot(k.fill(k.circ(31, 39, 5.2))),
 ];
 
 const powerSymbol = k => [k.paper(k.stroke(k.arc(54, 58, 25, -52, 232), 9.5)), k.accent(k.stroke('M54 21V52', 9.5))];
@@ -172,22 +173,22 @@ export const icons = [
     id: 'browser-tabs', group: 'browser', category: 'azure',
     draw: k => [
       k.paper(k.fill(k.rr(16, 24, 76, 60, 13))),
-      k.ink(k.fill(k.rr(56, 33, 24, 11, 5.5), { opacity: 0.3 }), k.stroke('M28 60H80M28 72H62', 5.5, { opacity: 0.4 })),
-      k.accent(k.fill(k.rr(26, 32, 26, 13, 6.5))),
+      k.ink(k.stroke('M28 60H80M28 72H62', 6, { opacity: 0.45 })),
+      k.spot(k.fill(k.rr(26, 32, 28, 14, 7))),
     ],
   },
   {
     id: 'browser-bookmarks', group: 'browser', category: 'azure',
     draw: k => [
       k.paper(k.fill('M33 20h42a6 6 0 0 1 6 6v61L54 70L27 87V26a6 6 0 0 1 6-6z', { soft: 4 })),
-      k.accent(k.fill(k.star4(54, 43, 13, 0.34))),
+      k.spot(k.fill(k.star4(54, 43, 14, 0.34))),
     ],
   },
   { id: 'browser-history', group: 'browser', category: 'azure', draw: clock },
   { id: 'browser-history-clear', group: 'browser', category: 'azure', draw: withBadge(clock, 'x') },
   {
     id: 'browser-tab-shortcut', group: 'browser', category: 'azure',
-    draw: withBadge(k => [k.rot(-45, k.paper(k.stroke(k.rr(14, 41, 46, 26, 13), 8.5)), k.accent(k.stroke(k.rr(48, 41, 46, 26, 13), 8.5)))], 'plus'),
+    draw: withBadge(k => [k.rot(-45, k.paper(k.stroke(k.rr(14, 41, 46, 26, 13), 8.5)), haloed(k, k.rr(48, 41, 46, 26, 13), 8.5))], 'plus'),
   },
 
   // Calculator
@@ -200,16 +201,16 @@ export const icons = [
         k.fill(k.circ(41, 58, 5)), k.fill(k.circ(54, 58, 5)), k.fill(k.circ(67, 58, 5)),
         k.fill(k.circ(41, 74, 5)), k.fill(k.circ(54, 74, 5)),
       ),
-      k.accent(k.fill(k.circ(67, 74, 5.6))),
+      k.spot(k.fill(k.circ(67, 74, 5.6))),
     ],
   },
   {
     id: 'calculator-rates', group: 'calculator', category: 'moss',
     draw: k => [
       k.paper(k.fill(k.circ(42, 43, 23))),
-      k.ink(k.stroke(k.arc(42, 43, 12.5, 0, 359.9) + 'z', 4.5, { opacity: 0.4 })),
+      k.ink(k.fill(k.circ(65, 65, 27))),
       k.accent(k.fill(k.circ(65, 65, 23))),
-      k.ink(k.stroke(k.arc(65, 65, 12.5, 0, 359.9) + 'z', 4.5, { opacity: 0.55 })),
+      k.ink(k.stroke(k.arc(65, 65, 12, 0, 359.9) + 'z', 5)),
     ],
   },
 
@@ -234,8 +235,8 @@ export const icons = [
     id: 'files', group: 'files', category: 'sage',
     draw: k => [
       k.paper(k.fill(k.rr(24, 18, 46, 62, 10))),
-      k.ink(k.stroke('M35 34H59', 6, { opacity: 0.5 }), k.stroke('M35 47H49', 6, { opacity: 0.5 })),
-      k.ink(k.fill(k.circ(63, 65, 12), { opacity: 0.8 })),
+      k.ink(k.stroke('M35 34H59M35 47H47', 6, { opacity: 0.55 })),
+      k.ink(k.fill(k.circ(63, 65, 19)), k.stroke('M74.5 76.5L86 88', 14.5)),
       k.accent(k.stroke(k.arc(63, 65, 13.5, 0, 359.9) + 'z', 6.5), k.stroke('M74.5 76.5L86 88', 9)),
     ],
   },
@@ -243,14 +244,14 @@ export const icons = [
     id: 'files-rebuild-index', group: 'files', category: 'sage',
     draw: withBadge(k => [
       k.paper(k.fill(k.rr(20, 20, 68, 68, 12))),
-      k.ink(k.stroke('M22 54H86', 5, { opacity: 0.4 }), k.stroke('M45 37H63M45 71H63', 6.5)),
+      k.ink(k.stroke('M22 54H86', 5, { opacity: 0.5 }), k.stroke('M45 37H63M45 71H63', 7)),
     ], 'rotate'),
   },
 
   // Fonts
   {
     id: 'fonts', group: 'fonts', category: 'amber',
-    draw: k => [k.paper(k.stroke('M28 86L54 22L80 86', 11.5)), k.accent(k.stroke('M40 66H68', 10))],
+    draw: k => [k.paper(k.stroke('M28 86L54 22L80 86', 11.5), k.stroke('M40 66H68', 10))],
   },
 
   // Internal
@@ -306,8 +307,7 @@ export const icons = [
     draw: k => [
       k.paper(k.stroke('M39 50V37a15 15 0 0 1 30 0V50', 8.5)),
       k.paper(k.fill(k.rr(26, 45, 56, 44, 13))),
-      k.accent(k.fill(k.circ(54, 67, 10))),
-      k.ink(k.fill(k.circ(54, 64.5, 3.6)), k.stroke('M54 66V72', 3.6)),
+      k.ink(k.fill(k.circ(54, 63.5, 6.5)), k.stroke('M54 66V75', 6.5)),
     ],
   },
   { id: 'power-off', group: 'power', category: 'clay', draw: powerSymbol },
@@ -329,8 +329,8 @@ export const icons = [
     id: 'power-hibernate', group: 'power', category: 'iris',
     draw: k => [
       k.paper(k.fill(k.rr(18, 28, 72, 52, 13))),
-      k.ink(k.stroke('M20 56H88', 4.5, { opacity: 0.35 }), k.stroke('M31 68H51', 6)),
-      k.accent(k.fill(k.circ(75, 68, 5.5))),
+      k.ink(k.stroke('M31 66H51', 7)),
+      k.spot(k.fill(k.circ(74, 66, 6.5))),
     ],
   },
 
@@ -390,7 +390,6 @@ export const icons = [
     draw: k => [
       k.paper(k.stroke('M36 50L21 44M36 62H20M36 74L21 80M72 50L87 44M72 62H88M72 74L87 80', 6), k.stroke('M44 24L48 31M64 24L60 31', 5.5)),
       k.paper(k.fill(k.rr(34, 30, 40, 58, 20))),
-      k.ink(k.stroke('M34 48H74', 4.5, { opacity: 0.4 }), k.stroke('M54 52V84', 4.5, { opacity: 0.4 })),
     ],
   },
   {
@@ -405,7 +404,7 @@ export const icons = [
     draw: k => [
       k.paper(k.fill(k.rr(14, 20, 80, 20, 9))),
       k.paper(k.fill(k.rr(24, 46, 48, 44, 10))),
-      k.ink(k.stroke('M25 30H37M47 30H59', 5.5, { opacity: 0.5 }), k.stroke('M34 60H62M34 74H52', 5.5, { opacity: 0.45 })),
+      k.ink(k.stroke('M25 30H45', 6, { opacity: 0.55 }), k.stroke('M34 61H62M34 75H50', 6, { opacity: 0.55 })),
     ],
   },
   {
@@ -428,7 +427,7 @@ export const icons = [
     id: 'vicinae-logs', group: 'vicinae', category: 'sand',
     draw: k => [
       k.paper(k.fill(k.rr(18, 20, 72, 68, 12))),
-      k.ink(k.stroke('M31 37H77M31 49H63M31 61H73M31 73H51', 5.5, { opacity: 0.55 })),
+      k.ink(k.stroke('M31 40H77M31 54H63M31 68H71', 6.5, { opacity: 0.6 })),
     ],
   },
   {
@@ -454,7 +453,7 @@ export const icons = [
     id: 'vicinae-local-storage', group: 'vicinae', category: 'sand',
     draw: k => [
       k.paper(k.fill('M24 32c0-8 13-13 30-13s30 5 30 13v44c0 8-13 13-30 13s-30-5-30-13z')),
-      k.ink(k.stroke('M25 46c0 8 13 13 29 13s29-5 29-13M25 62c0 8 13 13 29 13s29-5 29-13', 4.5, { opacity: 0.4 })),
+      k.ink(k.stroke('M25 46c0 8 13 13 29 13s29-5 29-13M25 62c0 8 13 13 29 13s29-5 29-13', 5, { opacity: 0.55 })),
     ],
   },
   {
@@ -476,7 +475,7 @@ export const icons = [
     draw: k => [
       k.paper2(k.fill(k.rr(14, 20, 80, 68, 13))),
       k.paper(k.fill(k.rr(34, 40, 48, 38, 10))),
-      k.accent(k.fill(k.circ(45, 51, 4.4))),
+      k.spot(k.fill(k.circ(46, 52, 5))),
     ],
   },
   {
@@ -492,16 +491,15 @@ export const icons = [
     draw: k => [
       k.paper2(k.fill(k.rr(19, 21, 54, 44, 10))),
       k.paper(k.fill(k.rr(33, 39, 56, 48, 10))),
-      k.ink(k.stroke('M56 52H78', 5.5, { opacity: 0.4 })),
-      k.accent(k.fill(k.circ(45, 52, 4.2))),
+      k.ink(k.stroke('M57 52H78', 6, { opacity: 0.4 })),
+      k.spot(k.fill(k.circ(45, 52, 5))),
     ],
   },
   {
     id: 'wm-switch-workspaces', group: 'wm', category: 'azure',
     draw: k => [
-      k.paper2(k.fill(k.rr(57.5, 57.5, 28, 28, 8.5))),
-      k.paper(k.fill(k.rr(57.5, 22.5, 28, 28, 8.5)), k.fill(k.rr(22.5, 57.5, 28, 28, 8.5))),
-      k.accent(k.fill(k.rr(22.5, 22.5, 28, 28, 8.5))),
+      k.paper2(k.fill(k.rr(57.5, 22.5, 28, 28, 8.5)), k.fill(k.rr(22.5, 57.5, 28, 28, 8.5)), k.fill(k.rr(57.5, 57.5, 28, 28, 8.5))),
+      k.paper(k.fill(k.rr(22.5, 22.5, 28, 28, 8.5))),
     ],
   },
 ];

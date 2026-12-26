@@ -32,7 +32,7 @@ In C++ an icon is `CommandIcon::url("power-lock")`
 | --- | --- |
 | `src/tokens.mjs` | Palettes, parsed out of `theme-file.cpp` so they cannot drift from the app |
 | `src/kit.mjs` | Shape helpers and the squircle tile, on a 108-unit canvas |
-| `src/styles.mjs` | Styles: how the tile and the roles `paper`, `paper2`, `ink`, `accent`, `coin`, `mark` are painted |
+| `src/styles.mjs` | Styles: how the tile and the roles `paper`, `paper2`, `ink`, `accent`, `spot`, `coin`, `mark` are painted |
 | `src/icons.mjs` | The drawings. One drawing serves every style |
 | `tools/qtsvg-render.cpp` | Rasteriser built on QtSvg, mirroring `image-renderer.cpp` |
 
@@ -61,9 +61,11 @@ declared at the top of the file:
 ```
 
 The file is a valid SVG on its own, drawn for Inkwell. When the app renders it,
-`renderCommandIcon()` in `image-renderer.cpp` restates that block from the
-active theme, using the same tile arithmetic as tinted glyph tiles. If you
-change the arithmetic in `neutral()` (`src/styles.mjs`), change it there too.
+`retintCommandIcon()` in `image-renderer.cpp` restates that block from the
+active theme. The tile starts from the tone tinted glyph tiles use and is then
+darkened until a white glyph has a 3.6:1 contrast on it, since an illustration
+cannot switch to a dark fill the way a flat glyph does. If you change the
+arithmetic in `neutral()` (`src/styles.mjs`), change it there too.
 A style without entities, such as `pigment`, is drawn as is under every theme.
 
 ## QtSvg rules
@@ -86,7 +88,9 @@ So: no clipping (build the shape instead), and one shadow recipe (`shadow()` in
 - Canvas 108 units, tile 2..106, live area 20..88, optical centre 54,54.
 - Nothing thinner than 5 units: at 22 px one unit is a fifth of a pixel.
 - At most one accent per icon, and it marks the thing the command acts on.
-- The accent needs ink or the tile behind it; on bare paper it washes out.
+- `accent` goes on the tile and `spot` on paper. A shape that crosses both
+  gets an ink halo under it (`haloed`), as badges do.
+- If a detail does not survive at 22 px, leave it out at every size.
 - A drawing never picks a colour. It picks roles, and the style paints them.
 - Variants of a command share its drawing and add a badge (`withBadge`).
 - Icons of one extension share a tile colour unless the colour itself says

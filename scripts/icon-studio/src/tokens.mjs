@@ -85,3 +85,31 @@ export function shift(c, dh, ds, dl) {
   const [h, s, l] = toHsl(c);
   return fromHsl((h + dh + 1) % 1, clamp(s + ds, 0, 1), clamp(l + dl, 0, 1));
 }
+
+// ---- contrast -------------------------------------------------------------
+
+function luminance(c) {
+  const [r, g, b] = rgb(c).map(v => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio, as ContrastHelper::getContrastRatio. */
+export function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// A white glyph needs this much contrast against the middle of its tile.
+export const GLYPH_CONTRAST = 3.6;
+
+/**
+ * The tile tone for an illustrated icon: the usual tile tone, then darkened
+ * until a white glyph reads on it. Yellows, greens and cyans are bright at the
+ * lightness tiles use, and unlike a flat glyph an illustration cannot switch
+ * to a dark fill.
+ */
+export function iconTone(c) {
+  let [h, s, l] = toHsl(tileTone(c));
+  while (contrast('#ffffff', fromHsl(h, s, l)) < GLYPH_CONTRAST && l > 0.2) l -= 0.01;
+  return fromHsl(h, s, l);
+}
