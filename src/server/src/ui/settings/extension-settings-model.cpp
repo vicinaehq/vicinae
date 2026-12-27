@@ -384,7 +384,8 @@ QString ExtensionSettingsModel::selectedProvenance() const {
 // local extensions are managed by dropping their bundle in the extensions directory.
 bool ExtensionSettingsModel::selectedIsDeletable() const {
   if (!hasSelection()) return false;
-  auto *provider = ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
+  auto *provider =
+      ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
   auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
   if (!ext || ext->isBuiltin()) return false;
   auto *extension = dynamic_cast<const Extension *>(ext->repository().get());
@@ -396,7 +397,8 @@ bool ExtensionSettingsModel::selectedIsDeletable() const {
 // provider id (e.g. "@author/name").
 QString ExtensionSettingsModel::selectedExtensionId() const {
   if (!hasSelection()) return {};
-  auto *provider = ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
+  auto *provider =
+      ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
   auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
   if (!ext) return {};
   auto *extension = dynamic_cast<const Extension *>(ext->repository().get());
