@@ -163,9 +163,11 @@ rm -rf "$BUNDLE/Contents/PlugIns/sqldrivers" \
 # Qt's openssl tls backend dlopens these from Frameworks/ and falls back to
 # SecureTransport (no TLS 1.3) when they are missing
 bundle_openssl() {
-  local dir="$HOME/Qt/openssl/3.5.10"
-  if [[ ! -f "$dir/lib/libssl.3.dylib" || ! -f "$dir/lib/libcrypto.3.dylib" ]]; then
-    echo "macdeploy.sh: OpenSSL not found under $dir (run 'make mac-deps')" >&2
+  # version is pinned in macos-setup.sh
+  local dir
+  dir="$(find "$HOME/Qt/openssl" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' 2>/dev/null | sort -V | tail -n 1 || true)"
+  if [[ -z "$dir" || ! -f "$dir/lib/libssl.3.dylib" || ! -f "$dir/lib/libcrypto.3.dylib" ]]; then
+    echo "macdeploy.sh: OpenSSL not found under $HOME/Qt/openssl (run 'make mac-deps')" >&2
     exit 1
   fi
 
