@@ -21,7 +21,7 @@ QImage renderBuiltinSvg(const QString &name, const QSize &size);
 
 // The theme tints a command icon may ask for, captured on the GUI thread.
 struct CommandIconPalette {
-  QColor red, orange, accent, green, cyan, blue, purple;
+  QColor red, orange, yellow, accent, green, cyan, blue, purple;
 
   static CommandIconPalette current();
   QString cacheKey() const;

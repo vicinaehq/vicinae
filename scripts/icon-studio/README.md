@@ -10,12 +10,12 @@ here. Do not edit those SVGs by hand.
 
 1. Draw or change an icon in `src/icons.mjs` (geometry) or a style in
    `src/styles.mjs` (materials and colour).
-2. `node build.mjs --style pigment --group power` (a second or two). Use
-   `--only id,id` for single icons, or no filter for everything.
-3. Open `build/sheet-*.png` and look at it. A sheet shows the icons at 88 px and
-   in 22 px launcher rows, on both built-in themes.
-4. Fix what reads badly at 22 px first, then what looks wrong at 88 px. Repeat.
-5. `node build.mjs --emit` writes the shipping set and its `.qrc`, and fails if
+2. `node build.mjs --small` (a second or two). It shows every icon at 22 and 16
+   real pixels, magnified with hard pixels. That is what a 1x display draws,
+   and most Linux desktops are 1x, so judge the drawing here first.
+3. `node build.mjs --style neutral --group power` for the same icons large and
+   in launcher rows, once they hold up small. `--only id,id` picks single icons.
+4. `node build.mjs --emit` writes the shipping set and its `.qrc`, and fails if
    the app refers to an icon that is not drawn.
 
 `node artifact.mjs [--out dir]` writes a single-file HTML review page with every
@@ -48,8 +48,8 @@ clang++ -std=c++17 -O2 tools/qtsvg-render.cpp -o bin/qtsvg-render -F$Q/lib \
 ## Following the theme
 
 The shipped style, `neutral`, has no colours of its own beyond white: each icon
-names one theme tint (`red`, `orange`, `accent`, `green`, `cyan`, `blue`,
-`purple` or `neutral`) and every colour derived from it is an XML entity
+names one theme tint (`red`, `orange`, `yellow`, `accent`, `green`, `cyan`,
+`blue`, `purple` or `neutral`) and every colour derived from it is an XML entity
 declared at the top of the file:
 
 ```xml
@@ -93,8 +93,10 @@ So: no clipping (build the shape instead), and one shadow recipe (`shadow()` in
 - If a detail does not survive at 22 px, leave it out at every size.
 - A drawing never picks a colour. It picks roles, and the style paints them.
 - Variants of a command share its drawing and add a badge (`withBadge`).
-- Icons of one extension share a tile colour unless the colour itself says
-  something (power off is clay, sleep is iris).
+- An icon's `category` is its tile tint, and it is the tint the command had
+  before it got artwork. Do not recolour a command to balance the set.
+- Ink detail is solid, at least 7 units wide, and there are at most two
+  marks of it per icon. Faded hairlines turn to smudges at 22 px.
 - Third-party marks (Raycast, Discord) and the Vicinae logo are not redrawn.
 
 ## Reference artwork

@@ -5,6 +5,7 @@
 //   node build.mjs --style pigment       one style
 //   node build.mjs --group power,media   only those groups
 //   node build.mjs --only theme,notes    only those icons
+//   node build.mjs --small               the shipping set at 22 and 16 real pixels, magnified
 //   node build.mjs --overview            the whole shipping set on one page, both themes
 //   node build.mjs --gallery             a sample of each style across ten bundled themes
 //   node build.mjs --emit                write the shipping set into src/server/command-icons
@@ -160,6 +161,34 @@ function writeOverview(styleId) {
   return png;
 }
 
+/**
+ * The set as it lands on a 1x display: every icon rasterised at 22 and 16
+ * real pixels, shown magnified with hard pixels beside the true size. Most
+ * Linux desktops run at 1x, so this is the sheet that decides what a drawing
+ * can afford.
+ */
+function writeSmall(styleId, set = icons) {
+  const raster = join(BUILD, 'raster', 'small', styleId);
+  mkdirSync(raster, { recursive: true });
+  const cells = buildStyle(styleId, set).map(c => ({ ...c, at22: join(raster, `${c.id}@22.png`), at16: join(raster, `${c.id}@16.png`) }));
+  qt(cells.map(c => [c.svg, c.at22, 22, c.svg, c.at16, 16]));
+  const cols = 10, zoom = 4, cellW = 22 * zoom + 16 * zoom + 34, cellH = 22 * zoom + 34, pad = 20;
+  const W = 2 * pad + cols * cellW, H = 2 * pad + Math.ceil(cells.length / cols) * cellH;
+  const hard = (x, y, size, path) => `<image x="${x}" y="${y}" width="${size}" height="${size}" image-rendering="optimizeSpeed" xlink:href="${esc(path)}"/>`;
+  const t = themes.dark;
+  let out = `<rect width="${W}" height="${H}" fill="${t.background}"/>`;
+  cells.forEach((c, i) => {
+    const x = pad + (i % cols) * cellW, y = pad + Math.floor(i / cols) * cellH;
+    out += hard(x, y, 22 * zoom, c.at22) + hard(x + 22 * zoom + 8, y + 6 * zoom, 16 * zoom, c.at16);
+    out += hard(x, y + 22 * zoom + 4, 22, c.at22) + hard(x + 28, y + 22 * zoom + 7, 16, c.at16);
+    out += text(x + 52, y + 22 * zoom + 19, c.id, { size: 9, fill: t.foreground, opacity: 0.55 });
+  });
+  const file = join(BUILD, `small-${styleId}.svg`), png = join(BUILD, `small-${styleId}.png`);
+  writeFileSync(file, `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out}</svg>`);
+  qt([[file, png, Math.max(W, H)]]);
+  return png;
+}
+
 /** Write the shipping style where the app picks it up, plus its resource list. */
 function emit() {
   mkdirSync(SHIPPED_DIR, { recursive: true });
@@ -197,6 +226,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--gallery')) {
     mkdirSync(BUILD, { recursive: true });
     for (const id of arg('style') ? [arg('style')] : Object.keys(styles)) console.log(writeGallery(id));
+    process.exit(0);
+  }
+  if (process.argv.includes('--small')) {
+    mkdirSync(BUILD, { recursive: true });
+    const groups = arg('group')?.split(',');
+    console.log(writeSmall(arg('style') ?? SHIPPED_STYLE, icons.filter(i => !groups || groups.includes(i.group))));
     process.exit(0);
   }
   if (process.argv.includes('--overview')) {

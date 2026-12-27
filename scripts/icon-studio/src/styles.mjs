@@ -15,19 +15,20 @@ const T = themes.dark;
 const INK = T.background; // #0f1014
 const PARCHMENT = themes.light.background; // #faf8f4
 
-// Category -> pigment. Pigments are the Inkwell semantic colours, so the set
-// stays inside the theme's own gamut instead of inventing a second palette.
+// An icon's category is its tile tint: one of the theme's colours, by name.
+// The fixed styles below map each tint to a pigment of the Inkwell palette.
 export const categories = {
-  clay: T.red,
-  amber: T.orange,
-  sand: T.accent,
-  moss: T.green,
-  sage: T.cyan,
+  red: T.red,
+  orange: T.orange,
+  yellow: T.yellow,
+  accent: T.accent,
+  green: T.green,
+  cyan: T.cyan,
   // The theme's blue and purple are tuned for text on ink; as whole tiles they
   // shout over the earth tones, so they are steeped in ink first.
-  azure: mix(T.blue, '#3d4a73', 0.5),
-  iris: mix(T.purple, '#5b4a7d', 0.5),
-  slate: '#565966',
+  blue: mix(T.blue, '#3d4a73', 0.5),
+  purple: mix(T.purple, '#5b4a7d', 0.5),
+  neutral: '#565966',
 };
 
 const grad = (id, stops, attrs = `x1="0" y1="0" x2="0" y2="${SIZE}"`) =>
@@ -51,12 +52,9 @@ function tile({ top, bottom, rimLight = 0.42, rimDark = 0.28, sheen = 0.16 }) {
   };
 }
 
-// Category -> tint. A tint is one of the theme's own colours; the app already
-// gives each extension's tile one of these.
-const TINTS = { clay: 'red', amber: 'orange', sand: 'accent', moss: 'green', sage: 'cyan', azure: 'blue', iris: 'purple', slate: 'neutral' };
 const NEUTRAL_TINT = '#80848a';
-// The same categories as plain hues, for a look that ignores the theme.
-const PLAIN = { red: '#e5534b', orange: '#f08a3c', accent: '#d9a53a', green: '#3fa568', cyan: '#2fa39a', blue: '#3b82f6', purple: '#8b5cf6' };
+// The tints as plain hues, for a look that ignores the theme.
+const PLAIN = { red: '#e5534b', orange: '#f08a3c', yellow: '#e0b23a', accent: '#d9a53a', green: '#3fa568', cyan: '#2fa39a', blue: '#3b82f6', purple: '#8b5cf6' };
 
 // White glyphs on a tinted tile: nothing here has a colour of its own, so the
 // only hue in an icon is its tile. The accent is a barely tinted white on the
@@ -92,6 +90,7 @@ function neutral(tint, palette) {
   };
 }
 
+const SANDY = new Set(['accent', 'yellow']);
 const parchment = id => grad(id, [[0.15, '#ffffff'], [0.9, mix(PARCHMENT, '#cfc5ae', 0.75)]]);
 const brass = id => grad(id, [[0.15, lighten(T.syntaxFunction, 0.12)], [0.9, darken(T.accent, 0.14)]]);
 
@@ -101,13 +100,13 @@ export const styles = {
     label: 'Neutral',
     blurb: 'White glyphs on tiles tinted by the active theme, darkened where needed so the glyph always reads.',
     themed: true,
-    build: (category, theme) => neutral(TINTS[category], theme),
+    build: (category, theme) => neutral(category, theme),
   },
   // The same treatment on fixed hues, identical under every theme.
   plain: {
     label: 'Neutral, fixed hues',
     blurb: 'The same white glyphs on one fixed set of plain hues, whatever the theme.',
-    build: category => neutral(TINTS[category], PLAIN),
+    build: category => neutral(category, PLAIN),
   },
   // A: category-coloured grounds, parchment glyphs, one brass accent.
   pigment: {
@@ -126,8 +125,8 @@ export const styles = {
           accent: { paint: 'url(#accent)', filter: 'lift' },
           spot: { paint: 'url(#accent)' },
           // Brass on a sand tile disappears, so there the coin is struck in ink.
-          coin: category === 'sand' ? { paint: deep, filter: 'lift' } : { paint: 'url(#accent)', filter: 'lift' },
-          mark: { paint: category === 'sand' ? '#fbf7ee' : deep },
+          coin: SANDY.has(category) ? { paint: deep, filter: 'lift' } : { paint: 'url(#accent)', filter: 'lift' },
+          mark: { paint: SANDY.has(category) ? '#fbf7ee' : deep },
         },
       };
     },

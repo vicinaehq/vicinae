@@ -440,6 +440,7 @@ CommandIconPalette CommandIconPalette::current() {
   const auto &theme = ThemeService::instance().theme();
   return {.red = theme.resolve(SemanticColor::Red),
           .orange = theme.resolve(SemanticColor::Orange),
+          .yellow = theme.resolve(SemanticColor::Yellow),
           .accent = theme.resolve(SemanticColor::Accent),
           .green = theme.resolve(SemanticColor::Green),
           .cyan = theme.resolve(SemanticColor::Cyan),
@@ -449,7 +450,7 @@ CommandIconPalette CommandIconPalette::current() {
 
 QString CommandIconPalette::cacheKey() const {
   QString key;
-  for (const QColor &color : {red, orange, accent, green, cyan, blue, purple})
+  for (const QColor &color : {red, orange, yellow, accent, green, cyan, blue, purple})
     key += color.name(QColor::HexRgb);
   return key;
 }
@@ -457,6 +458,7 @@ QString CommandIconPalette::cacheKey() const {
 static QColor commandIconTint(QByteArrayView name, const CommandIconPalette &palette) {
   if (name == "red") return palette.red;
   if (name == "orange") return palette.orange;
+  if (name == "yellow") return palette.yellow;
   if (name == "accent") return palette.accent;
   if (name == "green") return palette.green;
   if (name == "cyan") return palette.cyan;
