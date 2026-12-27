@@ -2,6 +2,7 @@
 #include "file-indexer/log.hpp"
 #include "file-indexer/scan.hpp"
 #include "file-indexer/util.hpp"
+#include <algorithm>
 #include <chrono>
 
 namespace fs = std::filesystem;
@@ -38,7 +39,16 @@ bool FileSystemWatcher::shouldScanPath(const fs::path &path) const {
     return file_indexer::isCoveredByAny(normalized, roots);
   };
 
-  return containsPath(m_entrypoints) && !containsPath(m_excludedPaths);
+  if (!containsPath(m_entrypoints) || containsPath(m_excludedPaths)) return false;
+
+  for (const auto &excluded : m_excludedPaths) {
+    if (!file_indexer::isNamePattern(excluded)) continue;
+    for (auto dir = normalized; dir.has_relative_path(); dir = dir.parent_path()) {
+      if (std::ranges::find(m_entrypoints, dir) != m_entrypoints.end()) break;
+      if (file_indexer::matchesNamePattern(dir.filename(), excluded)) return false;
+    }
+  }
+  return true;
 }
 
 void FileSystemWatcher::timerLoop() {

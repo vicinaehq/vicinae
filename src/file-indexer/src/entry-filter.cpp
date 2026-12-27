@@ -207,7 +207,10 @@ bool EntryFilter::isIgnored(const fs::path &path) const {
 }
 
 bool EntryFilter::isExcludedPath(const fs::path &path) const {
-  return std::ranges::find(m_excludedPaths, path) != m_excludedPaths.end();
+  return std::ranges::any_of(m_excludedPaths, [&](const fs::path &excluded) {
+    return excluded == path || (file_indexer::isNamePattern(excluded) &&
+                                file_indexer::matchesNamePattern(path.filename(), excluded));
+  });
 }
 
 bool EntryFilter::shouldVisit(const fs::directory_entry &entry) const {
