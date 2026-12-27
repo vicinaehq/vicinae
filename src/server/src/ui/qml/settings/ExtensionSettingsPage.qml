@@ -105,6 +105,25 @@ Item {
         }
     }
 
+    ExtensionDeleteDialog {
+        id: deleteDialog
+        property bool _uninstalled: false
+
+        // Navigate only once the popup has fully closed (after its exit transition).
+        // Navigating earlier destroys this page while the popup is still visible, which
+        // skips ModalGuard's unblock and leaves the window content disabled.
+        onClosed: {
+            if (_uninstalled)
+                Settings.currentPage = "general";
+            _uninstalled = false;
+        }
+
+        onConfirmed: {
+            if (root.extModel.uninstallSelected())
+                _uninstalled = true;
+        }
+    }
+
     Loader {
         anchors.fill: parent
         active: root.showingSubpage
@@ -515,7 +534,37 @@ Item {
             }
 
             Item {
+                visible: !root.extModel.selectedIsDeletable
                 Layout.preferredHeight: 24
+            }
+
+            ColumnLayout {
+                visible: root.extModel.selectedIsDeletable
+                Layout.fillWidth: true
+                Layout.leftMargin: root.sideMargin
+                Layout.rightMargin: root.sideMargin
+                Layout.topMargin: 24
+                Layout.bottomMargin: 24
+                spacing: 0
+
+                SettingsSectionLabel {
+                    text: qsTr("Danger Zone")
+                    Layout.bottomMargin: 10
+                }
+
+                SettingsGroup {
+                    Layout.fillWidth: true
+
+                    ViciButton {
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        variant: "tinted"
+                        bordered: true
+                        foreground: Theme.danger
+                        text: qsTr("Delete extension")
+                        onClicked: deleteDialog.openFor(root.extModel.selectedTitle)
+                    }
+                }
             }
         }
     }

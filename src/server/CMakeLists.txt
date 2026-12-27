@@ -1622,6 +1622,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/settings/AdvancedSettingsPage.qml
 	src/ui/qml/settings/ShortcutsSettingsPage.qml
 	src/ui/qml/settings/ExtensionSettingsPage.qml
+	src/ui/qml/settings/ExtensionDeleteDialog.qml
 	src/ui/qml/settings/AboutSettingsPage.qml
 	src/ui/qml/settings/AISettingsPage.qml
 	src/ui/qml/settings/ToolSettingsRow.qml

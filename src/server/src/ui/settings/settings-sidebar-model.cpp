@@ -4,6 +4,7 @@
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "service-registry.hpp"
 #include "services/ai/tool-registry.hpp"
+#include "services/extension-registry/extension-registry.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
 #include "ui/views/view-utils.hpp"
 #include "config/config.hpp"
@@ -27,6 +28,16 @@ SettingsSidebarModel::SettingsSidebarModel(ExtensionSettingsModel *extModel, con
   // would reset the model (and the sidebar's scroll position) out from under the
   // user. rebuildRows() reads the manager live, so each search is fresh and the
   // idle list is simply stale until the next rebuild.
+  // ExtensionRegistry::extensionsChanged is different: it fires only when the
+  // installed extension set changes (install/uninstall), when stale rows would
+  // otherwise persist until the next search.
+  if (auto *registry = ServiceRegistry::instance()->extensionRegistry()) {
+    connect(registry, &ExtensionRegistry::extensionsChanged, this, [this]() {
+      beginResetModel();
+      rebuildRows();
+      endResetModel();
+    });
+  }
   if (extModel) {
     connect(extModel, &ExtensionSettingsModel::providerEnabledChanged, this,
             &SettingsSidebarModel::setProviderEnabled);
