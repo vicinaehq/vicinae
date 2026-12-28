@@ -115,5 +115,6 @@ Rectangle {
     }
 
     Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
     Keys.onSpacePressed: root.clicked()
 }

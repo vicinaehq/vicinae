@@ -15,6 +15,7 @@
 #include "services/app-service/app-service.hpp"
 #include "services/window-material/window-material-manager.hpp"
 #include "services/shortcut-inhibit/shortcut-inhibit-manager.hpp"
+#include "services/input-source/input-source-service.hpp"
 #include "services/browser-extension-service.hpp"
 #include "services/power-manager/power-manager.hpp"
 #include "services/tray-host/abstract-tray-host.hpp"
@@ -107,6 +108,8 @@ WindowMaterialManager *ServiceRegistry::windowMaterialManager() const {
 ShortcutInhibitManager *ServiceRegistry::shortcutInhibitManager() const {
   return m_shortcutInhibitManager.get();
 }
+
+InputSourceService *ServiceRegistry::inputSource() const { return m_inputSource.get(); }
 
 TelemetryService *ServiceRegistry::telemetry() const { return m_telemetry.get(); }
 AI::ConversationStore *ServiceRegistry::conversations() const { return m_conversations.get(); }
@@ -267,6 +270,10 @@ void ServiceRegistry::setWindowMaterialManager(std::unique_ptr<WindowMaterialMan
 
 void ServiceRegistry::setShortcutInhibitManager(std::unique_ptr<ShortcutInhibitManager> service) {
   m_shortcutInhibitManager = std::move(service);
+}
+
+void ServiceRegistry::setInputSource(std::unique_ptr<InputSourceService> service) {
+  m_inputSource = std::move(service);
 }
 
 void ServiceRegistry::setTelemetry(std::unique_ptr<TelemetryService> telemetry) {

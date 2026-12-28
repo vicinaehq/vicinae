@@ -372,6 +372,53 @@ Exec = firefox %U --private-window
   REQUIRE(exec.size() == 5);
 }
 
+TEST_CASE("field code inside an argument should expand in place", GROUP) {
+  auto file = DesktopEntry::fromData(R"(
+[Desktop Entry]
+Name=MyFile
+Exec = app --url=%u --name=%c --private-window
+  )");
+
+  auto exec = file.parseExec({"https://example.com"});
+
+  REQUIRE(exec.at(0) == "app");
+  REQUIRE(exec.at(1) == "--url=https://example.com");
+  REQUIRE(exec.at(2) == "--name=MyFile");
+  REQUIRE(exec.at(3) == "--private-window");
+  REQUIRE(exec.size() == 4);
+}
+
+TEST_CASE("field code inside an argument should leave the rest of it if there is no uri", GROUP) {
+  auto file = DesktopEntry::fromData(R"(
+[Desktop Entry]
+Name=MyFile
+Exec = app --url=%u --private-window
+  )");
+
+  auto exec = file.parseExec();
+
+  REQUIRE(exec.at(0) == "app");
+  REQUIRE(exec.at(1) == "--url=");
+  REQUIRE(exec.at(2) == "--private-window");
+  REQUIRE(exec.size() == 3);
+}
+
+TEST_CASE("%U field code inside an argument should join the first uri to it", GROUP) {
+  auto file = DesktopEntry::fromData(R"(
+[Desktop Entry]
+Name=MyFile
+Exec = app --open=%U --private-window
+  )");
+
+  auto exec = file.parseExec({"file://file1.png", "file://file2.png"});
+
+  REQUIRE(exec.at(0) == "app");
+  REQUIRE(exec.at(1) == "--open=file://file1.png");
+  REQUIRE(exec.at(2) == "file://file2.png");
+  REQUIRE(exec.at(3) == "--private-window");
+  REQUIRE(exec.size() == 4);
+}
+
 TEST_CASE("Deprecated field codes (%d %D %n %N %v %m) should be removed", GROUP) {
   auto file = DesktopEntry::fromData(R"(
 [Desktop Entry]

@@ -32,10 +32,11 @@ void OpenAICompatibleProvider::configure(const PreferenceValues &values) {
   }
 
   auto apiKey = std::move(fields.apiKey);
-  if (url == m_url && apiKey == m_apiKey) return;
+  if (url == m_url && apiKey == m_apiKey && fields.imageInput == m_imageInput) return;
 
   m_url = std::move(url);
   m_apiKey = std::move(apiKey);
+  m_imageInput = fields.imageInput;
   m_client.setBaseUrl(QString::fromStdString(openAIRoot(m_url) + "/"));
   m_client.setBearer(QString::fromStdString(m_apiKey));
   qInfo() << "AI provider" << m_id << "now targets" << m_url;
@@ -118,6 +119,12 @@ QFuture<TranscriptionResult> OpenAICompatibleProvider::transcribe(Audio::Recordi
         if (!res) return std::unexpected(std::format("Transcription failed: {}", res.error()));
         return TranscriptionResponse{.text = std::move(res->text), .language = std::move(res->language)};
       });
+}
+
+Capabilities OpenAICompatibleProvider::capabilitiesFor(std::string_view) const {
+  Capabilities caps = Capability::Completion;
+  if (m_imageInput) caps |= Capability::Vision;
+  return caps;
 }
 
 QFuture<Result<ModelList>> OpenAICompatibleProvider::fetchModels() {

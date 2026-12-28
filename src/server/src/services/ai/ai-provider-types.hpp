@@ -40,6 +40,7 @@ struct OpenAICompatibleFields {
   std::string name;
   std::string url;
   std::string apiKey;
+  bool imageInput = false;
 };
 
 struct AgentFields {
@@ -173,6 +174,10 @@ template <> struct PreferenceSchema<AI::OpenAICompatibleFields> {
       .placeholder = "sk-...",
       .kind = PreferenceMeta::Kind::Password,
       .required = false,
+  };
+  PreferenceMeta imageInput{
+      .title = tr("Image input"),
+      .description = tr("Allow attaching images. Only enable this if the server's models support vision."),
   };
   Q_DECLARE_TR_FUNCTIONS(OpenAICompatibleFields)
 };

@@ -1018,6 +1018,8 @@ if (APPLE)
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.hpp
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos/macos-input-source-backend.hpp
+		src/services/input-source/macos/macos-input-source-backend.mm
 		src/app-platform.hpp
 		src/app-platform-macos.mm
 		src/builtins/vicinae/menu-bar-search-view-host.hpp
@@ -1050,6 +1052,7 @@ if (APPLE)
 		src/services/desktop-notification/macos/macos-notification-client.mm
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos/macos-input-source-backend.mm
 		src/app-platform-macos.mm
 		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge")
@@ -1166,6 +1169,9 @@ list(APPEND SRCS
 	src/services/global-shortcuts/global-shortcut-service.cpp
 	src/services/global-shortcuts/config-global-shortcuts.hpp
 	src/services/global-shortcuts/config-global-shortcuts.cpp
+	src/services/input-source/abstract-input-source-backend.hpp
+	src/services/input-source/input-source-service.hpp
+	src/services/input-source/input-source-service.cpp
 )
 
 if (NOT WIN32 AND NOT APPLE)
@@ -1645,6 +1651,7 @@ set(VICINAE_QML_FILES
 if(WAYLAND_LAYER_SHELL)
 	list(APPEND VICINAE_QML_FILES
 		src/ui/qml/launcher/LauncherWindowLayerShell.qml
+		src/ui/qml/launcher/BackgroundDim.qml
 		src/ui/qml/hud/HudWindowLayerShell.qml
 	)
 endif()
@@ -1892,8 +1899,10 @@ qt_add_translations(${TARGET}
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_it.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ja.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ko.ts
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_nl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_pl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ru.ts
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_tr.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_uk.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_zh_CN.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_zh_TW.ts
@@ -1926,6 +1935,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/audio-control/pactl/pactl-audio-control.cpp
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
+		src/services/input-source/input-source-service.cpp
 		src/extension/render-tree.cpp
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
@@ -1940,6 +1950,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 		tests/directory-browser.cpp
+		tests/input-source-service.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)

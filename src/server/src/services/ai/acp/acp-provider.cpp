@@ -14,6 +14,7 @@
 #include <QProcess>
 #include <QUuid>
 #include "common/common.hpp"
+#include "common/json.hpp"
 #include "generated/version.h"
 #include "services/ai/ai-provider-types.hpp"
 #include "services/ai/cli/cli-process.hpp"
@@ -209,7 +210,7 @@ std::optional<Command> defaultCommand(const AgentPreset &preset) {
 
 template <typename T> std::string toJson(const T &value) {
   std::string out;
-  if (glz::write_json(value, out)) return "{}";
+  if (glz::write<JsonWriteOptions{}>(value, out)) return "{}";
   return out;
 }
 
