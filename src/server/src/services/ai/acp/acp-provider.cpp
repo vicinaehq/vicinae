@@ -183,6 +183,7 @@ constexpr auto PRESETS = std::to_array<AgentPreset>({
     {"cursor", "cursor-agent", "acp", "", "cursor-agent login"},
     {"grok-build", "grok", "agent stdio", "@xai-official/grok@1.0.79", "grok"},
     {"goose", "goose", "acp", "", "goose configure"},
+    {"atomcode", "atomcode", "acp", "", "atomcode login"},
 });
 
 const AgentPreset *findPreset(std::string_view type) {

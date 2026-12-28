@@ -456,6 +456,15 @@ inline constexpr auto PROVIDER_TYPES = std::to_array<ProviderTypeInfo>({
         .fields = +[] { return agentFields("goose"); },
     },
     {
+        .type = "atomcode",
+        .label = "AtomCode",
+        .icon = BuiltinIcon::Atomcode,
+        .description = "AtomGit's open source coding agent, with the models you configured for it.",
+        .cardinality = Cardinality::Single,
+        .category = Category::Agent,
+        .fields = +[] { return agentFields("atomcode"); },
+    },
+    {
         .type = "acp",
         .label = "Custom agent",
         .icon = BuiltinIcon::Terminal,
