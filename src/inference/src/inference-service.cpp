@@ -189,6 +189,10 @@ InferenceService::Response InferenceService::runModel(const inference_gen::Trans
     params.n_vocabulary = static_cast<std::int32_t>(vocabulary.size());
   }
 
+  if (transcribe_model_supports(model, TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE)) {
+    params.transcript_style = TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN;
+  }
+
   const auto status = transcribe_run(session, pcm.data(), static_cast<int>(pcm.size()), &params);
   // the text up to the cut is still worth returning
   const bool truncated =

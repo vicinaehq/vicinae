@@ -12,7 +12,7 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 
-enum class LocalModelVendor : std::uint8_t { OpenAI, Nvidia };
+enum class LocalModelVendor : std::uint8_t { OpenAI, Nvidia, Moondream, Cohere };
 
 /**
  * A model Vicinae can download and run itself.
@@ -43,6 +43,12 @@ constexpr auto WHISPER_REPO = std::string_view("ggerganov/whisper.cpp");
 constexpr auto WHISPER_REVISION = std::string_view("5359861c739e955e79d9a303bcbc70fb988958b1");
 constexpr auto PARAKEET_REPO = std::string_view("handy-computer/parakeet-tdt-0.6b-v3-gguf");
 constexpr auto PARAKEET_REVISION = std::string_view("d8d8c32cb2017c57e5307767343e97870f8a7f53");
+constexpr auto PARAKEET_ULTRA_REPO = std::string_view("handy-computer/parakeet-ultra-gguf");
+constexpr auto PARAKEET_ULTRA_REVISION = std::string_view("a1539be1b849ea7463b88343e5277b373d0c4ea9");
+constexpr auto COHERE_REPO = std::string_view("handy-computer/cohere-transcribe-2.0-gguf");
+constexpr auto COHERE_REVISION = std::string_view("c5ee570b152bafdede71a08da15a10526d889209");
+constexpr auto COHERE_NANO_REPO = std::string_view("handy-computer/cohere-transcribe-2.0-nano-gguf");
+constexpr auto COHERE_NANO_REVISION = std::string_view("e964315c3683c5c767418452ccce0819f455ac11");
 
 // clang-format off
 constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
@@ -144,6 +150,48 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .size = 1255869856,
     .sha256 = "d9ec7e2c39da7b4fec3e01e71e82c7f7bbe97741e08c0c054091bf3d520a41d3",
   },
+  {
+    .id = "parakeet-ultra-q8_0",
+    .name = "Parakeet Ultra",
+    .description = LOCAL_MODEL_TR("Parakeet v3 with extra training by Moondream. Same speed and languages, slightly more accurate."),
+        .languages = LOCAL_MODEL_TR("English and 24 European languages"),
+    .vendor = LocalModelVendor::Moondream,
+    .caps = AI::Capability::Transcription,
+    .repo = PARAKEET_ULTRA_REPO,
+    .revision = PARAKEET_ULTRA_REVISION,
+    .file = "parakeet-ultra-Q8_0.gguf",
+        .quantization = "q8_0",
+    .size = 740363168,
+    .sha256 = "007a59761e9258779f189df396b50d12b83bb5b79e66df4b955c230d2f2a0a59",
+  },
+  {
+    .id = "cohere-transcribe-2.0-nano-q8_0",
+    .name = "Cohere Transcribe 2 Nano",
+    .description = LOCAL_MODEL_TR("Small and accurate. Leaves out filler words. Set the dictation language for best results on short recordings."),
+        .languages = LOCAL_MODEL_TR("English and 13 other languages"),
+    .vendor = LocalModelVendor::Cohere,
+    .caps = AI::Capability::Transcription,
+    .repo = COHERE_NANO_REPO,
+    .revision = COHERE_NANO_REVISION,
+    .file = "cohere-transcribe-2.0-nano-Q8_0.gguf",
+        .quantization = "q8_0",
+    .size = 527797280,
+    .sha256 = "2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89",
+  },
+  {
+    .id = "cohere-transcribe-2.0-q8_0",
+    .name = "Cohere Transcribe 2",
+    .description = LOCAL_MODEL_TR("Larger and more accurate than Nano. Leaves out filler words. GPU strongly recommended."),
+        .languages = LOCAL_MODEL_TR("English and 13 other languages"),
+    .vendor = LocalModelVendor::Cohere,
+    .caps = AI::Capability::Transcription,
+    .repo = COHERE_REPO,
+    .revision = COHERE_REVISION,
+    .file = "cohere-transcribe-2.0-Q8_0.gguf",
+        .quantization = "q8_0",
+    .size = 2352361856,
+    .sha256 = "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca",
+  },
 });
 // clang-format on
 
@@ -180,6 +228,14 @@ inline ImageURL vendorIcon(LocalModelVendor vendor) {
   case LocalModelVendor::Nvidia:
     return ImageURL::builtin(BuiltinIcon::Microphone)
         .setBackgroundTint(QColor(0x76, 0xB9, 0x00))
+        .setFill(QColor(Qt::white));
+  case LocalModelVendor::Moondream:
+    return ImageURL::builtin(BuiltinIcon::Microphone)
+        .setBackgroundTint(QColor(Qt::black))
+        .setFill(QColor(Qt::white));
+  case LocalModelVendor::Cohere:
+    return ImageURL::builtin(BuiltinIcon::Microphone)
+        .setBackgroundTint(QColor(0xFF, 0x77, 0x59))
         .setFill(QColor(Qt::white));
   }
 
