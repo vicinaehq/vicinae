@@ -41,7 +41,7 @@ list(APPEND LIBS
 	numen::numen
 )
 
-function(vicinae_fetch_inference_engines)
+function(vicinae_fetch_transcribe)
 	include(FetchContent)
 
 	set(BUILD_SHARED_LIBS OFF)
@@ -59,27 +59,32 @@ function(vicinae_fetch_inference_engines)
 		set(GGML_AVX512 OFF)
 	endif()
 
-	set(WHISPER_BUILD_TESTS OFF)
-	set(WHISPER_BUILD_EXAMPLES OFF)
+	set(TRANSCRIBE_BUILD_TESTS OFF)
+	set(TRANSCRIBE_BUILD_EXAMPLES OFF)
+	set(TRANSCRIBE_VULKAN ${GGML_VULKAN})
 
 	set(EXCLUDE_ARG)
 	if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.28)
 		set(EXCLUDE_ARG EXCLUDE_FROM_ALL)
 	endif()
 
-	FetchContent_Declare(whisper
-	  GIT_REPOSITORY https://github.com/ggml-org/whisper.cpp
-	  GIT_TAG        v1.9.3
+	FetchContent_Declare(transcribe
+	  GIT_REPOSITORY https://github.com/handy-computer/transcribe.cpp
+	  GIT_TAG        v0.6.0
 	  GIT_SHALLOW    TRUE
 	  ${EXCLUDE_ARG}
 	)
-	FetchContent_MakeAvailable(whisper)
+	FetchContent_MakeAvailable(transcribe)
+
+	# upstream resolves its include directory from the top-level project
+	target_include_directories(transcribe PUBLIC "$<BUILD_INTERFACE:${transcribe_SOURCE_DIR}/include>")
+	add_library(transcribe::transcribe ALIAS transcribe)
 endfunction()
 
 if (LOCAL_AI)
 	add_compile_definitions(LOCAL_AI)
 	if (NOT SYSTEM_INFERENCE_ENGINES)
-		vicinae_fetch_inference_engines()
+		vicinae_fetch_transcribe()
 	endif()
 endif()
 

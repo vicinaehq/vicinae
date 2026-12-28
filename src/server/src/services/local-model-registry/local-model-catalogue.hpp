@@ -12,7 +12,6 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 
-enum class LocalEngine : std::uint8_t { Whisper, Parakeet };
 enum class LocalModelVendor : std::uint8_t { OpenAI, Nvidia };
 
 /**
@@ -23,7 +22,6 @@ struct LocalModelInfo {
   std::string_view name;
   const char *description;
   const char *languages = nullptr;
-  LocalEngine engine;
   LocalModelVendor vendor;
   AI::Capabilities caps = 0;
   std::string_view repo;
@@ -43,8 +41,8 @@ constexpr auto TRANSLATION_CONTEXT = "LocalModelCatalogue";
 
 constexpr auto WHISPER_REPO = std::string_view("ggerganov/whisper.cpp");
 constexpr auto WHISPER_REVISION = std::string_view("5359861c739e955e79d9a303bcbc70fb988958b1");
-constexpr auto PARAKEET_REPO = std::string_view("ggml-org/parakeet-GGUF");
-constexpr auto PARAKEET_REVISION = std::string_view("35156454d1a39de06863303dd209fd2bed6ee079");
+constexpr auto PARAKEET_REPO = std::string_view("handy-computer/parakeet-tdt-0.6b-v3-gguf");
+constexpr auto PARAKEET_REVISION = std::string_view("d8d8c32cb2017c57e5307767343e97870f8a7f53");
 
 // clang-format off
 constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
@@ -53,7 +51,6 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Whisper Large v3 Turbo (compact)",
     .description = LOCAL_MODEL_TR("Recommended. Near large-v3 accuracy in every language, several times faster. Needs a GPU for comfortable dictation."),
         .languages = LOCAL_MODEL_TR("About 100 languages"),
-    .engine = LocalEngine::Whisper,
     .vendor = LocalModelVendor::OpenAI,
     .caps = AI::Capability::Transcription,
     .repo = WHISPER_REPO,
@@ -68,7 +65,6 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Whisper Large v3 Turbo",
     .description = LOCAL_MODEL_TR("Full precision turbo. Marginally better than the compact file at three times the size."),
         .languages = LOCAL_MODEL_TR("About 100 languages"),
-    .engine = LocalEngine::Whisper,
     .vendor = LocalModelVendor::OpenAI,
     .caps = AI::Capability::Transcription,
     .repo = WHISPER_REPO,
@@ -83,7 +79,6 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Whisper Large v3",
     .description = LOCAL_MODEL_TR("Best accuracy outside English. Slower than turbo, GPU strongly recommended."),
         .languages = LOCAL_MODEL_TR("About 100 languages"),
-    .engine = LocalEngine::Whisper,
     .vendor = LocalModelVendor::OpenAI,
     .caps = AI::Capability::Transcription,
     .repo = WHISPER_REPO,
@@ -98,7 +93,6 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Whisper Small",
     .description = LOCAL_MODEL_TR("Lightweight multilingual model. Usable on CPU-only machines with a good microphone."),
         .languages = LOCAL_MODEL_TR("About 100 languages"),
-    .engine = LocalEngine::Whisper,
     .vendor = LocalModelVendor::OpenAI,
     .caps = AI::Capability::Transcription,
     .repo = WHISPER_REPO,
@@ -113,7 +107,6 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Whisper Small (English)",
     .description = LOCAL_MODEL_TR("Lightweight English-only model. Slightly more accurate than the multilingual small model for English."),
         .languages = LOCAL_MODEL_TR("English"),
-    .engine = LocalEngine::Whisper,
     .vendor = LocalModelVendor::OpenAI,
     .caps = AI::Capability::Transcription,
     .repo = WHISPER_REPO,
@@ -128,30 +121,28 @@ constexpr auto ENTRIES = std::to_array<LocalModelInfo>({
     .name = "Parakeet v3",
     .description = LOCAL_MODEL_TR("Very fast, comfortable on CPU. English and 24 other European languages, detected automatically."),
         .languages = LOCAL_MODEL_TR("English and 24 European languages"),
-    .engine = LocalEngine::Parakeet,
     .vendor = LocalModelVendor::Nvidia,
     .caps = AI::Capability::Transcription,
     .repo = PARAKEET_REPO,
     .revision = PARAKEET_REVISION,
-    .file = "ggml-parakeet-tdt-0.6b-v3-q8_0.bin",
+    .file = "parakeet-tdt-0.6b-v3-Q8_0.gguf",
         .quantization = "q8_0",
-    .size = 668757119,
-    .sha256 = "4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e",
+    .size = 739508576,
+    .sha256 = "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
   },
   {
     .id = "parakeet-tdt-0.6b-v3-f16",
     .name = "Parakeet v3 (full precision)",
     .description = LOCAL_MODEL_TR("Full precision Parakeet. Same languages, twice the size of the compact file."),
         .languages = LOCAL_MODEL_TR("English and 24 European languages"),
-    .engine = LocalEngine::Parakeet,
     .vendor = LocalModelVendor::Nvidia,
     .caps = AI::Capability::Transcription,
     .repo = PARAKEET_REPO,
     .revision = PARAKEET_REVISION,
-    .file = "ggml-parakeet-tdt-0.6b-v3-f16.bin",
+    .file = "parakeet-tdt-0.6b-v3-F16.gguf",
         .quantization = "f16",
-    .size = 1255897319,
-    .sha256 = "833bffc9513b2cae867ee9e51633cfd11e4d51aaa5597c8ac02159385a2b426f",
+    .size = 1255869856,
+    .sha256 = "d9ec7e2c39da7b4fec3e01e71e82c7f7bbe97741e08c0c054091bf3d520a41d3",
   },
 });
 // clang-format on

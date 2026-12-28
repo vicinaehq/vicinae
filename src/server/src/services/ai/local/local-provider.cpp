@@ -1,6 +1,7 @@
 #include "local-provider.hpp"
 #include "services/ai/ai-provider-types.hpp"
 #include <chrono>
+#include <ranges>
 #include <string>
 #include <qlogging.h>
 #include "ui/image/image-url.hpp"
@@ -8,14 +9,6 @@
 #include "utils.hpp"
 
 namespace AI {
-
-namespace {
-
-bool isTranscriptionEngine(LocalEngine engine) {
-  return engine == LocalEngine::Whisper || engine == LocalEngine::Parakeet;
-}
-
-} // namespace
 
 LocalProvider::LocalProvider(LocalModelRegistry &registry)
     : m_registry(registry),
@@ -129,9 +122,9 @@ LocalProvider::createChatCompletion(std::string_view, const ChatCompletionPayloa
 
 void LocalProvider::preloadModel(std::string_view modelId) {
   auto model = m_registry.model(modelId);
-  if (!model || !model->installed || !isTranscriptionEngine(model->info.engine)) return;
+  if (!model || !model->installed || !(model->info.caps & Capability::Transcription)) return;
 
-  m_inference.preload(model->info.engine, m_registry.pathFor(model->info));
+  m_inference.preload(m_registry.pathFor(model->info));
 }
 
 void LocalProvider::cancelPreload(std::string_view) { m_inference.cancelPreload(); }
@@ -148,21 +141,17 @@ QFuture<TranscriptionResult> LocalProvider::transcribe(Audio::Recording recordin
   }
 
   InferenceRuntime::Transcription request{
-      .engine = model->info.engine,
       .model = m_registry.pathFor(model->info),
       .language = opts.language,
   };
 
-  if (model->info.engine == LocalEngine::Whisper && !opts.vocabulary.empty()) {
-    std::string prompt;
-    for (const auto &word : opts.vocabulary) {
-      if (!prompt.empty()) prompt += ", ";
-      prompt += word;
-    }
-    request.initialPrompt = std::move(prompt);
+  // the newest words are last, but models drop terms from the end when there are too many
+  request.vocabulary.reserve(opts.vocabulary.size());
+  for (const auto word : opts.vocabulary | std::views::reverse) {
+    request.vocabulary.emplace_back(word);
   }
 
-  return m_inference.transcribe(recording, request);
+  return m_inference.transcribe(recording, std::move(request));
 }
 
 Model LocalProvider::toModel(const LocalModelInfo &info) {
