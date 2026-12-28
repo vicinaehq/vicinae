@@ -9,7 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     numen = {
-      url = "github:vicinaehq/numen/v0.9.0";
+      url = "github:vicinaehq/numen/v0.10.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
