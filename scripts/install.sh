@@ -57,7 +57,7 @@ cleanup() {
 trap cleanup EXIT ERR
 
 renderIcon() {
-	cols=$(tput cols)
+	cols=$(tput cols 2>/dev/null || echo 80)
 
 	icon=$(
 		cat <<'EOF'
