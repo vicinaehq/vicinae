@@ -65,6 +65,7 @@ export enum Icon {
 	Astro = "astro",
 	AtSymbol = "at-symbol",
 	Atom = "atom",
+	Atomcode = "atomcode",
 	Awk = "awk",
 	Axios = "axios",
 	Azure = "azure",
