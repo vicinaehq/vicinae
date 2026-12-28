@@ -738,3 +738,28 @@ Name[fr] = Renard de feu
   REQUIRE(file.isValid());
   REQUIRE(file.name() == "Renard de feu");
 }
+
+TEST_CASE("StartupNotify defaults to false") {
+  auto file = DesktopEntry::fromData(R"(
+[Desktop Entry]
+Name=App
+Type=Application
+Exec=app
+)");
+
+  REQUIRE(file.isValid());
+  REQUIRE(!file.startupNotify());
+}
+
+TEST_CASE("Parse StartupNotify") {
+  auto file = DesktopEntry::fromData(R"(
+[Desktop Entry]
+Name=App
+Type=Application
+Exec=app
+StartupNotify=true
+)");
+
+  REQUIRE(file.isValid());
+  REQUIRE(file.startupNotify());
+}
