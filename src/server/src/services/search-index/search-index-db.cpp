@@ -27,6 +27,11 @@ std::int64_t nowEpoch() { return static_cast<std::int64_t>(QDateTime::currentSec
 
 constexpr std::size_t MAX_UPSERT_ITEMS = 50'000;
 constexpr std::size_t MAX_FIELD_BYTES = 16'384;
+constexpr std::size_t MAX_KEYWORDS_PER_ITEM = 128;
+
+bool exceedsFieldLimit(const std::optional<std::string> &value) {
+  return value && value->size() > MAX_FIELD_BYTES;
+}
 
 } // namespace
 
@@ -61,6 +66,8 @@ std::expected<UpsertResult, std::string> SearchIndexDatabase::upsert(const Upser
   if (!m_isOpen) return std::unexpected("search index database is not open");
   if (req.source.empty()) return std::unexpected("source must not be empty");
   if (req.source.size() > MAX_FIELD_BYTES) return std::unexpected("source exceeds maximum length");
+  if (exceedsFieldLimit(req.sourceName)) return std::unexpected("sourceName exceeds maximum length");
+  if (exceedsFieldLimit(req.sourceIcon)) return std::unexpected("sourceIcon exceeds maximum length");
   if (req.items.size() > MAX_UPSERT_ITEMS)
     return std::unexpected("upsert item count exceeds maximum limit (" + std::to_string(MAX_UPSERT_ITEMS) +
                            ")");
@@ -73,10 +80,24 @@ std::expected<UpsertResult, std::string> SearchIndexDatabase::upsert(const Upser
       return std::unexpected(std::string("item title exceeds maximum length: ") + item.id);
     if (item.subtitle.size() > MAX_FIELD_BYTES)
       return std::unexpected(std::string("item subtitle exceeds maximum length: ") + item.id);
+    if (item.keywords.size() > MAX_KEYWORDS_PER_ITEM)
+      return std::unexpected(std::string("item keywords exceed maximum count: ") + item.id);
+    for (const auto &keyword : item.keywords) {
+      if (keyword.size() > MAX_FIELD_BYTES)
+        return std::unexpected(std::string("item keyword exceeds maximum length: ") + item.id);
+    }
+    if (exceedsFieldLimit(item.icon))
+      return std::unexpected(std::string("item icon exceeds maximum length: ") + item.id);
     if (item.action.target.empty())
       return std::unexpected(std::string("item action target must not be empty: ") + item.id);
     if (item.action.target.size() > MAX_FIELD_BYTES)
       return std::unexpected(std::string("item action target exceeds maximum length: ") + item.id);
+    if (exceedsFieldLimit(item.action.title))
+      return std::unexpected(std::string("item action title exceeds maximum length: ") + item.id);
+    if (exceedsFieldLimit(item.action.app))
+      return std::unexpected(std::string("item action app exceeds maximum length: ") + item.id);
+    if (exceedsFieldLimit(item.action.fallbackText))
+      return std::unexpected(std::string("item action fallbackText exceeds maximum length: ") + item.id);
   }
 
   const std::int64_t now = nowEpoch();

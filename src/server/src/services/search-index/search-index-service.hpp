@@ -33,7 +33,6 @@ public:
   std::expected<std::uint32_t, std::string> removeItems(std::string_view source,
                                                         std::span<const std::string> ids);
   std::expected<std::uint32_t, std::string> clearSource(std::string_view source);
-  std::expected<std::uint32_t, std::string> clearSourcesWithPrefix(std::string_view prefix);
   std::vector<IndexSourceInfo> listSources() const;
   void recordVisit(std::string_view source, std::string_view id);
   std::vector<ScoredIndexItem> search(std::string_view query, const QueryOptions &opts = {}) const;

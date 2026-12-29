@@ -270,7 +270,9 @@ search_index::IndexItemInput toSearchItem(const ipc_gen::IndexItemInput &item) {
   input.keywords = item.keywords.value_or(std::vector<std::string>{});
   input.icon = item.icon;
   input.action = toSearchAction(item.action);
-  if (item.updatedAt && std::isfinite(*item.updatedAt) && *item.updatedAt >= 0.0) {
+  constexpr double MAX_SAFE_EPOCH = 9007199254740991.0; // 2^53 - 1
+  if (item.updatedAt && std::isfinite(*item.updatedAt) && *item.updatedAt >= 0.0 &&
+      *item.updatedAt <= MAX_SAFE_EPOCH) {
     input.updatedAt = static_cast<std::uint64_t>(*item.updatedAt);
   }
   return input;

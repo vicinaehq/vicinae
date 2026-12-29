@@ -532,21 +532,61 @@ TEST_CASE("search index handles embedded NUL bytes without key collision") {
   REQUIRE(remaining[0].item.id == idB);
 }
 
-TEST_CASE("search index clearSourcesWithPrefix removes only matching sources") {
+TEST_CASE("search index enforces keyword count and optional field length caps") {
   Env env;
   REQUIRE(env.dir.isValid());
   auto service = makeService(env.dbPath());
 
-  REQUIRE(service->upsert(makeRequest("ext:@owner/ext:cmd1", {makeItem("1", "One")}, false, "Cmd1")));
-  REQUIRE(service->upsert(makeRequest("ext:@owner/ext:cmd2", {makeItem("2", "Two")}, false, "Cmd2")));
-  REQUIRE(service->upsert(makeRequest("ext:@other/ext:cmd1", {makeItem("3", "Three")}, false, "Other")));
-  REQUIRE(service->upsert(makeRequest("custom", {makeItem("4", "Four")}, false, "Custom")));
+  const std::string oversized(16'385, 'a');
 
-  auto deleted = service->clearSourcesWithPrefix("ext:@owner/ext:");
-  REQUIRE(deleted);
-  REQUIRE(*deleted == 2);
-  REQUIRE(service->itemCount() == 2);
-  REQUIRE(service->listSources().size() == 2);
+  {
+    auto req = makeRequest("bounds", {makeItem("ok", "Valid")});
+    req.sourceName = oversized;
+    REQUIRE_FALSE(service->upsert(req).has_value());
+  }
+  {
+    auto req = makeRequest("bounds", {makeItem("ok", "Valid")});
+    req.sourceIcon = oversized;
+    REQUIRE_FALSE(service->upsert(req).has_value());
+  }
+  {
+    std::vector<std::string> tooManyKeywords(129, "kw");
+    auto req = makeRequest("bounds", {makeItem("kw-count", "Valid", "", std::move(tooManyKeywords))});
+    REQUIRE_FALSE(service->upsert(req).has_value());
+  }
+  {
+    auto req = makeRequest("bounds", {makeItem("kw-len", "Valid", "", {oversized})});
+    REQUIRE_FALSE(service->upsert(req).has_value());
+  }
+  {
+    auto item = makeItem("icon-len", "Valid");
+    item.icon = oversized;
+    REQUIRE_FALSE(service->upsert(makeRequest("bounds", {std::move(item)})).has_value());
+  }
+  {
+    auto item = makeItem("action-title", "Valid");
+    item.action.title = oversized;
+    REQUIRE_FALSE(service->upsert(makeRequest("bounds", {std::move(item)})).has_value());
+  }
+  {
+    auto item = makeItem("action-app", "Valid");
+    item.action.app = oversized;
+    REQUIRE_FALSE(service->upsert(makeRequest("bounds", {std::move(item)})).has_value());
+  }
+  {
+    auto item = makeItem("action-fallback", "Valid");
+    item.action.fallbackText = oversized;
+    REQUIRE_FALSE(service->upsert(makeRequest("bounds", {std::move(item)})).has_value());
+  }
+  {
+    std::vector<std::string> maxKeywords(128, "kw");
+    auto item = makeItem("at-limit", "Valid", "", std::move(maxKeywords));
+    item.icon = std::string(16'384, 'i');
+    item.action.title = std::string(16'384, 't');
+    item.action.app = std::string(16'384, 'p');
+    item.action.fallbackText = std::string(16'384, 'f');
+    REQUIRE(service->upsert(makeRequest("bounds", {std::move(item)})).has_value());
+  }
 }
 
 TEST_CASE("search index loadAll survives a single malformed keywords_json row") {

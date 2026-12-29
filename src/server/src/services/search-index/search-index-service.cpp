@@ -250,24 +250,6 @@ std::expected<std::uint32_t, std::string> SearchIndexService::clearSource(std::s
   return result;
 }
 
-std::expected<std::uint32_t, std::string>
-SearchIndexService::clearSourcesWithPrefix(std::string_view prefix) {
-  std::vector<std::string> matching;
-  for (const auto &[sourceId, info] : m_sources) {
-    (void)info;
-    if (sourceId.starts_with(prefix)) matching.emplace_back(sourceId);
-  }
-
-  std::uint32_t totalDeleted = 0;
-  for (const auto &sourceId : matching) {
-    auto res = clearSource(sourceId);
-    if (!res) return std::unexpected(res.error());
-    totalDeleted += *res;
-  }
-
-  return totalDeleted;
-}
-
 std::vector<IndexSourceInfo> SearchIndexService::listSources() const {
   std::vector<IndexSourceInfo> sources;
   sources.reserve(m_sources.size());
