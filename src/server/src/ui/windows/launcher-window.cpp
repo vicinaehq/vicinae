@@ -114,11 +114,6 @@ LauncherWindow::LauncherWindow(ApplicationContext &ctx, QObject *parent)
       m_footerPanel(new ActionPanelController(ctx, this)),
       m_alertModel(new AlertModel(*ctx.navigation, this)), m_configBridge(new ConfigBridge(this)) {
 
-#ifndef Q_OS_MACOS
-  // Ensure Wayland app_id / X11 WM_CLASS is "vicinae"
-  QGuiApplication::setDesktopFileName(QStringLiteral("vicinae"));
-#endif
-
   qRegisterMetaType<ImageUrl>("ImageUrl");
 
   QmlDevLoader::attach(&m_engine, [this]() { reloadRoot(); });

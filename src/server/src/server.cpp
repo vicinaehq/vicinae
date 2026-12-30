@@ -254,6 +254,11 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   int argc = 1;
   static char *argv[] = {strdup("command"), nullptr};
   AppPlatform::beforeGuiApplication();
+#ifndef Q_OS_MACOS
+  // Wayland app_id / X11 WM_CLASS. Set before the application exists: Qt registers this name with the
+  // desktop portal, which refuses it once the connection has made any other portal call.
+  QGuiApplication::setDesktopFileName(QStringLiteral("vicinae"));
+#endif
   QGuiApplication const qapp(argc, argv);
   QGuiApplication::setApplicationName("vicinae");
   QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
