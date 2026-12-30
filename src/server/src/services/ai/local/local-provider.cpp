@@ -69,6 +69,7 @@ std::vector<ManagedModel> LocalProvider::managedModels() const {
         .caps = info.caps,
         .size = info.size,
         .precision = std::string(info.quantization),
+        .recommended = info.recommended,
         .state = model.installed ? ManagedModel::State::Installed : ManagedModel::State::Absent,
     };
     if (info.languages) {

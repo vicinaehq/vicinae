@@ -56,6 +56,7 @@ struct AIProviderModelRow {
   QVariant icon;
   QString status;
   double progress = -1.0;
+  bool recommended = false;
   bool operator==(const AIProviderModelRow &) const = default;
 };
 
@@ -156,7 +157,8 @@ public:
     MetaRole,
     IconRole,
     StatusRole,
-    ProgressRole
+    ProgressRole,
+    RecommendedRole
   };
 
   using DiffListModel::DiffListModel;

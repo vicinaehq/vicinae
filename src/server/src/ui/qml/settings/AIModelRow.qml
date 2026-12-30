@@ -15,6 +15,7 @@ ColumnLayout {
     required property var icon
     required property string status
     required property real progress
+    required property bool recommended
 
     signal download
     signal cancelDownload
@@ -61,12 +62,28 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
 
-                Text {
-                    text: root.name
-                    color: root.usable ? Theme.foreground : Theme.textMuted
-                    font.pointSize: Theme.regularFontSize
-                    elide: Text.ElideRight
+                RowLayout {
                     Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: root.name
+                        color: root.usable ? Theme.foreground : Theme.textMuted
+                        font.pointSize: Theme.regularFontSize
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: Math.ceil(implicitWidth)
+                        Layout.fillWidth: true
+                    }
+
+                    TextBadge {
+                        visible: root.recommended
+                        text: qsTr("Recommended")
+                        contentColor: Theme.accent
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
                 }
 
                 Text {

@@ -249,6 +249,7 @@ struct ManagedModel {
   std::uint64_t size = 0;
   std::string precision;
   std::string languages;
+  bool recommended = false;
   State state = State::Absent;
   double progress = -1.0;
 };

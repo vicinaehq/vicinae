@@ -229,6 +229,8 @@ QVariant AIProviderModelsModel::data(const QModelIndex &index, int role) const {
     return row->status;
   case ProgressRole:
     return row->progress;
+  case RecommendedRole:
+    return row->recommended;
   default:
     return {};
   }
@@ -236,8 +238,14 @@ QVariant AIProviderModelsModel::data(const QModelIndex &index, int role) const {
 
 QHash<int, QByteArray> AIProviderModelsModel::roleNames() const {
   return {
-      {IdRole, "modelId"}, {NameRole, "name"},     {DescriptionRole, "description"}, {MetaRole, "meta"},
-      {IconRole, "icon"},  {StatusRole, "status"}, {ProgressRole, "progress"},
+      {IdRole, "modelId"},
+      {NameRole, "name"},
+      {DescriptionRole, "description"},
+      {MetaRole, "meta"},
+      {IconRole, "icon"},
+      {StatusRole, "status"},
+      {ProgressRole, "progress"},
+      {RecommendedRole, "recommended"},
   };
 }
 
@@ -403,6 +411,7 @@ std::vector<AIProviderModelRow> AISettingsModel::modelRows(AI::AbstractProvider 
           .icon = iconVariant(model.icon),
           .status = status,
           .progress = model.progress,
+          .recommended = model.recommended,
       });
     }
     return rows;
