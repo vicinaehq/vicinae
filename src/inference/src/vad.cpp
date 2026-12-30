@@ -1,10 +1,11 @@
 #include "vad.hpp"
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <iostream>
 #include <random>
+#include <string_view>
 #include <system_error>
 #include "transcribe.h"
 #include "transcribe/vad.h"
@@ -23,34 +24,40 @@ class EmbeddedModelFile {
 public:
   EmbeddedModelFile() {
     std::error_code ec;
-    const auto dir = fs::temp_directory_path(ec);
+    const auto tmp = fs::temp_directory_path(ec);
     if (ec) return;
 
     std::random_device random;
-    m_path = dir / std::format("vicinae-vad-{:08x}{:08x}.bin", random(), random());
-    // std::ios::noreplace needs a newer libc++ than the one macOS 14 ships
-    std::FILE *file = std::fopen(path().c_str(), "wbx");
-    if (!file) return;
-    m_created = true;
-    const bool complete = std::fwrite(SILERO_MODEL, 1, SILERO_MODEL_SIZE, file) == SILERO_MODEL_SIZE;
-    m_written = std::fclose(file) == 0 && complete;
+    auto dir = tmp / std::format("vicinae-vad-{:08x}{:08x}", random(), random());
+    // std::ios::noreplace needs a newer libc++ than the one macOS 14 ships, but creating a directory is
+    // exclusive, and nobody else can plant a file inside one we own
+    if (!fs::create_directory(dir, ec)) return;
+    m_dir = std::move(dir);
+    fs::permissions(*m_dir, fs::perms::owner_all, ec);
+    if (ec) return;
+
+    std::ofstream file(*m_dir / FILE_NAME, std::ios::binary);
+    file.write(reinterpret_cast<const char *>(SILERO_MODEL), static_cast<std::streamsize>(SILERO_MODEL_SIZE));
+    file.close();
+    m_written = !file.fail();
   }
 
   EmbeddedModelFile(const EmbeddedModelFile &) = delete;
   EmbeddedModelFile &operator=(const EmbeddedModelFile &) = delete;
 
   ~EmbeddedModelFile() {
-    if (!m_created) return;
+    if (!m_dir) return;
     std::error_code ec;
-    fs::remove(m_path, ec);
+    fs::remove_all(*m_dir, ec);
   }
 
   bool written() const { return m_written; }
-  std::string path() const { return m_path.string(); }
+  std::string path() const { return (*m_dir / FILE_NAME).string(); }
 
 private:
-  fs::path m_path;
-  bool m_created = false;
+  static constexpr std::string_view FILE_NAME = "silero.bin";
+
+  std::optional<fs::path> m_dir;
   bool m_written = false;
 };
 
