@@ -95,12 +95,12 @@ in
 
     apiDeps = fetchNpmDeps {
       src = "${finalAttrs.src}/src/typescript/api";
-      hash = "sha256-G6r9YyAINw+KUSGa5IpWLr5MKGn7aeGjHmwt8aZtKUE=";
+      hash = "sha256-d47JAylF49s2j6qXuHPiL265b/uUNgyC/DgwAhMfIbA=";
     };
 
     extensionManagerDeps = fetchNpmDeps {
       src = "${finalAttrs.src}/src/typescript/extension-manager";
-      hash = "sha256-lQw8Cvlbm3lZjY/VGMGu/pZ9IVn4c+CJ+IPeXSAHMK8=";
+      hash = "sha256-+5jBnAj9kEwp6x86hOl7028Q+d8fFr/i+cfUjk3UJOA=";
     };
 
     cmakeFlags =

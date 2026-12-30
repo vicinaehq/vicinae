@@ -26,10 +26,10 @@
 	},
 	"main": "dist/index.js",
 	"dependencies": {
-		"@types/react": "19.1.17",
+		"@types/react": "19.2.18",
 		"chokidar": "^4.0.3",
 		"esbuild": "^0.25.2",
-		"react": "19.1.1",
+		"react": "19.2.9",
 		"typescript": "5.9.2",
 		"zod": "^4.0.17"
 	},
