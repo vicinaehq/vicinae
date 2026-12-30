@@ -1,4 +1,5 @@
 {
+  callPackage,
   cmake,
   cmark-gfm,
   applyPatches,
@@ -18,10 +19,7 @@
   wayland,
   glaze,
   numen,
-  whisper-cpp,
-  shaderc,
-  vulkan-headers,
-  vulkan-loader,
+  transcribe-cpp ? callPackage ./transcribe-cpp.nix {},
   pulseaudio ? null,
   swift ? null,
   apple-sdk ? null,
@@ -45,29 +43,6 @@
     extra-cmake-modules = addDarwinPlatform prev.extra-cmake-modules;
   });
   syntax-highlighting = addDarwinPlatform kdeScope.syntax-highlighting;
-
-  # nixpkgs whisper-cpp takes ggml from llama-cpp (for whisper-talk-llama). We only need the
-  # libraries, so build whisper with its bundled ggml instead and drop llama-cpp entirely.
-  whisper =
-    (whisper-cpp.override {
-      withSDL = false;
-      withFFmpegSupport = false;
-    }).overrideAttrs (old: {
-      propagatedBuildInputs = [];
-      nativeBuildInputs = old.nativeBuildInputs ++ lib.optionals isLinux [shaderc];
-      buildInputs = old.buildInputs ++ lib.optionals isLinux [vulkan-headers vulkan-loader];
-      cmakeFlags =
-        (lib.filter (flag: !(lib.hasPrefix "-DWHISPER_USE_SYSTEM_LLAMA" flag || lib.hasPrefix "-DWHISPER_BUILD_EXAMPLES" flag)) old.cmakeFlags)
-        ++ [
-          (lib.cmakeBool "WHISPER_BUILD_EXAMPLES" false)
-          (lib.cmakeBool "WHISPER_BUILD_TESTS" false)
-          # -march=native would make builds non-deterministic
-          (lib.cmakeBool "GGML_NATIVE" false)
-          (lib.cmakeBool "GGML_VULKAN" isLinux)
-        ];
-      postInstall = "";
-      doInstallCheck = false;
-    });
 
   # Pinned and patched like cmake/MathText.cmake; FetchContent can't download inside the sandbox.
   jkqtmathtext-src = applyPatches {
@@ -193,7 +168,7 @@ in
         numen
       ]
       ++ lib.optionals withLocalAI [
-        whisper
+        transcribe-cpp
       ]
       ++ lib.optionals isLinux [
         kdePackages.layer-shell-qt

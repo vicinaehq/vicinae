@@ -265,21 +265,22 @@ RUN git clone --depth 1 --branch v2026.4 https://github.com/google/shaderc && \
 	cmake --install spirv-headers-build && \
 	cd / && rm -rf /shaderc
 
-RUN git clone --depth 1 --branch v1.9.3 https://github.com/ggml-org/whisper.cpp && \
-	cmake -S whisper.cpp -B whisper.cpp/build -G Ninja	\
+RUN git clone --depth 1 --branch v0.6.0 https://github.com/handy-computer/transcribe.cpp && \
+	cmake -S transcribe.cpp -B transcribe.cpp/build -G Ninja	\
 	-DCMAKE_BUILD_TYPE=Release							\
 	-DCMAKE_INSTALL_LIBDIR=lib							\
 	-DGGML_NATIVE=OFF									\
-	-DGGML_VULKAN=ON									\
+	-DTRANSCRIBE_BUILD_SHARED=ON						\
+	-DTRANSCRIBE_VULKAN=ON								\
 	-DCMAKE_PREFIX_PATH=/opt/vulkan						\
 	-DVulkan_INCLUDE_DIR=/opt/vulkan/include			\
 	-DVulkan_GLSLC_EXECUTABLE=/opt/vulkan/bin/glslc		\
-	-DWHISPER_BUILD_TESTS=OFF							\
-	-DWHISPER_BUILD_EXAMPLES=OFF						\
+	-DTRANSCRIBE_BUILD_TESTS=OFF						\
+	-DTRANSCRIBE_BUILD_EXAMPLES=OFF						\
 	$([ "$(uname -m)" = "x86_64" ] && echo "-DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_AVX512=OFF" || true) \
-	&& cmake --build whisper.cpp/build --parallel $(nproc) && \
-	cmake --install whisper.cpp/build && \
-	rm -rf whisper.cpp
+	&& cmake --build transcribe.cpp/build --parallel $(nproc) && \
+	cmake --install transcribe.cpp/build && \
+	rm -rf transcribe.cpp
 
 # install node 22 (used to build the main vicinae binary and bundled in the app image)
 ARG TARGETARCH
