@@ -36,6 +36,14 @@ vicinae::FileCategory categoryForPath(const fs::path &path) {
   return vicinae::fileCategoryFor(path, fs::is_directory(path, ec));
 }
 
+QString directoryQueryText(const fs::path &directory) {
+  auto const relative = directory.lexically_relative(homeDir());
+  bool const inHome = !relative.empty() && *relative.begin() != "..";
+  auto const shown = !inHome ? directory : relative == "." ? fs::path("~") : "~" / relative;
+
+  return QString::fromStdString((shown / "").string());
+}
+
 } // namespace
 
 QUrl SearchFilesViewHost::qmlComponentUrl() const { return qml::componentUrl(u"SearchFilesView"); }
@@ -68,7 +76,7 @@ void SearchFilesViewHost::initialize() {
   connect(&m_debounce, &QTimer::timeout, this, &SearchFilesViewHost::handleDebounce);
   connect(&m_pendingResults, &Watcher::finished, this, &SearchFilesViewHost::handleSearchResults);
   connect(&m_pendingRecent, &RecentWatcher::finished, this, &SearchFilesViewHost::handleRecentFiles);
-  connect(&m_pendingListing, &ListingWatcher::finished, this, &SearchFilesViewHost::handleScopeListing);
+  connect(&m_pendingListing, &ListingWatcher::finished, this, &SearchFilesViewHost::handleListing);
 }
 
 void SearchFilesViewHost::loadInitialData() { renderEmptyQuery(); }
@@ -77,39 +85,16 @@ void SearchFilesViewHost::textChanged(const QString &text) {
   if (m_pendingResults.isRunning()) m_pendingResults.cancel();
   if (m_pendingRecent.isRunning()) m_pendingRecent.cancel();
 
-  if (m_scope.active()) {
-    if (!text.trimmed().isEmpty() && m_listing.entries.size() > LARGE_LISTING_THRESHOLD) {
-      m_debounce.start(std::chrono::milliseconds(SCOPE_FILTER_DEBOUNCE_MS));
-      return;
-    }
-
-    m_debounce.stop();
-    renderScopedResults();
-    return;
-  }
-
   if (text.isEmpty()) {
     m_debounce.stop();
+    leaveDirectory();
     renderEmptyQuery();
     return;
   }
 
-  std::error_code ec;
-  auto const trimmed = QStringView{text}.trimmed();
-  auto path = expandPath(trimmed.toString().toStdString());
-  if (isExplicitPathQuery(trimmed) && path != "/" && fs::exists(path, ec)) {
-    m_debounce.stop();
-    m_resultMode = ResultMode::DirectPath;
-    setLoading(false);
+  if (auto const query = parseDirectoryQuery(text); query && showDirectory(*query)) return;
 
-    if (auto category = selectedCategory(); category && categoryForPath(path) != *category) {
-      setSectionFiles({}, tr("Direct file path"));
-      return;
-    }
-
-    setSectionFiles({path}, tr("Direct file path"));
-    return;
-  }
+  leaveDirectory();
 
   auto const debounce = context()->services->fileService()->indexer()->queryDebounce();
 
@@ -149,11 +134,6 @@ void SearchFilesViewHost::handleRecentFiles() {
 }
 
 void SearchFilesViewHost::renderEmptyQuery() {
-  if (m_scope.active()) {
-    renderScopedResults();
-    return;
-  }
-
   if (!context()->services->fileService()->recentFiles()->isAvailable()) {
     startIndexedSearch({});
     return;
@@ -174,11 +154,6 @@ void SearchFilesViewHost::startIndexedSearch(const QString &query) {
 }
 
 void SearchFilesViewHost::handleDebounce() {
-  if (m_scope.active()) {
-    renderScopedResults();
-    return;
-  }
-
   QString const query = searchText();
 
   if (query.isEmpty()) {
@@ -210,125 +185,76 @@ bool SearchFilesViewHost::inputFilter(QKeyEvent *event) {
   if (ViewHostBase::inputFilter(event)) return true;
   if (event->type() != QEvent::KeyPress) return false;
 
-  auto const modifiers = event->modifiers() & ~Qt::KeypadModifier;
-  bool const repeated = event->isAutoRepeat();
+  auto const modifiers = event->modifiers();
   int const key = event->key();
-  bool const onlyShift = (modifiers & ~Qt::ShiftModifier) == Qt::NoModifier;
-
-  if ((key == Qt::Key_Backtab && onlyShift) || (key == Qt::Key_Tab && modifiers == Qt::ShiftModifier)) {
-    if (!m_scope.active()) return false;
-    if (!repeated) leaveScope();
-    return true;
-  }
 
   if (key == Qt::Key_Tab && modifiers == Qt::NoModifier) {
-    if (repeated) return m_scope.active();
-    return enterSelectedDirectory();
+    return event->isAutoRepeat() || enterSelectedDirectory();
   }
 
-  if (key == Qt::Key_Backspace && modifiers == Qt::NoModifier && m_scope.active() && !repeated &&
-      searchText().isEmpty()) {
-    leaveScope();
-    return true;
+  if (modifiers == Qt::ShiftModifier && (key == Qt::Key_Backtab || key == Qt::Key_Tab)) {
+    return event->isAutoRepeat() || goToParent();
   }
 
   return false;
 }
 
-bool SearchFilesViewHost::enterSelectedDirectory() {
-  if (m_selectedItem < 0 || m_selectedItem >= m_section.count()) return false;
+std::optional<SearchFilesViewHost::DirectoryQuery>
+SearchFilesViewHost::parseDirectoryQuery(QStringView text) {
+  auto const trimmed = text.trimmed();
+  if (!isExplicitPathQuery(trimmed)) return std::nullopt;
 
-  fs::path const selected = m_section.fileAt(m_selectedItem);
-  bool const wasScoped = m_scope.active();
+  auto const path = expandPath(trimmed.toString().toStdString());
+  auto name = path.filename();
+  bool const namesDirectory = name.empty() || name == "." || name == "..";
+  auto directory = file_browser::normalizeDirectory(namesDirectory ? path : path.parent_path());
 
-  if (!m_scope.enter(selected)) return false;
-  if (!wasScoped) m_globalQuery = searchText();
+  if (directory.empty()) return std::nullopt;
+  if (namesDirectory) name.clear();
 
-  refreshScope();
-  return true;
+  return DirectoryQuery{.directory = std::move(directory), .name = std::move(name)};
 }
 
-bool SearchFilesViewHost::leaveScope() {
-  if (!m_scope.up()) return false;
-
-  if (m_scope.active()) {
-    refreshScope();
-  } else {
-    exitScope();
+bool SearchFilesViewHost::showDirectory(const DirectoryQuery &query) {
+  if (m_listedDirectory == query.directory) {
+    m_debounce.stop();
+    m_pendingDirectory.reset();
+    m_resultMode = ResultMode::Directory;
+    setLoading(false);
+    renderListing(query);
+    return true;
   }
 
-  return true;
-}
+  if (m_pendingDirectory == query.directory) return true;
 
-void SearchFilesViewHost::refreshScope() {
+  std::error_code ec;
+  if (!fs::is_directory(query.directory, ec)) return false;
+
   m_debounce.stop();
-  if (m_pendingResults.isRunning()) m_pendingResults.cancel();
-  if (m_pendingRecent.isRunning()) m_pendingRecent.cancel();
-
-  m_resultMode = ResultMode::Scoped;
-  m_listing = {};
-  m_listingDir.reset();
-
-  clearDetail();
-  setSectionFiles({}, QString());
-  updateScopeState();
+  m_pendingDirectory = query.directory;
+  m_resultMode = ResultMode::Directory;
   setLoading(true);
-  startScopeListing();
-  setSearchText(QString());
+  m_pendingListing.setFuture(
+      QtConcurrent::run([directory = query.directory]() { return file_browser::listDirectory(directory); }));
+
+  return true;
 }
 
-void SearchFilesViewHost::exitScope() {
-  m_debounce.stop();
-  if (m_pendingListing.isRunning()) m_pendingListing.cancel();
-
+void SearchFilesViewHost::leaveDirectory() {
   m_listing = {};
-  m_listingDir.reset();
-  m_resultMode = ResultMode::Recent;
-
-  clearDetail();
-  setSectionFiles({}, QString());
-  updateScopeState();
-  setLoading(false);
-
-  QString const query = std::move(m_globalQuery);
-  m_globalQuery.clear();
-  setSearchText(query);
+  m_listedDirectory.reset();
+  m_pendingDirectory.reset();
+  m_pendingSelection.reset();
 }
 
-void SearchFilesViewHost::updateScopeState() {
-  m_scopeSegments.clear();
-  m_scopePath.clear();
-
-  if (auto const dir = m_scope.current()) {
-    auto const path = file_browser::toUtf8(*dir);
-    auto const home = file_browser::toUtf8(homeDir());
-
-    for (auto &&segment : file_browser::breadcrumbSegments(path, home)) {
-      m_scopeSegments.emplace_back(QString::fromStdString(segment));
-    }
-
-    m_scopePath = QString::fromStdString(file_browser::displayPath(path, home));
-  }
-
-  setSearchPlaceholderText(m_scope.active() ? tr("Filter this folder...") : tr("Search for files..."));
-  emit scopeChanged();
-}
-
-void SearchFilesViewHost::startScopeListing() {
-  auto const dir = m_scope.current();
-  if (!dir) return;
-
-  m_pendingListing.setFuture(QtConcurrent::run([dir = *dir]() { return file_browser::listDirectory(dir); }));
-}
-
-void SearchFilesViewHost::handleScopeListing() {
-  if (!m_scope.active() || !m_pendingListing.isFinished() || m_pendingListing.isCanceled()) return;
-
-  m_listing = m_pendingListing.result();
-  m_listingDir = m_scope.current();
-  setLoading(false);
+void SearchFilesViewHost::handleListing() {
+  if (!m_pendingDirectory || !m_pendingListing.isFinished() || m_pendingListing.isCanceled()) return;
 
   auto *toast = context()->services->toastService();
+
+  m_listing = m_pendingListing.result();
+  m_listedDirectory = std::exchange(m_pendingDirectory, std::nullopt);
+  setLoading(false);
 
   if (m_listing.error && m_listing.entries.empty()) {
     QString const reason = m_listing.error == std::errc::permission_denied
@@ -340,20 +266,59 @@ void SearchFilesViewHost::handleScopeListing() {
                     tr("Only the first %1 entries are listed").arg(file_browser::MAX_ENUMERATED_ENTRIES));
   }
 
-  renderScopedResults();
+  if (auto const query = parseDirectoryQuery(searchText()); query && query->directory == m_listedDirectory) {
+    renderListing(*query);
+  }
 }
 
-void SearchFilesViewHost::renderScopedResults() {
-  if (!m_scope.active() || m_listingDir != m_scope.current()) return;
-
-  QString const query = searchText();
+void SearchFilesViewHost::renderListing(const DirectoryQuery &query) {
+  auto const category = selectedCategory();
   auto const indexes =
-      file_browser::filterEntries(m_listing.entries, query.toStdString(), selectedCategory());
+      file_browser::filterEntries(m_listing.entries, file_browser::toUtf8(query.name), category);
   auto paths = indexes | std::views::transform([this](std::size_t i) { return m_listing.entries[i].path; }) |
                std::ranges::to<std::vector>();
 
+  // a path typed in full is always listed, even if the listing leaves it out (hidden entry, truncated folder)
+  if (!query.name.empty()) {
+    auto exact = query.directory / query.name;
+    std::error_code ec;
+
+    if (fs::exists(exact, ec) && std::ranges::find(paths, exact) == paths.end() &&
+        (!category || categoryForPath(exact) == *category)) {
+      paths.insert(paths.begin(), std::move(exact));
+    }
+  }
+
   if (paths.empty()) clearDetail();
-  setSectionFiles(std::move(paths), query.trimmed().isEmpty() ? tr("Contents") : tr("Results"));
+  setSectionFiles(std::move(paths), query.name.empty() ? tr("Contents") : tr("Results"));
+
+  if (auto const selection = std::exchange(m_pendingSelection, std::nullopt)) {
+    if (model()->selectItem(QString::fromStdString(selection->string()))) emit selectionRevealRequested();
+  }
+}
+
+bool SearchFilesViewHost::enterSelectedDirectory() {
+  if (m_selectedItem < 0 || m_selectedItem >= m_section.count()) return false;
+
+  auto const directory = file_browser::normalizeDirectory(m_section.fileAt(m_selectedItem));
+  std::error_code ec;
+
+  if (!fs::is_directory(directory, ec)) return false;
+
+  setSearchText(directoryQueryText(directory));
+  return true;
+}
+
+bool SearchFilesViewHost::goToParent() {
+  auto const query = parseDirectoryQuery(searchText());
+  if (!query) return false;
+
+  auto const parent = query->directory.parent_path();
+  if (parent.empty() || parent == query->directory) return true;
+
+  m_pendingSelection = query->directory;
+  setSearchText(directoryQueryText(parent));
+  return true;
 }
 
 void SearchFilesViewHost::loadDetail(const fs::path &path) {
@@ -406,11 +371,7 @@ void SearchFilesViewHost::setCategoryFilter(int index) {
 
   command()->storage().setItem("fileCategory", categoryFilterKeys().value(index));
 
-  if (searchText().isEmpty()) {
-    renderEmptyQuery();
-  } else {
-    textChanged(searchText());
-  }
+  textChanged(searchText());
 }
 
 void SearchFilesViewHost::restoreCategoryFilter() {

@@ -13,8 +13,6 @@
 namespace file_browser {
 
 inline constexpr std::size_t MAX_ENUMERATED_ENTRIES = 20000;
-inline constexpr std::size_t MAX_DISPLAYED_ENTRIES = 500;
-inline constexpr std::size_t MAX_FILTERED_ENTRIES = 100;
 
 struct Entry {
   std::filesystem::path path;
@@ -29,35 +27,8 @@ struct Listing {
   bool truncated = false;
 };
 
-/**
- * Stack of directories the user drilled into, starting from the entry point.
- * An empty stack means the regular, global file search is active.
- */
-class DirectoryScope {
-public:
-  bool active() const { return !m_trail.empty(); }
-  std::size_t depth() const { return m_trail.size(); }
-
-  std::optional<std::filesystem::path> current() const;
-  std::optional<std::filesystem::path> entryPoint() const;
-
-  /**
-   * Scope into an existing directory. Returns false (leaving the scope untouched) if the path
-   * is not a directory or is already the current scope.
-   */
-  bool enter(const std::filesystem::path &dir);
-
-  /**
-   * Step back one level. Stepping back from the entry point deactivates the scope.
-   * Returns false if no scope was active.
-   */
-  bool up();
-
-  void reset() { m_trail.clear(); }
-
-private:
-  std::vector<std::filesystem::path> m_trail;
-};
+/** `dir` without dot segments or a trailing separator, so that `parent_path()` is its actual parent. */
+std::filesystem::path normalizeDirectory(const std::filesystem::path &dir);
 
 /**
  * Immediate children of `dir`, directories first then by case-insensitive name.
@@ -76,16 +47,6 @@ std::vector<std::size_t> filterEntries(std::span<const Entry> entries, std::stri
 
 /** UTF-8 representation of a path, regardless of the platform's native encoding. */
 std::string toUtf8(const std::filesystem::path &path);
-
-/**
- * Labels of the breadcrumb for `path`. A path inside `home` starts with "~", otherwise with the
- * root: "/" on POSIX, "C:\" for drive paths and "\\server\share" for UNC paths. Both separators
- * are accepted for Windows-style paths. This is purely lexical and does not touch the filesystem.
- */
-std::vector<std::string> breadcrumbSegments(std::string_view path, std::string_view home);
-
-/** `path` with the home directory abbreviated to "~". */
-std::string displayPath(std::string_view path, std::string_view home);
 
 } // namespace file_browser
 

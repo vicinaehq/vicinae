@@ -82,121 +82,16 @@ using Names = std::vector<std::string>;
 
 } // namespace
 
-TEST_CASE("DirectoryScope starts in global mode", "[directory-scope]") {
-  DirectoryScope scope;
-
-  CHECK_FALSE(scope.active());
-  CHECK(scope.depth() == 0);
-  CHECK_FALSE(scope.current().has_value());
-  CHECK_FALSE(scope.entryPoint().has_value());
+TEST_CASE("normalizeDirectory drops trailing separators and dot segments", "[normalize-directory]") {
+  CHECK(normalizeDirectory("/home/marco/docs/") == fs::path("/home/marco/docs"));
+  CHECK(normalizeDirectory("/home/marco/./docs/../music") == fs::path("/home/marco/music"));
+  CHECK(normalizeDirectory("/home/marco/docs") == fs::path("/home/marco/docs"));
 }
 
-TEST_CASE("DirectoryScope enters directories", "[directory-scope]") {
-  TempDir tmp;
-  auto const projects = tmp.mkdir("projects");
-  auto const vicinae = tmp.mkdir("projects/vicinae");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(projects));
-  CHECK(scope.active());
-  CHECK(scope.current() == projects);
-  CHECK(scope.entryPoint() == projects);
-
-  REQUIRE(scope.enter(vicinae));
-  CHECK(scope.depth() == 2);
-  CHECK(scope.current() == vicinae);
-  CHECK(scope.entryPoint() == projects);
-}
-
-TEST_CASE("DirectoryScope entering a file, a missing path or nothing is a safe no-op", "[directory-scope]") {
-  TempDir tmp;
-  auto const file = tmp.touch("notes.txt");
-  auto const dir = tmp.mkdir("dir");
-  DirectoryScope scope;
-
-  SECTION("in global mode") {
-    CHECK_FALSE(scope.enter(file));
-    CHECK_FALSE(scope.enter(tmp.path() / "missing"));
-    CHECK_FALSE(scope.enter({}));
-    CHECK_FALSE(scope.active());
-  }
-
-  SECTION("inside a scope") {
-    REQUIRE(scope.enter(dir));
-
-    CHECK_FALSE(scope.enter(file));
-    CHECK_FALSE(scope.enter(tmp.path() / "missing"));
-    CHECK_FALSE(scope.enter({}));
-    CHECK(scope.depth() == 1);
-    CHECK(scope.current() == dir);
-  }
-}
-
-TEST_CASE("DirectoryScope does not stack the same directory twice", "[directory-scope]") {
-  TempDir tmp;
-  auto const dir = tmp.mkdir("dir");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(dir));
-  CHECK_FALSE(scope.enter(dir));
-  CHECK_FALSE(scope.enter(dir / "."));
-  CHECK(scope.depth() == 1);
-}
-
-TEST_CASE("DirectoryScope normalizes trailing separators and dot segments", "[directory-scope]") {
-  TempDir tmp;
-  auto const dir = tmp.mkdir("a/b");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(tmp.path() / "a" / "b" / ""));
-  CHECK(scope.current() == dir);
-
-  scope.reset();
-  REQUIRE(scope.enter(tmp.path() / "a" / "." / "b"));
-  CHECK(scope.current() == dir);
-}
-
-TEST_CASE("DirectoryScope steps back to the parent and then to global search", "[directory-scope]") {
-  TempDir tmp;
-  auto const first = tmp.mkdir("first");
-  auto const second = tmp.mkdir("first/second");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(first));
-  REQUIRE(scope.enter(second));
-
-  REQUIRE(scope.up());
-  CHECK(scope.active());
-  CHECK(scope.current() == first);
-
-  REQUIRE(scope.up());
-  CHECK_FALSE(scope.active());
-  CHECK_FALSE(scope.current().has_value());
-
-  CHECK_FALSE(scope.up());
-  CHECK_FALSE(scope.active());
-}
-
-TEST_CASE("DirectoryScope stepping back from the entry point does not go to its parent",
-          "[directory-scope]") {
-  TempDir tmp;
-  auto const deep = tmp.mkdir("one/two/three");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(deep));
-  REQUIRE(scope.up());
-  CHECK_FALSE(scope.active());
-}
-
-TEST_CASE("DirectoryScope can be entered again after leaving", "[directory-scope]") {
-  TempDir tmp;
-  auto const dir = tmp.mkdir("dir");
-  DirectoryScope scope;
-
-  REQUIRE(scope.enter(dir));
-  REQUIRE(scope.up());
-  REQUIRE(scope.enter(dir));
-  CHECK(scope.current() == dir);
+TEST_CASE("normalizeDirectory leaves the parent reachable", "[normalize-directory]") {
+  CHECK(normalizeDirectory("/home/marco/docs/").parent_path() == fs::path("/home/marco"));
+  CHECK(normalizeDirectory("/") == fs::path("/"));
+  CHECK(normalizeDirectory("/").parent_path() == fs::path("/"));
 }
 
 TEST_CASE("listDirectory returns immediate children only", "[list-directory]") {
@@ -299,16 +194,6 @@ TEST_CASE("listDirectory lists symlinks and follows them for the directory check
   REQUIRE(find("broken-link"));
   CHECK_FALSE(find("broken-link")->isDirectory);
   CHECK_FALSE(listing.error);
-}
-
-TEST_CASE("DirectoryScope can enter a symlink to a directory", "[directory-scope]") {
-  TempDir tmp;
-  auto const realDir = tmp.mkdir("real");
-  fs::create_directory_symlink(realDir, tmp.path() / "link");
-  DirectoryScope scope;
-
-  CHECK(scope.enter(tmp.path() / "link"));
-  CHECK_FALSE(scope.enter(tmp.path() / "missing-link"));
 }
 
 TEST_CASE("listDirectory survives a symlink loop", "[list-directory]") {
@@ -417,14 +302,16 @@ TEST_CASE("filterEntries honours the category filter", "[filter-entries]") {
   CHECK(filterEntries(entries, "", vicinae::FileCategory::Video).empty());
 }
 
-TEST_CASE("filterEntries caps how many entries are returned", "[filter-entries]") {
+TEST_CASE("filterEntries does not cap how many entries are returned", "[filter-entries]") {
+  constexpr std::size_t COUNT = 1500;
   std::vector<Entry> entries;
-  for (std::size_t i = 0; i < MAX_DISPLAYED_ENTRIES + 250; ++i) {
+  entries.reserve(COUNT);
+  for (std::size_t i = 0; i < COUNT; ++i) {
     entries.emplace_back(makeEntry("file-" + std::to_string(i) + ".txt"));
   }
 
-  CHECK(filterEntries(entries, "").size() == MAX_DISPLAYED_ENTRIES);
-  CHECK(filterEntries(entries, "file").size() == MAX_FILTERED_ENTRIES);
+  CHECK(filterEntries(entries, "").size() == COUNT);
+  CHECK(filterEntries(entries, "file").size() == COUNT);
 }
 
 TEST_CASE("filterEntries on an empty listing returns nothing", "[filter-entries]") {
@@ -436,96 +323,16 @@ TEST_CASE("filterEntries on an empty listing returns nothing", "[filter-entries]
 
 TEST_CASE("browsing a real directory end to end", "[filter-entries][list-directory]") {
   TempDir tmp;
-  tmp.mkdir("Documents");
+  auto const documents = tmp.mkdir("Documents");
   tmp.touch("Documents/report.pdf");
   tmp.touch("budget.xlsx");
   tmp.touch(".hidden");
 
-  DirectoryScope scope;
-  REQUIRE(scope.enter(tmp.path()));
-
-  auto listing = listDirectory(*scope.current());
+  auto listing = listDirectory(tmp.path());
   CHECK(namesAt(listing.entries, filterEntries(listing.entries, "")) == Names{"Documents", "budget.xlsx"});
   CHECK(namesAt(listing.entries, filterEntries(listing.entries, "bud")) == Names{"budget.xlsx"});
 
-  REQUIRE(scope.enter(tmp.path() / "Documents"));
-  listing = listDirectory(*scope.current());
+  listing = listDirectory(documents);
   CHECK(namesAt(listing.entries, filterEntries(listing.entries, "")) == Names{"report.pdf"});
-
-  REQUIRE(scope.up());
-  CHECK(scope.current() == tmp.path());
-  REQUIRE(scope.up());
-  CHECK_FALSE(scope.active());
-}
-
-TEST_CASE("breadcrumbSegments on POSIX paths", "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("/home/marco/projects/vicinae", "/home/marco") == S{"~", "projects", "vicinae"});
-  CHECK(breadcrumbSegments("/home/marco", "/home/marco") == S{"~"});
-  CHECK(breadcrumbSegments("/home/marco/", "/home/marco") == S{"~"});
-  CHECK(breadcrumbSegments("/home/marco/x", "/home/marco/") == S{"~", "x"});
-  CHECK(breadcrumbSegments("/usr/share/applications", "/home/marco") ==
-        S{"/", "usr", "share", "applications"});
-  CHECK(breadcrumbSegments("/", "/home/marco") == S{"/"});
-  CHECK(breadcrumbSegments("/usr//share/", "") == S{"/", "usr", "share"});
-  CHECK(breadcrumbSegments("", "/home/marco").empty());
-}
-
-TEST_CASE("breadcrumbSegments only abbreviates the home directory on component boundaries",
-          "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("/home/marco2/docs", "/home/marco") == S{"/", "home", "marco2", "docs"});
-  CHECK(breadcrumbSegments("/home/mar", "/home/marco") == S{"/", "home", "mar"});
-  CHECK(breadcrumbSegments("/usr", "/") == S{"/", "usr"});
-}
-
-TEST_CASE("breadcrumbSegments treats backslashes as part of names on POSIX paths", "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("/tmp/a\\b", "") == S{"/", "tmp", "a\\b"});
-}
-
-TEST_CASE("breadcrumbSegments on Windows paths", "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("C:\\Users\\me\\Documents", "C:\\Users\\me") == S{"~", "Documents"});
-  CHECK(breadcrumbSegments("C:\\Users\\me", "C:\\Users\\me") == S{"~"});
-  CHECK(breadcrumbSegments("c:\\users\\ME\\Docs", "C:\\Users\\me") == S{"~", "Docs"});
-  CHECK(breadcrumbSegments("C:/Users/me/Docs", "C:\\Users\\me") == S{"~", "Docs"});
-  CHECK(breadcrumbSegments("C:\\Windows\\System32", "C:\\Users\\me") == S{"C:\\", "Windows", "System32"});
-  CHECK(breadcrumbSegments("C:\\", "C:\\Users\\me") == S{"C:\\"});
-  CHECK(breadcrumbSegments("D:/data", "C:\\Users\\me") == S{"D:\\", "data"});
-  CHECK(breadcrumbSegments("D:", "C:\\Users\\me") == S{"D:"});
-  CHECK(breadcrumbSegments("C:\\Users\\me2\\x", "C:\\Users\\me") == S{"C:\\", "Users", "me2", "x"});
-}
-
-TEST_CASE("breadcrumbSegments never collapses a whole drive into the home directory", "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("C:\\Windows", "C:\\") == S{"C:\\", "Windows"});
-  CHECK(breadcrumbSegments("C:\\Windows", "C:") == S{"C:\\", "Windows"});
-}
-
-TEST_CASE("breadcrumbSegments on UNC paths", "[path-display]") {
-  using S = std::vector<std::string>;
-
-  CHECK(breadcrumbSegments("\\\\server\\share\\dir\\sub", "C:\\Users\\me") ==
-        S{"\\\\server\\share", "dir", "sub"});
-  CHECK(breadcrumbSegments("\\\\server\\share", "") == S{"\\\\server\\share"});
-  CHECK(breadcrumbSegments("\\\\server", "") == S{"\\\\server"});
-}
-
-TEST_CASE("displayPath abbreviates the home directory", "[path-display]") {
-  CHECK(displayPath("/home/marco", "/home/marco") == "~");
-  CHECK(displayPath("/home/marco/projects", "/home/marco") == "~/projects");
-  CHECK(displayPath("/home/marco/projects", "/home/marco/") == "~/projects");
-  CHECK(displayPath("/home/marco2/projects", "/home/marco") == "/home/marco2/projects");
-  CHECK(displayPath("/usr/share", "/home/marco") == "/usr/share");
-  CHECK(displayPath("/usr/share", "") == "/usr/share");
-  CHECK(displayPath("/usr/share", "/") == "/usr/share");
-  CHECK(displayPath("C:\\Users\\me\\a", "C:\\Users\\me") == "~\\a");
-  CHECK(displayPath("c:\\users\\ME", "C:\\Users\\me") == "~");
-  CHECK(displayPath("C:\\Windows", "C:\\Users\\me") == "C:\\Windows");
+  CHECK(normalizeDirectory(documents).parent_path() == tmp.path());
 }

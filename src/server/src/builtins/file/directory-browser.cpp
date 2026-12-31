@@ -20,7 +20,7 @@ namespace file_browser {
 
 std::string toUtf8(const fs::path &path) {
   auto const str = path.u8string();
-  return {reinterpret_cast<const char *>(str.data()), str.size()}; // NOLINT
+  return {str.begin(), str.end()};
 }
 
 namespace {
@@ -57,91 +57,12 @@ std::string_view trim(std::string_view text) {
   return text;
 }
 
+} // namespace
+
 fs::path normalizeDirectory(const fs::path &dir) {
   auto normalized = dir.lexically_normal();
   if (normalized.has_relative_path() && !normalized.has_filename()) normalized = normalized.parent_path();
   return normalized;
-}
-
-bool hasDriveLetter(std::string_view path) {
-  return path.size() >= 2 && std::isalpha(static_cast<unsigned char>(path[0])) && path[1] == ':' &&
-         (path.size() == 2 || path[2] == '/' || path[2] == '\\');
-}
-
-bool isWindowsStyle(std::string_view path) { return hasDriveLetter(path) || path.starts_with("\\\\"); }
-
-bool isSeparator(char c, bool windowsStyle) { return c == '/' || (windowsStyle && c == '\\'); }
-
-char foldChar(char c) {
-  if (c == '\\') return '/';
-  return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-}
-
-std::string_view nextComponent(std::string_view &rest, bool windowsStyle) {
-  while (!rest.empty() && isSeparator(rest.front(), windowsStyle)) {
-    rest.remove_prefix(1);
-  }
-
-  std::size_t end = 0;
-  while (end < rest.size() && !isSeparator(rest[end], windowsStyle)) {
-    ++end;
-  }
-
-  auto const component = rest.substr(0, end);
-  rest.remove_prefix(end);
-  return component;
-}
-
-std::optional<std::string_view> homeRemainder(std::string_view path, std::string_view home) {
-  bool const windowsStyle = isWindowsStyle(path);
-
-  while (!home.empty() && isSeparator(home.back(), windowsStyle)) {
-    home.remove_suffix(1);
-  }
-
-  if (home.empty() || path.size() < home.size()) return std::nullopt;
-  if (windowsStyle && home.size() == 2 && home[1] == ':') return std::nullopt;
-
-  for (std::size_t i = 0; i < home.size(); ++i) {
-    bool const same = windowsStyle ? foldChar(path[i]) == foldChar(home[i]) : path[i] == home[i];
-    if (!same) return std::nullopt;
-  }
-
-  auto const rest = path.substr(home.size());
-  if (!rest.empty() && !isSeparator(rest.front(), windowsStyle)) return std::nullopt;
-
-  return rest;
-}
-
-} // namespace
-
-std::optional<fs::path> DirectoryScope::current() const {
-  if (m_trail.empty()) return std::nullopt;
-  return m_trail.back();
-}
-
-std::optional<fs::path> DirectoryScope::entryPoint() const {
-  if (m_trail.empty()) return std::nullopt;
-  return m_trail.front();
-}
-
-bool DirectoryScope::enter(const fs::path &dir) {
-  if (dir.empty()) return false;
-
-  auto normalized = normalizeDirectory(dir);
-  std::error_code ec;
-
-  if (!fs::is_directory(normalized, ec) || ec) return false;
-  if (!m_trail.empty() && m_trail.back() == normalized) return false;
-
-  m_trail.emplace_back(std::move(normalized));
-  return true;
-}
-
-bool DirectoryScope::up() {
-  if (m_trail.empty()) return false;
-  m_trail.pop_back();
-  return true;
 }
 
 Listing listDirectory(const fs::path &dir, std::size_t maxEntries) {
@@ -199,9 +120,9 @@ std::vector<std::size_t> filterEntries(std::span<const Entry> entries, std::stri
   std::vector<std::size_t> result;
 
   if (text.empty()) {
-    result.reserve(std::min(entries.size(), MAX_DISPLAYED_ENTRIES));
+    result.reserve(entries.size());
 
-    for (std::size_t i = 0; i < entries.size() && result.size() < MAX_DISPLAYED_ENTRIES; ++i) {
+    for (std::size_t i = 0; i < entries.size(); ++i) {
       if (accepts(entries[i])) result.emplace_back(i);
     }
 
@@ -221,57 +142,12 @@ std::vector<std::size_t> filterEntries(std::span<const Entry> entries, std::stri
 
   std::ranges::stable_sort(scored, std::greater{});
 
-  result.reserve(std::min(scored.size(), MAX_FILTERED_ENTRIES));
-  for (std::size_t i = 0; i < scored.size() && i < MAX_FILTERED_ENTRIES; ++i) {
-    result.emplace_back(scored[i].data);
+  result.reserve(scored.size());
+  for (auto const &match : scored) {
+    result.emplace_back(match.data);
   }
 
   return result;
-}
-
-std::vector<std::string> breadcrumbSegments(std::string_view path, std::string_view home) {
-  std::vector<std::string> segments;
-  if (path.empty()) return segments;
-
-  bool const windowsStyle = isWindowsStyle(path);
-  std::string_view rest = path;
-
-  if (auto const remainder = homeRemainder(path, home)) {
-    segments.emplace_back("~");
-    rest = *remainder;
-  } else if (hasDriveLetter(path)) {
-    bool const hasRootSeparator = path.size() > 2;
-    segments.emplace_back(std::string{path.substr(0, 2)} + (hasRootSeparator ? "\\" : ""));
-    rest = path.substr(hasRootSeparator ? 3 : 2);
-  } else if (windowsStyle) {
-    rest = path.substr(2);
-
-    std::string root = "\\\\";
-    root += nextComponent(rest, true);
-
-    if (auto const share = nextComponent(rest, true); !share.empty()) {
-      root += '\\';
-      root += share;
-    }
-
-    segments.emplace_back(std::move(root));
-  } else if (path.front() == '/') {
-    segments.emplace_back("/");
-    rest = path.substr(1);
-  }
-
-  while (true) {
-    auto const component = nextComponent(rest, windowsStyle);
-    if (component.empty()) break;
-    segments.emplace_back(component);
-  }
-
-  return segments;
-}
-
-std::string displayPath(std::string_view path, std::string_view home) {
-  if (auto const remainder = homeRemainder(path, home)) return "~" + std::string{*remainder};
-  return std::string{path};
 }
 
 } // namespace file_browser
