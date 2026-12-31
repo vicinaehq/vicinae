@@ -119,6 +119,11 @@ export class Cache {
 		this.updateLRU(key);
 		this.syncIndex();
 
+		if (!existsSync(this.keyDataPath(key))) {
+			this.remove(key);
+			return undefined;
+		}
+
 		return this.readKeyData(key);
 	};
 
@@ -200,13 +205,14 @@ export class Cache {
 	 */
 	clear = (options?: { notifySubscribers: boolean }): void => {
 		const notify = options?.notifySubscribers ?? true;
+		const clearedKeys = Object.keys(this.index.keys);
 
 		this.removeCacheDirectory();
-		this.initIndex();
+		this.index = this.initIndex();
 
 		if (!notify) return;
 
-		for (const key of Object.keys(this.index.keys)) {
+		for (const key of clearedKeys) {
 			for (const subscriber of this.subscribers) {
 				subscriber(key, undefined);
 			}

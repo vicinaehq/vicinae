@@ -2,12 +2,14 @@
 #include "ui/qml-engine-scope.hpp"
 #include "common/context.hpp"
 #include "ui/image/image-url.hpp"
+#include "ui/windows/launcher-placement.hpp"
 #include <QObject>
 #include <QQmlApplicationEngine>
 #include <QTimer>
 #include <QPoint>
 #include <QRect>
 #include <QVariantList>
+#include <memory>
 #include <qtmetamacros.h>
 
 class ActionPanelController;
@@ -62,6 +64,7 @@ private:
   Q_PROPERTY(bool searchRedacted READ searchRedacted NOTIFY searchRedactedChanged)
   Q_PROPERTY(bool statusBarVisible READ statusBarVisible NOTIFY statusBarVisibleChanged)
   Q_PROPERTY(bool compacted READ compacted NOTIFY compactedChanged)
+  Q_PROPERTY(bool capturing READ capturing NOTIFY capturingChanged)
   Q_PROPERTY(bool hasCompleter READ hasCompleter NOTIFY completerChanged)
   Q_PROPERTY(bool popOnBackspace READ popOnBackspace)
   Q_PROPERTY(QVariantList completerArgs READ completerArgs NOTIFY completerChanged)
@@ -111,6 +114,7 @@ public:
   bool searchRedacted() const { return m_searchRedacted; }
   bool statusBarVisible() const { return m_statusBarVisible; }
   bool compacted() const { return m_compacted; }
+  bool capturing() const { return m_capturing; }
   bool hasCompleter() const { return m_hasCompleter; }
   bool popOnBackspace();
   QVariantList completerArgs() const { return m_completerArgs; }
@@ -124,7 +128,7 @@ public:
   bool filePicking() const { return m_pendingLauncherFileChoice; }
   int lsLayer() const { return m_lsLayer; }
   int lsKeyboardInteractivity() const { return m_lsKeyboardInteractivity; }
-  static bool canPositionWindow();
+  bool canPositionWindow() const;
   bool commandHeld() const { return m_commandHeld; }
 
   Q_INVOKABLE void expand();
@@ -186,6 +190,7 @@ signals:
   void dragActiveAnchorChanged();
   void filePickingChanged();
   void rootSearchChanged();
+  void capturingChanged();
 
 private:
   bool eventFilter(QObject *obj, QEvent *event) override;
@@ -211,6 +216,7 @@ private:
   void buildFooterMenu();
   void setCommandHeld(bool held);
   void syncCommandHeld(const QKeyEvent *event);
+  void captureFrame();
 
   ApplicationContext &m_ctx;
   ActionPanelController *m_actionPanel;
@@ -220,9 +226,11 @@ private:
 
   QQmlApplicationEngine m_engine;
   QQuickWindow *m_window = nullptr;
+  std::unique_ptr<LauncherPlacement> m_placement;
   QString m_defaultWindowTitle;
   QString m_pendingWindowTitle;
   bool m_compacted = false;
+  bool m_capturing = false;
   void refreshQuickAIAvailability();
   void updateCanAskAI();
 

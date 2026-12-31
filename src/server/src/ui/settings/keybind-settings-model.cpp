@@ -119,6 +119,7 @@ void KeybindSettingsModel::rebuild(const QString &filter) {
   std::vector<Scored<Entry>> scored;
 
   for (const auto &[id, info] : KeybindManager::instance()->orderedInfoList()) {
+    if (info->hidden) continue;
     int sc = 0;
     if (!query.empty()) {
       auto name = info->name.toStdString();

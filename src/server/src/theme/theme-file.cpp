@@ -4,6 +4,7 @@
 #include <expected>
 #include "theme/theme.hpp"
 #include "theme/colors.hpp"
+#include "theme/contrast-helper.hpp"
 #include "utils.hpp"
 #include <filesystem>
 #include <qfont.h>
@@ -279,8 +280,15 @@ QColor ThemeFile::deriveSemantic(SemanticColor color) const {
   case SemanticColor::GridItemHoverOutline:
     return resolve(SemanticColor::GridItemSelectionOutline);
 
-  case SemanticColor::AccentForeground:
-    return QColor("#FFFFFF");
+  case SemanticColor::AccentForeground: {
+    const QColor accent = resolve(SemanticColor::Accent);
+    const QColor black(Qt::black);
+    const QColor white(Qt::white);
+
+    return ContrastHelper::getContrastRatio(accent, black) > ContrastHelper::getContrastRatio(accent, white)
+               ? black
+               : white;
+  }
 
   case SemanticColor::TextSelectionBackground:
     return resolve(SemanticColor::Accent);
@@ -318,6 +326,8 @@ QColor ThemeFile::deriveSemantic(SemanticColor color) const {
     return QColor::fromRgbF(0, 0, 0, isLight() ? 0.15f : 0.5f);
   case SemanticColor::MainWindowShadowColor:
     return QColor::fromRgbF(0, 0, 0, 0.3f);
+  case SemanticColor::MainWindowDim:
+    return QColor::fromRgbF(0, 0, 0, isLight() ? 0.25f : 0.4f);
   case SemanticColor::SettingsWindowBorder:
     return resolve(SemanticColor::MainWindowBorder);
   case SemanticColor::StatusBarBackground:

@@ -113,13 +113,7 @@ export namespace Form {
 	}
 
 	export type Value =
-		| string
-		| number
-		| boolean
-		| string[]
-		| number[]
-		| Date
-		| null;
+		string | number | boolean | string[] | number[] | Date | null;
 
 	export type Values = {
 		[itemId: string]: Value;

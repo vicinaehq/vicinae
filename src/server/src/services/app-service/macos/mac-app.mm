@@ -37,6 +37,10 @@ MacApplication::MacApplication(std::filesystem::path bundlePath, QString id,
       m_bundleIdentifier(std::move(bundleIdentifier)), m_displayName(std::move(displayName)),
       m_unlocalizedName(std::move(unlocalizedName)), m_executable(std::move(executable)) {}
 
+QString MacApplication::pathId(const std::filesystem::path &canonicalPath) {
+  return QStringLiteral("macos:path:") + QString::fromStdString(canonicalPath.string());
+}
+
 std::shared_ptr<MacApplication> MacApplication::fromBundle(const std::filesystem::path &bundlePath) {
   @autoreleasepool {
     NSString *nsPath = toNSString(bundlePath);
@@ -65,7 +69,7 @@ std::shared_ptr<MacApplication> MacApplication::fromBundle(const std::filesystem
       std::error_code error;
       auto const canonicalPath = std::filesystem::canonical(bundlePath, error);
       if (error) return nullptr;
-      id = QStringLiteral("macos:path:") + QString::fromStdString(canonicalPath.string());
+      id = pathId(canonicalPath);
     }
 
     NSString *displayName = finderDisplayName(nsPath);
@@ -87,7 +91,7 @@ std::shared_ptr<MacApplication> MacApplication::fromBundle(const std::filesystem
 }
 
 bool MacApplication::isTerminalEmulator() const {
-  return knownTerminalBundleIds().contains(m_id.toStdString());
+  return m_bundleIdentifier && knownTerminalBundleIds().contains(m_bundleIdentifier->toStdString());
 }
 
 ImageURL MacApplication::iconUrl() const {

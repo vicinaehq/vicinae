@@ -222,8 +222,8 @@ struct TranscriptionOptions {
   std::optional<std::string> language;
 
   // list of words we should bias towards.
-  // Some class of models (such as parakeet models) cannot be
-  // biased. Non-owning: only valid for the duration of the call.
+  // Some models cannot be biased.
+  // Non-owning: only valid for the duration of the call.
   std::span<const std::string_view> vocabulary;
 };
 
@@ -249,6 +249,7 @@ struct ManagedModel {
   std::uint64_t size = 0;
   std::string precision;
   std::string languages;
+  bool recommended = false;
   State state = State::Absent;
   double progress = -1.0;
 };

@@ -105,6 +105,12 @@ std::expected<void, std::string> IpcCommandHandler::handleUrl(const QUrl &url) {
     return {};
   }
 
+  if (command == "capture-frame") {
+    if (!m_ctx.navigation->isWindowOpened()) return std::unexpected("Window is closed");
+    m_ctx.navigation->captureFrame();
+    return {};
+  }
+
   if (command == "open") {
     if (m_ctx.navigation->isWindowOpened()) return std::unexpected("Already opened");
     if (auto text = query.queryItemValue("popToRoot", QUrl::FullyDecoded); text == "true" || text == "1") {

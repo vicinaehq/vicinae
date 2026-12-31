@@ -11,7 +11,7 @@
 
 /**
  * Words the user wants dictation to recognize, oldest first, kept in one JSON file.
- * Whisper keeps the tail of its initial prompt when it overflows, so newest entries go last.
+ * Cloud Whisper models keep the tail of their prompt when it overflows, so newest entries go last.
  */
 class DictationVocabulary : public QObject {
   Q_OBJECT

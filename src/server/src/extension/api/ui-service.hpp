@@ -57,6 +57,12 @@ public:
 
   Void::Future showToast(std::string id, std::string title, std::string message,
                          tsapi::ToastStyle style) override {
+    // like raycast, fall back to a HUD as nobody would see the toast
+    if (!m_navigation->isWindowOpened()) {
+      m_navigation->showHud(QString::fromStdString(title));
+      return Void::ok();
+    }
+
     m_toast.setToast(QString::fromStdString(title), mapToastStyle(style), QString::fromStdString(message));
     return Void::ok();
   }

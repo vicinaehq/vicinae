@@ -107,6 +107,14 @@
       }
     },
     {
+      "name": "ai-flags",
+      "hidden": true,
+      "cacheVariables": {
+        "LOCAL_AI": "ON",
+        "GGML_VULKAN": "ON"
+      }
+    },
+    {
       "name": "linux-debug",
       "displayName": "Linux (Debug, sanitizers, tests)",
       "inherits": ["debug-flags", "linux-base"]
@@ -125,6 +133,16 @@
       "name": "linux-preview",
       "displayName": "Linux (Release, preview features)",
       "inherits": ["preview-flags", "linux-base"]
+    },
+    {
+      "name": "linux-ai",
+      "displayName": "Linux (Release, LTO, local AI on Vulkan)",
+      "inherits": ["ai-flags", "release-flags", "linux-base"]
+    },
+    {
+      "name": "linux-dev-ai",
+      "displayName": "Linux (RelWithDebInfo, QML from source, local AI on Vulkan)",
+      "inherits": ["ai-flags", "dev-flags", "linux-base"]
     },
     {
       "name": "macos-debug",
@@ -156,6 +174,8 @@
     { "name": "linux-release", "configurePreset": "linux-release" },
     { "name": "linux-dev", "configurePreset": "linux-dev" },
     { "name": "linux-preview", "configurePreset": "linux-preview" },
+    { "name": "linux-ai", "configurePreset": "linux-ai" },
+    { "name": "linux-dev-ai", "configurePreset": "linux-dev-ai" },
     { "name": "macos-debug", "configurePreset": "macos-debug" },
     { "name": "macos-release", "configurePreset": "macos-release" },
     { "name": "macos-dev", "configurePreset": "macos-dev" },

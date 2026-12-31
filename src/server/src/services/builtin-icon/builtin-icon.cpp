@@ -68,6 +68,7 @@ const BuiltinIconService::Mapping &BuiltinIconService::mapping() {
       {BuiltinIcon::Astro, "astro"},
       {BuiltinIcon::AtSymbol, "at-symbol"},
       {BuiltinIcon::Atom, "atom"},
+      {BuiltinIcon::Atomcode, "atomcode"},
       {BuiltinIcon::Awk, "awk"},
       {BuiltinIcon::Axios, "axios"},
       {BuiltinIcon::Azure, "azure"},

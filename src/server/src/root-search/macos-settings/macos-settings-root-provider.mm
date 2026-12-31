@@ -145,9 +145,7 @@ EntrypointId MacSettingsRootItem::uniqueId() const {
   return EntrypointId("macos-settings", m_pane.bundleId.toStdString());
 }
 
-AccessoryList MacSettingsRootItem::accessories() const {
-  return {{.text = tr("System Settings"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList MacSettingsRootItem::accessories() const { return {{.text = tr("System Settings")}}; }
 
 std::vector<std::pair<QString, QString>> MacSettingsRootItem::settingsMetadata() const {
   std::vector<std::pair<QString, QString>> meta;

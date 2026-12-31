@@ -1,6 +1,7 @@
 #include "builtins/root/root-search-sources.hpp"
 #include "actions/app-actions.hpp"
 #include "actions/calculator-actions.hpp"
+#include "actions/color-actions.hpp"
 #include "services/builtin-icon/builtin-icon.hpp"
 #include "actions/clipboard-actions.hpp"
 #include "theme/colors.hpp"
@@ -21,7 +22,6 @@ namespace root_search {
 const QHash<int, QByteArray> &customRoleNames() {
   static const QHash<int, QByteArray> roles = {
       {Alias, "alias"},
-      {IsActive, "isActive"},
       {AccessoryText, "accessoryText"},
       {AccessoryColor, "accessoryColor"},
       {IsCalculator, "isCalculator"},
@@ -30,22 +30,19 @@ const QHash<int, QByteArray> &customRoleNames() {
       {CalcAnswer, "calcAnswer"},
       {CalcAnswerUnit, "calcAnswerUnit"},
       {IsFile, "isFile"},
+      {IsColor, "isColor"},
+      {ColorValue, "colorValue"},
+      {ColorNotation, "colorNotation"},
   };
   return roles;
 }
 
 const QHash<int, QVariant> &customRoleDefaults() {
   static const QHash<int, QVariant> defaults = {
-      {Alias, QString()},
-      {IsActive, false},
-      {AccessoryText, QString()},
-      {AccessoryColor, QString()},
-      {IsCalculator, false},
-      {CalcQuestion, QString()},
-      {CalcQuestionUnit, QString()},
-      {CalcAnswer, QString()},
-      {CalcAnswerUnit, QString()},
-      {IsFile, false},
+      {Alias, QString()},      {AccessoryText, QString()},  {AccessoryColor, QString()},
+      {IsCalculator, false},   {CalcQuestion, QString()},   {CalcQuestionUnit, QString()},
+      {CalcAnswer, QString()}, {CalcAnswerUnit, QString()}, {IsFile, false},
+      {IsColor, false},        {ColorValue, QString()},     {ColorNotation, QString()},
   };
   return defaults;
 }
@@ -183,6 +180,50 @@ std::unique_ptr<ActionPanelState> RootCalculatorSection::actionPanel(int) const 
   return panel;
 }
 
+void RootColorSection::setResult(std::optional<ColorResult> result) { m_result = std::move(result); }
+
+QString RootColorSection::itemId(int) const {
+  return m_result ? QStringLiteral("color:") + m_result->input : QString();
+}
+
+QString RootColorSection::itemTitle(int) const { return m_result ? m_result->input : QString(); }
+
+std::optional<ImageURL> RootColorSection::itemIcon(int) const {
+  return ImageURL::builtin(BuiltinIcon::Swatch);
+}
+
+QVariant RootColorSection::customData(int, int role) const {
+  if (role == IsColor) return true;
+  if (!m_result) return {};
+  switch (role) {
+  case ColorValue: {
+    const auto &c = m_result->parsed.color;
+    return QColor::fromRgbF(std::clamp(c.r, 0.0, 1.0), std::clamp(c.g, 0.0, 1.0), std::clamp(c.b, 0.0, 1.0),
+                            std::clamp(c.alpha, 0.0, 1.0))
+        .name(QColor::HexArgb);
+  }
+  case ColorNotation:
+    return QString::fromUtf8(color::notationName(m_result->parsed.notation));
+  default:
+    return {};
+  }
+}
+
+QHash<int, QByteArray> RootColorSection::customRoleNames() const { return root_search::customRoleNames(); }
+QHash<int, QVariant> RootColorSection::customRoleDefaults() const {
+  return root_search::customRoleDefaults();
+}
+
+std::unique_ptr<ActionPanelState> RootColorSection::actionPanel(int) const {
+  if (!m_result) return nullptr;
+  auto panel = std::make_unique<ListActionPanelState>();
+  auto *section = panel->createSection();
+  auto *copy = new CopyColorAsAction(m_result->parsed.color);
+  copy->setPrimary(true);
+  section->addAction(copy);
+  return panel;
+}
+
 QString RootUpdateSection::itemId(int) const {
   return m_update ? QStringLiteral("update:") + m_update->tag : QString();
 }
@@ -291,8 +332,6 @@ QVariant RootFavoritesSection::customData(int i, int role) const {
     auto meta = m_manager->itemMetadata(m_items[i]->uniqueId());
     return QString::fromStdString(meta.alias.value_or(""));
   }
-  case IsActive:
-    return m_items[i]->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].get(), role);
@@ -353,8 +392,6 @@ QVariant RootResultsSection::customData(int i, int role) const {
   switch (role) {
   case Alias:
     return QString::fromStdString(m_items[i].meta.alias.value_or(""));
-  case IsActive:
-    return m_items[i].item->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].item.get(), role);
@@ -458,8 +495,6 @@ std::optional<ImageURL> RootFallbackSection::itemIcon(int i) const {
 QVariant RootFallbackSection::customData(int i, int role) const {
   if (std::cmp_greater_equal(i, m_items.size()) || !m_items[i]) return {};
   switch (role) {
-  case IsActive:
-    return m_items[i]->isActive();
   case AccessoryText:
   case AccessoryColor:
     return rootItemAccessoryData(m_items[i].get(), role);

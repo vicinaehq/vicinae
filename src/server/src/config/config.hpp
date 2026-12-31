@@ -157,6 +157,7 @@ struct WindowConfig {
   BlurConfig blur;
   WindowCompactMode compactMode;
   bool floatingStatusBar = true;
+  bool dimBackground = false;
   LayerShellConfig layerShell;
   ClockConfig clock;
 
@@ -220,6 +221,7 @@ template <> struct Partial<WindowConfig> {
   std::optional<Partial<BlurConfig>> blur;
   std::optional<Partial<WindowCompactMode>> compactMode;
   std::optional<bool> floatingStatusBar;
+  std::optional<bool> dimBackground;
   std::optional<Partial<LayerShellConfig>> layerShell;
   std::optional<std::string> material;
   std::optional<ClockConfig> clock;
@@ -346,6 +348,8 @@ struct ConfigValue {
   std::string faviconService = "twenty";
   std::string keybinding = "default";
   std::optional<std::string> language;
+  std::string inputSourceOnOpen = "none";
+  bool restoreInputSourceOnClose = false;
   int pixmapCacheMb = 50;
 
   InputServer inputServer;
@@ -404,6 +408,8 @@ template <> struct Partial<ConfigValue> {
   std::optional<std::string> faviconService;
   std::optional<std::string> keybinding;
   std::optional<std::string> language;
+  std::optional<std::string> inputSourceOnOpen;
+  std::optional<bool> restoreInputSourceOnClose;
   std::optional<int> pixmapCacheMb;
   std::optional<bool> searchFilesInRoot;
   std::optional<Partial<InputServer>> inputServer;

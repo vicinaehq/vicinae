@@ -21,6 +21,9 @@
 #include "ui/alert/alert.hpp"
 #include "ui/views/base-view.hpp"
 #include "utils/environment.hpp"
+#ifdef Q_OS_LINUX
+#include "utils/qt-wayland-utils.hpp"
+#endif
 
 NavigationController::NavigationController(ApplicationContext &ctx) : m_ctx(ctx) {
   qApp->installEventFilter(this);
@@ -403,6 +406,11 @@ void NavigationController::closeWindow(const CloseWindowOptions &settings) {
       .type = type, .clearSearch = settings.clearRootSearch, .closedAt = std::chrono::system_clock::now()};
   m_windowOpened = false;
   emit windowVisiblityChanged(false);
+#ifdef Q_OS_LINUX
+  // the unmap must reach the compositor before a launched app can snapshot the screen, and the
+  // event loop may not get there first if the app is spawned right after this call returns
+  QtWaylandUtils::flushDisplay();
+#endif
   schedulePopToRootWhileClosed();
 
   // Instant dismiss views (e.g. dmenu) are waiting on the view being popped to report back to their caller

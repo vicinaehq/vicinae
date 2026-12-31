@@ -197,8 +197,17 @@ jobs:
       tag: ${{ needs.build-binary.outputs.tag }}
       commit: ${{ needs.build-binary.outputs.commit }}
 
+  build-windows-arm64:
+    needs: build-binary
+    uses: ./.github/workflows/build-windows.yaml
+    secrets: inherit
+    with:
+      tag: ${{ needs.build-binary.outputs.tag }}
+      commit: ${{ needs.build-binary.outputs.commit }}
+      arch: arm64
+
   publish-npm:
-    needs: [build-binary, build-appimage, build-macos-dmg, build-windows]
+    needs: [build-binary, build-appimage, build-macos-dmg, build-windows, build-windows-arm64]
     permissions:
       id-token: write
       contents: read
@@ -207,7 +216,7 @@ jobs:
       tag: ${{ needs.build-binary.outputs.tag }}
 
   publish-release:
-    needs: [build-binary, build-appimage, build-macos-dmg, build-windows, publish-npm]
+    needs: [build-binary, build-appimage, build-macos-dmg, build-windows, build-windows-arm64, publish-npm]
     runs-on: ubuntu-latest
     permissions:
       contents: write

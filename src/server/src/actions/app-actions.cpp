@@ -8,35 +8,54 @@
 #include "services/toast/toast-service.hpp"
 #include "ui/image/url.hpp"
 #include <QTimer>
+#include <functional>
 #include <iterator>
 #include <ranges>
+
+namespace {
+
+// Hide the window before spawning the launched app: apps that snapshot the screen right on startup
+// (e.g. interactive screenshot tools) would otherwise capture the launcher. Hiding is immediate, but
+// a failed launch must bring the launcher back.
+bool launchWithWindowHidden(NavigationController &nav, const std::function<bool()> &launch) {
+  bool const wasOpened = nav.isWindowOpened();
+
+  if (wasOpened) nav.closeWindow();
+
+  bool const launched = launch();
+
+  if (!launched && wasOpened) nav.showWindow();
+
+  return launched;
+}
+
+} // namespace
 
 OpenAppLocationAction::OpenAppLocationAction(const std::shared_ptr<AbstractApplication> &app,
                                              const std::shared_ptr<AbstractApplication> &opener)
     : AbstractAction(tr("Open Location"), opener->iconUrl()), m_app(app) {}
 
 void OpenAppLocationAction::execute(ApplicationContext *ctx) {
-  if (!ctx->services->appDb()->openLocation(*m_app)) {
-    ctx->services->toastService()->failure(tr("Failed to open app location"));
-    return;
-  }
+  auto *nav = ctx->navigation.get();
 
-  ctx->navigation->closeWindow();
+  if (!launchWithWindowHidden(*nav, [&]() { return ctx->services->appDb()->openLocation(*m_app); })) {
+    ctx->services->toastService()->failure(tr("Failed to open app location"));
+  }
 }
 
 void OpenInTerminalAction::execute(ApplicationContext *ctx) {
   auto appDb = ctx->services->appDb();
   auto toast = ctx->services->toastService();
+  auto *nav = ctx->navigation.get();
 
   m_opts.emulator = m_emulator.get();
 
-  if (!appDb->launchTerminalCommand(m_args, m_opts)) {
+  if (!launchWithWindowHidden(*nav, [&]() { return appDb->launchTerminalCommand(m_args, m_opts); })) {
     toast->setToast(tr("Failed to start app"), ToastStyle::Danger);
     return;
   }
 
-  ctx->navigation->closeWindow();
-  if (m_clearSearch) ctx->navigation->clearSearchText();
+  if (m_clearSearch) nav->clearSearchText();
 }
 
 OpenInTerminalAction::OpenInTerminalAction(const std::shared_ptr<AbstractApplication> &emulator,
@@ -47,14 +66,14 @@ OpenInTerminalAction::OpenInTerminalAction(const std::shared_ptr<AbstractApplica
 void OpenAppAction::execute(ApplicationContext *ctx) {
   auto appDb = ctx->services->appDb();
   auto toast = ctx->services->toastService();
+  auto *nav = ctx->navigation.get();
 
-  if (!appDb->launch(*application, args)) {
+  if (!launchWithWindowHidden(*nav, [&]() { return appDb->launch(*application, args); })) {
     toast->setToast(QCoreApplication::translate("OpenAppAction", "Failed to start app"), ToastStyle::Danger);
     return;
   }
 
-  ctx->navigation->closeWindow();
-  if (m_clearSearch) ctx->navigation->clearSearchText();
+  if (m_clearSearch) nav->clearSearchText();
 }
 
 OpenAppAction::OpenAppAction(const std::shared_ptr<AbstractApplication> &app, const QString &title,
@@ -64,14 +83,14 @@ OpenAppAction::OpenAppAction(const std::shared_ptr<AbstractApplication> &app, co
 void OpenRawProgramAction::execute(ApplicationContext *ctx) {
   auto appDb = ctx->services->appDb();
   auto toast = ctx->services->toastService();
+  auto *nav = ctx->navigation.get();
 
-  if (!appDb->launchRaw(m_args)) {
+  if (!launchWithWindowHidden(*nav, [&]() { return appDb->launchRaw(m_args); })) {
     toast->failure(tr("Failed to start app"));
     return;
   }
 
-  ctx->navigation->closeWindow();
-  if (m_clearSearch) ctx->navigation->clearSearchText();
+  if (m_clearSearch) nav->clearSearchText();
 }
 
 OpenRawProgramAction::OpenRawProgramAction(const std::vector<QString> &args) : m_args(args) {}
@@ -175,13 +194,14 @@ void UninstallAppAction::execute(ApplicationContext *ctx) {
 
 void OpenInBrowserAction::execute(ApplicationContext *ctx) {
   const auto toast = ctx->services->toastService();
+  auto *nav = ctx->navigation.get();
 
-  if (!ctx->services->appDb()->openTarget(m_url)) {
+  if (!launchWithWindowHidden(*nav, [&]() { return ctx->services->appDb()->openTarget(m_url); })) {
     toast->failure(tr("Failed to open in browser"));
     return;
   }
 
-  ctx->navigation->showHud(tr("Opened in browser"));
+  nav->showHud(tr("Opened in browser"));
 }
 
 OpenWithAction::OpenWithAction(QString target)

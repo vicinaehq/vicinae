@@ -22,6 +22,7 @@ border = "#2a241c"
 [colors.main_window]
 border = "#2a241c"
 footer = { background = "colors.core.secondary_background" }
+dim = { name = "#000000", opacity = 0.4 }    # Screen dimming behind the launcher (Linux, layer shell only)
 
 [colors.settings_window]
 border = "#2a241c"

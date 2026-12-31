@@ -1,4 +1,5 @@
 #pragma once
+#include <deque>
 #include <optional>
 #include <sys/epoll.h>
 #include <libudev.h>
@@ -54,10 +55,13 @@ private:
   void flushPendingExpansion();
   void drainInputEvents();
   bool checkInputInterrupt();
+  bool consumeEcho(const input_event &ev);
 
   std::string m_text;
   std::optional<std::string> m_undoTrigger;
   std::optional<Snippet> m_pendingExpansion;
+  bool m_mirrored = false;
+  std::deque<int> m_echoes;
   udev *m_udev = nullptr;
   xkb_context *m_xkb = nullptr;
   xkb_keymap *m_keymap = nullptr;

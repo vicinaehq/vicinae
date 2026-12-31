@@ -9,7 +9,10 @@ class MacApplication : public AbstractApplication {
 public:
   static std::shared_ptr<MacApplication> fromBundle(const std::filesystem::path &bundlePath);
 
+  static QString pathId(const std::filesystem::path &canonicalPath);
+
   QString id() const override { return m_id; }
+  void setId(QString id) { m_id = std::move(id); }
   QString displayName() const override { return m_displayName; }
   bool displayable() const override { return true; }
   bool isTerminalApp() const override { return false; }

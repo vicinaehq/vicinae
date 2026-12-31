@@ -175,9 +175,7 @@ ImageURL WinSettingsPageRootItem::iconUrl() const {
 
 EntrypointId WinSettingsPageRootItem::uniqueId() const { return EntrypointId("windows-settings", m_page.id); }
 
-AccessoryList WinSettingsPageRootItem::accessories() const {
-  return {{.text = tr("Settings"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList WinSettingsPageRootItem::accessories() const { return {{.text = tr("Settings")}}; }
 
 std::vector<QString> WinSettingsPageRootItem::keywords() const {
   std::vector<QString> words;

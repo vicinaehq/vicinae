@@ -25,12 +25,7 @@ type FileIcon = { fileIcon: string };
 export type ImageLike = Image.ImageLike;
 
 export type SerializedImageLike =
-	| URL
-	| Image.Asset
-	| Icon
-	| api.Image
-	| Image.ThemedImage
-	| FileIcon;
+	URL | Image.Asset | Icon | api.Image | Image.ThemedImage | FileIcon;
 
 /**
  * @category Image
@@ -42,12 +37,7 @@ export namespace Image {
 	export type Source = URL | Asset | ThemedSource;
 	export type ThemedImage = { light: URL | Asset; dark: URL | Asset };
 	export type ImageLike =
-		| URL
-		| Image.Asset
-		| Icon
-		| Image
-		| Image.ThemedImage
-		| FileIcon;
+		URL | Image.Asset | Icon | Image | Image.ThemedImage | FileIcon;
 
 	export enum Mask {
 		Circle = "circle",

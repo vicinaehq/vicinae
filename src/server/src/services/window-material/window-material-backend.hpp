@@ -1,4 +1,6 @@
 #pragma once
+#include <QList>
+#include <QRect>
 #include <qobject.h>
 #include <qwindow.h>
 
@@ -12,8 +14,10 @@ public:
   struct Params {
     int radius = 0;
     QRect region;
+    QList<QRect> extraRegions;
+    int extraRadius = 0;
 
-    bool operator==(const Params &rhs) const { return radius == rhs.radius && region == rhs.region; }
+    bool operator==(const Params &rhs) const = default;
   };
 
   ~WindowMaterialBackend() override = default;

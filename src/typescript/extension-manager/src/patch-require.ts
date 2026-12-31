@@ -1,5 +1,40 @@
+import * as fs from "node:fs";
 import Module from "node:module";
+import * as path from "node:path";
 import type { EnvironmentType } from "./types";
+
+/**
+ * Finds the entry file of a package that Raycast's prebuild exports only under the `"./"` key, which
+ * Node refuses. Raycast writes that key when a dependent requires the package with a trailing slash,
+ * as `readable-stream` does for `string_decoder/`.
+ */
+const resolveLegacySubpath = (request: string, from: string): string | null => {
+	const name = request.slice(0, -1);
+	const segments = name.split("/");
+	const isPackageName = name.startsWith("@")
+		? segments.length === 2
+		: segments.length === 1;
+
+	if (!isPackageName) return null;
+
+	for (let dir = from; ; dir = path.dirname(dir)) {
+		const packageDir = path.join(dir, "node_modules", name);
+		const manifestPath = path.join(packageDir, "package.json");
+
+		if (fs.existsSync(manifestPath)) {
+			const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+			const { exports } = manifest;
+			const entry =
+				typeof exports === "string"
+					? exports
+					: (exports?.["./"] ?? exports?.["."] ?? manifest.main ?? "index.js");
+
+			return typeof entry === "string" ? path.join(packageDir, entry) : null;
+		}
+
+		if (dir === path.dirname(dir)) return null;
+	}
+};
 
 const injectJsxGlobals = () => {
 	const { jsx, jsxs, Fragment } = require("react/jsx-runtime");
@@ -63,6 +98,21 @@ export const patchRequire = (env: EnvironmentType) => {
 
 	// @ts-ignore
 	Module.prototype.require = function (id: string) {
-		return requireOverrides[id]?.() ?? originalRequire.call(this, id);
+		const override = requireOverrides[id];
+
+		if (override) return override();
+
+		try {
+			return originalRequire.call(this, id);
+		} catch (error) {
+			const refusedSubpath =
+				(error as NodeJS.ErrnoException)?.code ===
+					"ERR_PACKAGE_PATH_NOT_EXPORTED" && id.endsWith("/");
+			const entry = refusedSubpath ? resolveLegacySubpath(id, this.path) : null;
+
+			if (!entry) throw error;
+
+			return originalRequire.call(this, entry);
+		}
 	};
 };

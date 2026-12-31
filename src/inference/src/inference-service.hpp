@@ -11,8 +11,7 @@
 #include "generated/inference-server.hpp"
 #include "vad.hpp"
 
-struct whisper_context;
-struct parakeet_context;
+struct transcribe_session;
 
 namespace inference {
 
@@ -31,32 +30,19 @@ private:
   using Job = std::function<void()>;
   using Response = std::expected<inference_gen::TranscribeResponse, std::string>;
 
-  struct WhisperDeleter {
-    void operator()(whisper_context *ctx) const;
-  };
-  struct ParakeetDeleter {
-    void operator()(parakeet_context *ctx) const;
-  };
-
-  template <typename Context, typename Deleter> struct Loaded {
-    std::unique_ptr<Context, Deleter> ctx;
-    std::string path;
-
-    bool holds(const std::string &p) const { return ctx && path == p; }
+  struct SessionDeleter {
+    void operator()(transcribe_session *session) const;
   };
 
   void enqueue(Job job);
   void run();
 
   VoiceActivityDetector *vad();
-  std::expected<void, std::string> ensureLoaded(inference_gen::Engine engine, const std::string &path);
-  std::expected<void, std::string> loadWhisper(const std::string &path);
-  std::expected<void, std::string> loadParakeet(const std::string &path);
-  Response transcribeWhisper(const inference_gen::TranscribeRequest &req, std::span<const float> pcm);
-  Response transcribeParakeet(std::span<const float> pcm);
+  std::expected<void, std::string> ensureLoaded(const std::string &path);
+  Response runModel(const inference_gen::TranscribeRequest &req, std::span<const float> pcm);
 
-  Loaded<whisper_context, WhisperDeleter> m_whisper;
-  Loaded<parakeet_context, ParakeetDeleter> m_parakeet;
+  std::unique_ptr<transcribe_session, SessionDeleter> m_session;
+  std::string m_loadedPath;
   std::optional<VoiceActivityDetector> m_vad;
   bool m_vadTried = false;
   bool m_useGpu = true;

@@ -173,7 +173,7 @@ ImageURL::ImageURL(const ImageLikeModel &imageLike) {
 
       if (url.scheme() == "file") {
         setType(ImageURLType::Local);
-        setName(url.host() + url.path());
+        setName(url.toLocalFile());
         return;
       }
 

@@ -52,6 +52,9 @@ Rectangle {
             selectedTextColor: Theme.textSelectionFg
             padding: 6
             background: null
+            ContextMenu.menu: TextEditMenu {
+                editor: input
+            }
             onTextEdited: root.search.query = text
             Keys.onReturnPressed: event => {
                 if (event.modifiers & Qt.ShiftModifier)
