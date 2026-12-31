@@ -64,6 +64,7 @@ Item {
                     quickAccessIndex: delegateLoader.quickAccessIndex
                     selected: listView.currentIndex === delegateLoader.index
                     onClicked: listView.currentIndex = delegateLoader.index
+                    onHoverSelected: listView.currentIndex = delegateLoader.index
                     onActivated: listView.itemActivated(delegateLoader.index)
 
                     readonly property var compatColors: [Theme.toastSuccess, Theme.toastWarning, Theme.toastDanger, Theme.textMuted]

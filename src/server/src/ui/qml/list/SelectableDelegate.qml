@@ -12,7 +12,10 @@ Item {
     property bool draggable: false
     property int quickAccessIndex: -1
     readonly property LauncherAppearance appearance: (root.Window.window as LauncherWindow)?.appearance ?? fallbackAppearance
-    readonly property bool hovered: mouseArea.containsMouse && HoverActivation.active
+    // Selection follows the mouse, so a hovered row that is not selected means the selection was moved
+    // by something else (keyboard navigation, scrolling under a stationary cursor). Only show the
+    // hover state on the selected row so that two rows are never highlighted at the same time.
+    readonly property bool hovered: mouseArea.containsMouse && HoverActivation.active && root.selected
     readonly property bool quickAccessActive: Launcher.commandHeld && quickAccessIndex >= 0 && !Launcher.alertModel.visible && !Launcher.actionPanel.open && !Launcher.footerPanel.open && !Launcher.hasOverlay
 
     LauncherAppearance {
@@ -23,6 +26,8 @@ Item {
 
     signal clicked
     signal activated
+    /// emitted when the mouse is moved over an item that is not selected yet
+    signal hoverSelected
     signal dragRequested(var source)
 
     DraggableMouseArea {
@@ -36,6 +41,10 @@ Item {
                 root.activated();
         }
         onItemActivated: root.activated()
+        onPointerMoved: (x, y) => {
+            if (HoverActivation.pointerMoved(x, y) && !root.selected)
+                root.hoverSelected();
+        }
         onDragRequested: root.dragRequested(root)
     }
 

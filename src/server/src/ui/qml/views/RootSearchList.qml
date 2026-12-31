@@ -68,6 +68,7 @@ GenericListView {
                 quickAccessIndex: delegateLoader.quickAccessIndex
                 selected: searchListView.currentIndex === delegateLoader.index
                 onClicked: searchListView.currentIndex = delegateLoader.index
+                onHoverSelected: searchListView.currentIndex = delegateLoader.index
                 onActivated: searchListView.itemActivated(delegateLoader.index)
             }
         }
@@ -102,6 +103,7 @@ GenericListView {
                 selected: searchListView.currentIndex === delegateLoader.index
                 draggable: delegateLoader.isDraggable
                 onClicked: searchListView.currentIndex = delegateLoader.index
+                onHoverSelected: searchListView.currentIndex = delegateLoader.index
                 onActivated: searchListView.itemActivated(delegateLoader.index)
                 onDragRequested: function (source) {
                     searchListView.currentIndex = delegateLoader.index;

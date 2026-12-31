@@ -140,10 +140,12 @@ Popup {
     }
 
     function moveUp() {
+        HoverActivation.reset();
         _highlightedIndex = _model.nextSelectableIndex(_highlightedIndex, -1);
     }
 
     function moveDown() {
+        HoverActivation.reset();
         _highlightedIndex = _model.nextSelectableIndex(_highlightedIndex, 1);
     }
 
