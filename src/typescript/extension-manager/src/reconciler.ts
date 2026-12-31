@@ -22,11 +22,11 @@ type Instance = {
 type Container = Instance;
 
 type TextInstance = Instance;
+type ActivityInstance = any;
 type SuspenseInstance = any;
 type HydratableInstance = any;
 type PublicInstance = Instance;
 type HostContext = {};
-type UpdatePayload = any[];
 type ChildSet = {};
 type MyTimeoutHandle = number;
 type NoTimeout = number;
@@ -209,19 +209,32 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 		Container,
 		Instance,
 		TextInstance,
+		ActivityInstance,
 		SuspenseInstance,
 		HydratableInstance,
 		FormInstance,
 		PublicInstance,
 		HostContext,
-		UpdatePayload,
 		ChildSet,
 		MyTimeoutHandle,
-		NoTimeout
+		NoTimeout,
+		null,
+		null,
+		null,
+		null,
+		null,
+		null
 	> = {
 		supportsMutation: true,
 		supportsPersistence: false,
 		supportsHydration: false,
+
+		rendererVersion: React.version,
+		rendererPackageName: "vicinae",
+		extraDevToolsConfig: null,
+		bindToConsole() {
+			return () => {};
+		},
 
 		createInstance(type, props, root, ctx, handle): Instance {
 			const { children, key, ...rest } = props;
@@ -253,7 +266,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 			child.parent = parent;
 		},
 
-		finalizeInitialChildren(instance, type, props, root, ctx) {
+		finalizeInitialChildren() {
 			return false;
 		},
 
@@ -265,7 +278,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 			return ctx;
 		},
 
-		getChildHostContext(parentHostContext, type, root) {
+		getChildHostContext() {
 			return ctx;
 		},
 
@@ -399,13 +412,56 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 		maySuspendCommit() {
 			return false;
 		},
+		maySuspendCommitOnUpdate() {
+			return false;
+		},
+		maySuspendCommitInSyncRender() {
+			return false;
+		},
 
 		preloadInstance(type, props) {
 			return false;
 		},
-		startSuspendingCommit() {},
+		startSuspendingCommit() {
+			return null;
+		},
 		suspendInstance(type, props) {},
+		suspendOnActiveViewTransition() {},
 		waitForCommitToBeReady() {
+			return null;
+		},
+		getSuspendedCommitReason() {
+			return null;
+		},
+
+		// nothing is animated: view transitions are committed right away
+		startViewTransition(
+			suspendedState,
+			container,
+			types,
+			mutationCallback,
+			layoutCallback,
+			afterMutationCallback,
+			spawnedWorkCallback,
+		) {
+			mutationCallback();
+			layoutCallback();
+			spawnedWorkCallback();
+			return null;
+		},
+		measureInstance() {
+			return null;
+		},
+		wasInstanceInViewport() {
+			return false;
+		},
+		applyViewTransitionName() {},
+		restoreViewTransitionName() {},
+		createViewTransitionInstance() {
+			return null;
+		},
+
+		createFragmentInstance() {
 			return null;
 		},
 	};
