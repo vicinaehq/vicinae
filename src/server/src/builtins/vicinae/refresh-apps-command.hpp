@@ -4,6 +4,7 @@
 #include "command/command-types.hpp"
 #include "command/single-view-command-context.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class RefreshAppsCommand : public BuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(RefreshAppsCommand)
@@ -14,9 +15,7 @@ class RefreshAppsCommand : public BuiltinCallbackCommand {
     return tr("Force a refresh of the application database. The database should normally automatically "
               "update itself on changes, but this can help working around some edge cases.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Redo).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-refresh-apps"); }
 
 public:
   void execute(CommandController &controller) const override;

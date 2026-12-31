@@ -12,6 +12,7 @@
 #include "command/single-view-command-context.hpp"
 #include "vicinae.hpp"
 #include <qfuturewatcher.h>
+#include "ui/image/command-icon.hpp"
 
 class CalculatorHistoryCommand : public BuiltinViewCommand<CalcHistoryViewHost> {
   Q_DECLARE_TR_FUNCTIONS(CalculatorHistoryCommand)
@@ -21,9 +22,7 @@ class CalculatorHistoryCommand : public BuiltinViewCommand<CalcHistoryViewHost> 
     return tr("Browse past calculations. You need to copy the result of a calculation for it to be saved "
               "in history.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::PlusMinusDivideMultiply).setBackgroundTint(SemanticColor::Blue);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("calculator"); }
 };
 
 class CalculatorRefreshRatesCommand : public BuiltinCallbackCommand {
@@ -35,9 +34,7 @@ class CalculatorRefreshRatesCommand : public BuiltinCallbackCommand {
               "all backends may support currency conversions or manually refreshing the rates.");
   }
 
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(SemanticColor::Blue);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("calculator-rates"); }
 
   void execute(CommandController &ctrl) const override {
     using Watcher = QFutureWatcher<std::optional<std::string>>;
@@ -96,9 +93,7 @@ public:
   QString description() const override {
     return tr("Do maths, convert units or search past calculations...");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::PlusMinusDivideMultiply).setBackgroundTint(SemanticColor::Blue);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("calculator"); }
 
   CalculatorExtension() {
     registerCommand<CalculatorHistoryCommand>();

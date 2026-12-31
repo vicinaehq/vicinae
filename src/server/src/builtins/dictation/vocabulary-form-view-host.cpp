@@ -9,6 +9,7 @@
 #include "ui/action-panel/action-panel-state.hpp"
 #include "ui/action-panel/action.hpp"
 #include "ui/views/view-utils.hpp"
+#include "ui/image/command-icon.hpp"
 
 namespace {
 
@@ -27,7 +28,7 @@ QString VocabularyFormViewHost::initialNavigationTitle() const {
 }
 
 ImageURL VocabularyFormViewHost::initialNavigationIcon() const {
-  return ImageURL(Dictation::VOCABULARY_ICON).setBadge(BuiltinIcon::Plus);
+  return CommandIcon::url("dictation-vocabulary-add");
 }
 
 void VocabularyFormViewHost::initialize() {

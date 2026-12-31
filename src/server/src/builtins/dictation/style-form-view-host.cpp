@@ -17,6 +17,7 @@
 #include "ui/action-panel/action-panel-state.hpp"
 #include "ui/action-panel/action.hpp"
 #include "ui/views/view-utils.hpp"
+#include "ui/image/command-icon.hpp"
 
 DictationStyleFormViewHost::DictationStyleFormViewHost(DictationStyles::Style style)
     : m_initial(std::move(style)) {}
@@ -35,7 +36,7 @@ QString DictationStyleFormViewHost::initialNavigationTitle() const {
 }
 
 ImageURL DictationStyleFormViewHost::initialNavigationIcon() const {
-  return m_initial ? Dictation::STYLE_ICON : ImageURL(Dictation::STYLE_ICON).setBadge(BuiltinIcon::Plus);
+  return m_initial ? Dictation::STYLE_ICON : CommandIcon::url("dictation-style-create");
 }
 
 void DictationStyleFormViewHost::initialize() {

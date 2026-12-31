@@ -17,6 +17,7 @@
 #include "services/dictation/dictation-service.hpp"
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
+#include "ui/image/command-icon.hpp"
 
 namespace {
 
@@ -25,9 +26,7 @@ class AddVocabCommand : public BuiltinViewCommand<VocabularyFormViewHost> {
 
   QString id() const override { return "add-vocab"; }
   QString name() const override { return tr("Add Word to Vocabulary"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(Dictation::VOCABULARY_ICON).setBadge(BuiltinIcon::Plus);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("dictation-vocabulary-add"); }
   std::vector<QString> keywords() const override { return {}; }
 };
 
@@ -36,11 +35,7 @@ class DictationHistoryCommand : public BuiltinViewCommand<DictationHistoryViewHo
 
   QString id() const override { return "history"; }
   QString name() const override { return tr("Dictation History"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Microphone)
-        .setBackgroundTint(Dictation::COLOR)
-        .setBadge(BuiltinIcon::MagnifyingGlass);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("dictation-history"); }
   std::vector<QString> keywords() const override { return {}; }
 };
 
@@ -71,7 +66,7 @@ class CreateDictationStyleCommand : public GuardedBuiltinCallbackCommand {
 
   QString id() const override { return "create-style"; }
   QString name() const override { return tr("Create Dictation Style"); }
-  ImageURL iconUrl() const override { return ImageURL(Dictation::STYLE_ICON).setBadge(BuiltinIcon::Plus); }
+  ImageURL iconUrl() const override { return CommandIcon::url("dictation-style-create"); }
   std::vector<QString> keywords() const override { return {"rewrite", "tone", "prompt"}; }
   void execute(CommandController &controller) const override {
     Dictation::openStyleForm(controller.context());

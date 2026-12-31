@@ -10,17 +10,14 @@
 #include "notes-view-host.hpp"
 #include "theme/theme.hpp"
 #include "vicinae.hpp"
+#include "ui/image/command-icon.hpp"
 
 class CreateNoteCommand : public BuiltinCallbackCommand {
   Q_DECLARE_TR_FUNCTIONS(CreateNoteCommand)
   QString id() const override { return QStringLiteral("create"); }
   QString name() const override { return tr("Create Note"); }
   QString description() const override { return tr("Write a Markdown note in a dedicated window."); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Feather)
-        .setBackgroundTint(SemanticColor::Yellow)
-        .setBadge(BuiltinIcon::Plus);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("notes-create"); }
   std::vector<QString> keywords() const override { return {"new", "markdown", "write"}; }
   std::vector<CommandArgument> arguments() const override {
     return {CommandArgument{.name = "title", .placeholder = tr("Title"), .required = false}};
@@ -38,11 +35,7 @@ class SearchNotesCommand : public BuiltinViewCommand<NotesViewHost> {
   QString id() const override { return QStringLiteral("search"); }
   QString name() const override { return tr("Search Notes"); }
   QString description() const override { return tr("Find, edit, and manage your notes."); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Feather)
-        .setBackgroundTint(SemanticColor::Yellow)
-        .setBadge(BuiltinIcon::MagnifyingGlass);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("notes-search"); }
   std::vector<QString> keywords() const override { return {"markdown", "browse", "find"}; }
 };
 
@@ -50,9 +43,7 @@ class NotesExtension : public TypedCommandRepository<Notes::Preferences> {
   Q_DECLARE_TR_FUNCTIONS(NotesExtension)
   QString id() const override { return QStringLiteral("notes"); }
   QString displayName() const override { return tr("Notes"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Feather).setBackgroundTint(SemanticColor::Yellow);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("notes"); }
 
 public:
   std::vector<Preference> preferences() const override {

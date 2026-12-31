@@ -7,6 +7,7 @@
 #include "ui/image/url.hpp"
 #include "create-snippet-command.hpp"
 #include "manage-snippets-command.hpp"
+#include "ui/image/command-icon.hpp"
 
 struct SnippetPreferences {
   bool enabled = true;
@@ -58,9 +59,7 @@ class SnippetExtension : public TypedCommandRepository<SnippetPreferences> {
   QString id() const override { return "snippets"; }
   QString displayName() const override { return tr("Snippets"); }
   QString description() const override { return tr("Text expansion and snippet management"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Snippets).setBackgroundTint(SemanticColor::Orange);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("snippets"); }
 
   void initialized(const SnippetPreferences &preferences) const override;
   void preferencesChanged(const SnippetPreferences &preferences) const override;

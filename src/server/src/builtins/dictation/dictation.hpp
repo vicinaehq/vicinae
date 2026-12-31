@@ -5,6 +5,7 @@
 #include "services/dictation/dictation-action.hpp"
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
+#include "ui/image/command-icon.hpp"
 
 namespace Dictation {
 
@@ -13,10 +14,10 @@ constexpr auto NO_MODEL = std::string_view("none");
 constexpr auto AUTO_LANGUAGE = std::string_view("auto");
 constexpr auto COLOR = SemanticColor::Blue;
 
-inline const auto ICON = ImageURL::builtin(BuiltinIcon::Microphone).setBackgroundTint(COLOR);
-inline const auto VOCABULARY_ICON = ImageURL::builtin(BuiltinIcon::BookAntique).setBackgroundTint(COLOR);
+inline const auto ICON = CommandIcon::url("dictation");
+inline const auto VOCABULARY_ICON = CommandIcon::url("dictation-vocabulary");
 
-inline const auto STYLE_ICON = ImageURL::builtin(BuiltinIcon::Wand).setBackgroundTint(COLOR);
+inline const auto STYLE_ICON = CommandIcon::url("dictation-style");
 
 // dictated text is shown verbatim, never interpreted as markup
 inline QString escapeMarkdown(const QString &text) {

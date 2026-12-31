@@ -2,6 +2,7 @@
 #include "bug-report-url.hpp"
 #include "command/builtin-url-command.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class ReportVicinaeBugCommand : public BuiltinUrlCommand {
   Q_DECLARE_TR_FUNCTIONS(ReportVicinaeBugCommand)
@@ -13,9 +14,7 @@ class ReportVicinaeBugCommand : public BuiltinUrlCommand {
     return tr("Navigate to Vicinae issue creation page with all relevant informations pre-filled.");
   }
 
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Bug).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-report-bug"); }
 
   ArgumentList arguments() const override {
     return {CommandArgument{.name = "title", .placeholder = tr("Title"), .required = false}};

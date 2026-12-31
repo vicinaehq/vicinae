@@ -10,6 +10,7 @@
 #include "ui/action-panel/action-panel-state.hpp"
 #include "ui/action-panel/action.hpp"
 #include "ui/views/view-utils.hpp"
+#include "ui/image/command-icon.hpp"
 
 namespace {
 
@@ -52,7 +53,7 @@ QString AiCommandFormViewHost::initialNavigationTitle() const {
 
 ImageURL AiCommandFormViewHost::initialNavigationIcon() const {
   if (m_mode == Mode::Edit) return AiCommands::iconUrl(*m_initial);
-  return AiCommands::defaultIconUrl().setBadge(BuiltinIcon::Plus);
+  return CommandIcon::url("ai-command-create");
 }
 
 const AiCommandStore::Command *AiCommandFormViewHost::editedCommand() const {

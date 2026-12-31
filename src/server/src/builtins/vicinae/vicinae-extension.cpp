@@ -29,6 +29,7 @@
 #include "vicinae.hpp"
 #include <QCoreApplication>
 #include <qurlquery.h>
+#include "ui/image/command-icon.hpp"
 
 class OpenDiscordCommand : public BuiltinUrlCommand {
   Q_DECLARE_TR_FUNCTIONS(OpenDiscordCommand)
@@ -51,9 +52,7 @@ class SponsorVicinaeCommand : public BuiltinUrlCommand {
   QString id() const override { return "sponsor"; }
   QString name() const override { return tr("Donate to Vicinae"); }
   QString description() const override { return tr("Open link to Vicinae's GitHub sponsor page"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Heart).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-sponsor"); }
   std::vector<QString> keywords() const override { return {"sponsor", "donate"}; }
   QUrl url(const ArgumentValues &values) const override { return Omnicast::GH_SPONSOR_LINK; }
 };
@@ -64,9 +63,7 @@ class OpenVicinaeConfig : public BuiltinCallbackCommand {
   QString id() const override { return "open-config-file"; }
   QString name() const override { return tr("Open Config File"); }
   QString description() const override { return tr("Open the main vicinae configuration file"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Pencil).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-config"); }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -82,9 +79,7 @@ class ShowLogs : public BuiltinCallbackCommand {
   QString id() const override { return "show-logs"; }
   QString name() const override { return tr("Show Log File"); }
   QString description() const override { return tr("Open the Vicinae log file in your file browser"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Paragraph).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-logs"); }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -99,9 +94,7 @@ class OpenDefaultVicinaeConfig : public BuiltinCallbackCommand {
   QString id() const override { return "open-default-config"; }
   QString name() const override { return tr("Open Default Config File"); }
   QString description() const override { return tr("Open the default vicinae configuration file"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Pencil).setBackgroundTint(SemanticColor::Accent);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-default-config"); }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -140,9 +133,7 @@ class OpenSettingsCommand : public BuiltinCallbackCommand {
   QString description() const override {
     return tr("Open the vicinae settings window, which is an independent floating window.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Cog).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-settings"); }
   std::vector<QString> keywords() const override { return {"preferences"}; }
 
   void execute(CommandController &controller) const override {
@@ -159,9 +150,7 @@ class ReloadScriptDirectoriesCommand : public BuiltinCallbackCommand {
   QString id() const override { return "reload-scripts"; }
   QString name() const override { return tr("Reload Script Directories"); }
   QString description() const override { return tr("Reload script directories"); }
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::Code).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-reload-scripts"); }
 
   void execute(CommandController &controller) const override {
     auto ctx = controller.context();
@@ -182,9 +171,7 @@ class ForgetTelemetryCommand : public BuiltinCallbackCommand {
               "with your system.");
   }
 
-  ImageURL iconUrl() const override {
-    return ImageURL(BuiltinIcon::XMarkCircle).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-forget-telemetry"); }
 
   bool isDefaultDisabled() const override { return true; }
 
@@ -217,11 +204,7 @@ class OAuthTokenStoreCommand : public BuiltinViewCommand<OAuthTokenStoreViewHost
     return tr("Manage OAuth token sets that have been saved by extensions providing OAuth integrations.");
   }
   bool isDefaultDisabled() const override { return true; }
-  ImageURL iconUrl() const override {
-    auto icon = ImageURL::builtin(BuiltinIcon::Key);
-    icon.setBackgroundTint(Omnicast::ACCENT_COLOR);
-    return icon;
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-oauth"); }
 };
 
 class IconBrowserCommand : public BuiltinViewCommand<BuiltinIconsViewHost> {
@@ -231,11 +214,7 @@ class IconBrowserCommand : public BuiltinViewCommand<BuiltinIconsViewHost> {
   QString name() const override { return tr("Search Builtin Icons"); }
   QString description() const override { return tr("Search Vicinae builtin set of icons"); }
   bool isDefaultDisabled() const override { return true; }
-  ImageURL iconUrl() const override {
-    ImageURL icon{BuiltinIcon::Box};
-    icon.setBackgroundTint(Omnicast::ACCENT_COLOR);
-    return icon;
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-icons"); }
 };
 
 class InspectLocalStorage : public BuiltinViewCommand<LocalStorageViewHost> {
@@ -248,11 +227,7 @@ class InspectLocalStorage : public BuiltinViewCommand<LocalStorageViewHost> {
     return tr("Browse data stored in Vicinae's local storage. This includes data stored for builtin "
               "extensions as well as third-party extensions making use of the LocalStorage API.");
   }
-  ImageURL iconUrl() const override {
-    auto icon = ImageURL::builtin(BuiltinIcon::Coin);
-    icon.setBackgroundTint(Omnicast::ACCENT_COLOR);
-    return icon;
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("vicinae-local-storage"); }
 };
 
 VicinaeExtension::VicinaeExtension() {

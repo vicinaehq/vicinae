@@ -7,6 +7,7 @@
 #include "theme/colors.hpp"
 #include "ui/image/url.hpp"
 #include "utils/placeholder.hpp"
+#include "ui/image/command-icon.hpp"
 
 class AbstractAction;
 struct ApplicationContext;
@@ -25,7 +26,7 @@ QString outputLabel(AiCommandStore::Output output);
 PlaceholderString parsePrompt(const AiCommandStore::Command &command);
 ArgumentList arguments(const PlaceholderString &prompt);
 std::vector<QString> completionValues(const ApplicationContext *ctx);
-inline ImageURL defaultIconUrl() { return ImageURL::builtin(DEFAULT_ICON).setBackgroundTint(COLOR); }
+inline ImageURL defaultIconUrl() { return CommandIcon::url("ai-commands"); }
 
 /**
  * The form to create a command, or the AI setup screen when no model can run it.

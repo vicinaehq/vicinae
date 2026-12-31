@@ -4,6 +4,7 @@
 #include "vicinae.hpp"
 #include "markdown-showcase-command.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class InternalExtension : public BuiltinCommandRepository {
   Q_DECLARE_TR_FUNCTIONS(InternalExtension)
@@ -11,9 +12,7 @@ class InternalExtension : public BuiltinCommandRepository {
   QString id() const override { return "internal"; }
   QString displayName() const override { return tr("Internal Commands"); }
   QString description() const override { return tr("Internal Commands"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::MagnifyingGlass).setBackgroundTint(Omnicast::ACCENT_COLOR);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("internal"); }
 
 public:
   InternalExtension() { registerCommand<MarkdownShowcase>(); }

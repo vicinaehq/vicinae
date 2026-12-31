@@ -23,10 +23,9 @@
 #include "builtins/system/set-default-browser-view-host.hpp"
 #include "builtins/system/set-default-terminal-view-host.hpp"
 #endif
+#include "ui/image/command-icon.hpp"
 
 namespace {
-
-const QColor SYSTEM_COMMAND_TINT = QColor(128, 132, 138);
 
 class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
   Q_DECLARE_TR_FUNCTIONS(SystemRunCommand)
@@ -35,9 +34,7 @@ class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
   QString name() const override { return tr("Run Terminal Program"); }
   QString description() const override { return tr("Run a program in a terminal window"); }
   std::vector<QString> keywords() const override { return {"shell command", "run program"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Terminal).setBackgroundTint(SemanticColor::Cyan);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-run"); }
   CommandMode mode() const override { return CommandMode::CommandModeView; }
   virtual std::vector<CommandArgument> arguments() const override {
     return {CommandArgument{.name = "command", .placeholder = tr("command"), .required = false}};
@@ -101,9 +98,7 @@ class SystemBrowseApps : public TypedViewCommand<BrowseAppsViewHost, BrowseAppsP
   }
   std::vector<QString> keywords() const override { return {}; }
   bool isDefaultDisabled() const override { return true; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Box).setBackgroundTint(SemanticColor::Cyan);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-apps"); }
 };
 
 class EmptyTrashCommand : public BuiltinCallbackCommand {
@@ -113,11 +108,7 @@ class EmptyTrashCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Empty Trash"); }
   QString description() const override { return tr("Permanently delete everything in the Trash"); }
   std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Trash)
-        .setBackgroundTint(SYSTEM_COMMAND_TINT)
-        .setBadge(BuiltinIcon::Xmark);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-trash-empty"); }
 
   void execute(CommandController &ctrl) const override {
     auto *ctx = ctrl.context();
@@ -163,11 +154,7 @@ class OpenTrashCommand : public BuiltinCallbackCommand {
   QString name() const override { return tr("Open Trash"); }
   QString description() const override { return tr("Open the Trash in the file manager"); }
   std::vector<QString> keywords() const override { return {"trash", "recycle bin", "bin"}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Trash)
-        .setBackgroundTint(SYSTEM_COMMAND_TINT)
-        .setBadge(BuiltinIcon::ArrowNe);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-trash-open"); }
 
   void execute(CommandController &ctrl) const override {
     auto *ctx = ctrl.context();
@@ -189,7 +176,7 @@ class SetDefaultTerminal : public BuiltinViewCommand<SetDefaultTerminalViewHost>
   QString name() const override { return tr("Set Default Terminal"); }
   QString description() const override { return tr("Change the default system terminal"); }
   std::vector<QString> keywords() const override { return {}; }
-  ImageURL iconUrl() const override { return ImageURL::symbol("$").setBackgroundTint(SYSTEM_COMMAND_TINT); }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-default-terminal"); }
 };
 
 class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
@@ -199,9 +186,7 @@ class SetDefaultBrowser : public BuiltinViewCommand<SetDefaultBrowserViewHost> {
   QString name() const override { return tr("Set Default Browser"); }
   QString description() const override { return tr("Change the default system web browser"); }
   std::vector<QString> keywords() const override { return {}; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Globe01).setBackgroundTint(SYSTEM_COMMAND_TINT);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system-default-browser"); }
 };
 #endif
 
@@ -213,9 +198,7 @@ class SystemExtension : public BuiltinCommandRepository {
   QString id() const override { return "system"; }
   QString displayName() const override { return tr("System"); }
   QString description() const override { return tr("System-related commands"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Cog).setBackgroundTint(SemanticColor::Cyan);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("system"); }
 
 public:
   SystemExtension() {

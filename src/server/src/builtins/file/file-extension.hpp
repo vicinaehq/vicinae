@@ -12,6 +12,7 @@
 #include "vicinae.hpp"
 #include "services/toast/toast-service.hpp"
 #include <QCoreApplication>
+#include "ui/image/command-icon.hpp"
 
 class SearchFilesCommand : public BuiltinViewCommand<SearchFilesViewHost> {
   Q_DECLARE_TR_FUNCTIONS(SearchFilesCommand)
@@ -20,9 +21,7 @@ class SearchFilesCommand : public BuiltinViewCommand<SearchFilesViewHost> {
   QString name() const override { return tr("Search Files"); }
   QString description() const override { return tr("Search files on your system"); }
   bool isFallback() const override { return true; }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::MagnifyingGlass).setBackgroundTint(SemanticColor::Yellow);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("files"); }
 };
 
 class RebuildFileIndexCommand : public BuiltinCallbackCommand {
@@ -34,9 +33,7 @@ class RebuildFileIndexCommand : public BuiltinCallbackCommand {
     return tr("Fully rebuild the file index. Running this manually can be useful if the file search feels "
               "particularly out of date.");
   }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::Hammer).setBackgroundTint(SemanticColor::Yellow);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("files-rebuild-index"); }
 
   void execute(CommandController &controller) const override {
     auto alert = new CallbackAlertWidget;
@@ -106,9 +103,7 @@ class FileExtension : public TypedCommandRepository<FilePreferences> {
   QString id() const override { return "files"; }
   QString displayName() const override { return tr("System files"); }
   QString description() const override { return tr("Integrate with system files"); }
-  ImageURL iconUrl() const override {
-    return ImageURL::builtin(BuiltinIcon::MagnifyingGlass).setBackgroundTint(SemanticColor::Yellow);
-  }
+  ImageURL iconUrl() const override { return CommandIcon::url("files"); }
 
 public:
   void initialized(const FilePreferences &preferences) const override {

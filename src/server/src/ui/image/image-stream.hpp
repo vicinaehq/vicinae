@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/image/url.hpp"
 #include "ui/image/omni-painter.hpp"
+#include "ui/image/image-renderer.hpp"
 #include <QFuture>
 #include <QImage>
 #include <QObject>
@@ -52,6 +53,7 @@ private:
   QSize m_size;
   QColor m_fg;
   QColor m_bg;
+  ImageRendering::CommandIconPalette m_commandIconPalette;
   OmniPainter::ImageMaskType m_mask = OmniPainter::NoMask;
   std::optional<QString> m_badge;
   QString m_cacheKey;
