@@ -1,6 +1,7 @@
 #include "env.hpp"
 #include <algorithm>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <ranges>
 #include <set>
@@ -102,6 +103,53 @@ std::vector<fs::path> xdgpp::appDirs() {
   }
 
   return paths;
+}
+
+std::vector<fs::path> xdgpp::resolutionDirs(const fs::path &path) {
+  constexpr int MAX_SYMLINKS = 40;
+  std::vector<fs::path> dirs;
+
+  if (!path.is_absolute()) return dirs;
+
+  std::deque<fs::path> pending(path.begin(), path.end());
+  fs::path current;
+  int links = 0;
+
+  while (!pending.empty()) {
+    const fs::path part = std::move(pending.front());
+    pending.pop_front();
+
+    if (part.empty() || part == ".") continue;
+    if (part.has_root_directory()) {
+      current = part;
+      continue;
+    }
+    if (part == "..") {
+      current = current.parent_path();
+      continue;
+    }
+
+    fs::path next = current / part;
+    std::error_code ec;
+    const auto status = fs::symlink_status(next, ec);
+
+    if (fs::is_symlink(status)) {
+      dirs.emplace_back(current);
+      const auto target = fs::read_symlink(next, ec);
+      if (ec || ++links > MAX_SYMLINKS) break;
+      pending.insert(pending.begin(), target.begin(), target.end());
+      continue;
+    }
+
+    if (!fs::is_directory(status)) {
+      dirs.emplace_back(current);
+      break;
+    }
+
+    current = std::move(next);
+  }
+
+  return dirs;
 }
 
 fs::path xdgpp::configHome() {
