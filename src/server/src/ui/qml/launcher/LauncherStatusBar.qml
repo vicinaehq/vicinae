@@ -51,7 +51,7 @@ Item {
         height: root.windowHeight
         anchors.bottom: parent.bottom
         radius: root.windowRadius
-        color: Config.withAlpha(Theme.statusBarBackground, (Config.floatingStatusBar ? 0.78 : 1.0) * Config.windowOpacity)
+        color: Config.withAlpha(Theme.statusBarBackground, Theme.statusBarBackground.a * (Config.floatingStatusBar ? 0.78 : 1.0) * Config.windowOpacity)
     }
 
     ViciDivider {
