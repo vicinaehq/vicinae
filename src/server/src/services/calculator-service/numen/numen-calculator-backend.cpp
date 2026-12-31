@@ -178,7 +178,7 @@ NumenCalculatorBackend::ComputeResult NumenCalculatorBackend::compute(const QStr
 
         auto visitor = overloads{
             [&](const numen::Number &n) {
-              result.answer.unformatted = QString::number(n.n);
+              result.answer.unformatted = QString::number(n.n, 'g', 15);
               result.answer.text = QString::fromStdString(n.text);
               if (n.unit && n.unit->resolved) {
                 auto render = QString::fromStdString(n.unit->resolved->render());
