@@ -83,6 +83,78 @@ inline std::vector<std::filesystem::path> compactSubtrees(std::vector<std::files
 
   return compacted;
 }
+
+// the closest configured parent decides, roots win ties
+inline bool isSearchable(const std::filesystem::path &path, const std::vector<std::filesystem::path> &roots,
+                         const std::vector<std::filesystem::path> &exclusions) {
+  auto closestDepth = [&](const std::vector<std::filesystem::path> &parents) {
+    std::ptrdiff_t depth = 0;
+    for (const auto &parent : parents) {
+      if (isSameOrDescendantOf(path, parent)) { depth = std::max(depth, std::ranges::distance(parent)); }
+    }
+    return depth;
+  };
+
+  auto const rootDepth = closestDepth(roots);
+  return rootDepth > 0 && rootDepth >= closestDepth(exclusions);
+}
+
+// whether walking `root` gets to `path`, or stops at an exclusion in between
+inline bool isReachedFrom(const std::filesystem::path &root, const std::filesystem::path &path,
+                          const std::vector<std::filesystem::path> &exclusions) {
+  return isSameOrDescendantOf(path, root) && isSearchable(path, {root}, exclusions);
+}
+
+inline std::vector<std::filesystem::path>
+compactScanRoots(std::vector<std::filesystem::path> paths,
+                 const std::vector<std::filesystem::path> &exclusions) {
+  std::ranges::sort(paths);
+
+  std::vector<std::filesystem::path> compacted;
+  compacted.reserve(paths.size());
+
+  for (const auto &path : paths) {
+    auto const reached = std::ranges::any_of(
+        compacted, [&](const std::filesystem::path &root) { return isReachedFrom(root, path, exclusions); });
+    if (!reached) { compacted.emplace_back(path); }
+  }
+
+  return compacted;
+}
+
+struct ReconcilePlan {
+  std::vector<std::filesystem::path> deleteSubtrees;
+  std::vector<std::filesystem::path> scanRoots;
+};
+
+inline ReconcilePlan buildReconcilePlan(const std::vector<std::filesystem::path> &oldRoots,
+                                        const std::vector<std::filesystem::path> &oldExclusions,
+                                        const std::vector<std::filesystem::path> &newRoots,
+                                        const std::vector<std::filesystem::path> &newExclusions) {
+  ReconcilePlan plan;
+
+  for (const auto *paths : {&oldRoots, &oldExclusions, &newRoots, &newExclusions}) {
+    for (const auto &path : *paths) {
+      bool const wasSearchable = isSearchable(path, oldRoots, oldExclusions);
+      bool const searchable = isSearchable(path, newRoots, newExclusions);
+
+      if (wasSearchable && !searchable) { plan.deleteSubtrees.emplace_back(path); }
+      if (!wasSearchable && searchable) { plan.scanRoots.emplace_back(path); }
+    }
+  }
+
+  plan.deleteSubtrees = compactSubtrees(std::move(plan.deleteSubtrees));
+
+  // roots inside of a deleted subtree lose their entries along with it
+  for (const auto &root : newRoots) {
+    if (isCoveredByAny(root, plan.deleteSubtrees)) { plan.scanRoots.emplace_back(root); }
+  }
+
+  plan.scanRoots = compactScanRoots(std::move(plan.scanRoots), newExclusions);
+
+  return plan;
+}
+
 inline std::int64_t unixSeconds(std::filesystem::file_time_type time) {
   using namespace std::chrono;
   return static_cast<std::int64_t>(

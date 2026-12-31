@@ -1,3 +1,4 @@
+#include <utility>
 #include "win-file-candidates.hpp"
 
 vicinae::FileCategory winFileCategory(const WinFileCandidate &candidate) {
@@ -12,6 +13,9 @@ std::vector<IndexerFileResult> orderedWinFileResults(std::vector<WinFileCandidat
   results.reserve(candidates.size());
 
   for (WinFileCandidate &candidate : candidates) {
+    if (std::cmp_greater_equal(results.size(), params.limit)) { break; }
+    if (!params.scope.contains(candidate.path)) { continue; }
+
     auto const category = winFileCategory(candidate);
 
     if (params.category && *params.category != category) { continue; }

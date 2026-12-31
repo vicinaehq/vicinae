@@ -21,18 +21,23 @@ AbstractRecentFilesProvider *FileService::recentFiles() const { return m_recentF
 
 QFuture<std::vector<IndexerFileResult>> FileService::queryAsync(std::string_view query,
                                                                 const IndexerQueryParams &params) {
-  return m_indexer->queryAsync(query, params);
+  auto scopedParams = params;
+  scopedParams.scope = m_scope;
+  return m_indexer->queryAsync(query, scopedParams);
 }
 
 void FileService::rebuildIndex() { m_indexer->rebuildIndex(); }
 
 QFuture<std::vector<fs::path>> FileService::recentFilesAsync(const RecentFilesParams &params) {
-  return m_recentFiles->listAsync(params);
+  auto scopedParams = params;
+  scopedParams.scope = m_scope;
+  return m_recentFiles->listAsync(scopedParams);
 }
 
 void FileService::recordAccess(const fs::path &path) { m_recentFiles->recordAccess(path); }
 
 void FileService::preferencesChanged(const FilePreferences &preferences) {
+  m_scope = FileSearchScope::fromPreferences(preferences);
   m_indexer->preferencesChanged(preferences);
 }
 

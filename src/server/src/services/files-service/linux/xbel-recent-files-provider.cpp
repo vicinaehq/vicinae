@@ -35,7 +35,8 @@ std::vector<fs::path> listRecent(const fs::path &xbelPath, const RecentFilesPara
     if (std::ssize(result) >= params.limit) break;
     if (bookmark.isPrivate) continue;
     auto path = xdgpp::fromFileUri(bookmark.href);
-    if (!path || !fs::exists(*path, ec) || !matchesCategory(*path, params)) continue;
+    if (!path || !params.scope.contains(*path)) continue;
+    if (!fs::exists(*path, ec) || !matchesCategory(*path, params)) continue;
     result.emplace_back(std::move(*path));
   }
 

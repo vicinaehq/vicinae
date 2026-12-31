@@ -11,6 +11,7 @@
 namespace {
 
 constexpr char REGEX_PREFIX = '@';
+constexpr int SCOPED_LIMIT_MULTIPLIER = 20;
 
 std::optional<std::wstring> categoryFilter(vicinae::FileCategory category) {
   using vicinae::FileCategory;
@@ -37,6 +38,33 @@ std::optional<std::wstring> categoryFilter(vicinae::FileCategory category) {
   return filter;
 }
 
+std::wstring folderTerm(const std::filesystem::path &directory) {
+  return L"path:\"" + (directory / "").wstring() + L"\"";
+}
+
+std::wstring exclusionTerms(const std::vector<std::filesystem::path> &directories) {
+  std::wstring terms;
+
+  for (const auto &directory : directories) {
+    terms += L"!" + folderTerm(directory) + L" ";
+  }
+
+  return terms;
+}
+
+std::wstring scopeFilter(const FileSearchScope &scope) {
+  if (scope.included.empty()) { return exclusionTerms(scope.excluded); }
+
+  std::wstring filter;
+
+  for (const auto &directory : scope.included) {
+    filter += filter.empty() ? L"<" : L"|";
+    filter += L"<" + exclusionTerms(scope.excludedInside(directory)) + folderTerm(directory) + L">";
+  }
+
+  return filter + L"> ";
+}
+
 EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &params) {
   EverythingSearch search{.maxResults = params.limit};
 
@@ -55,6 +83,17 @@ EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &p
       search.text = search.text.empty() ? *filter : *filter + L' ' + search.text;
     }
   }
+
+  if (search.text.empty() || params.scope.isUnrestricted()) { return search; }
+
+  if (search.regex) {
+    // a regex search takes no other term: fetch more results as those out of scope are dropped afterwards
+    search.maxResults *= SCOPED_LIMIT_MULTIPLIER;
+    return search;
+  }
+
+  // prefixed so that an unfinished query (open quote, trailing operator) cannot swallow the scope
+  search.text = scopeFilter(params.scope) + search.text;
 
   return search;
 }

@@ -29,4 +29,5 @@ public:
 private:
   std::unique_ptr<AbstractFileIndexer> m_indexer;
   std::unique_ptr<AbstractRecentFilesProvider> m_recentFiles;
+  FileSearchScope m_scope;
 };

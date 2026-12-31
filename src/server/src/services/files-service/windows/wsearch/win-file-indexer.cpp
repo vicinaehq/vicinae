@@ -87,6 +87,39 @@ std::optional<std::wstring> categoryPredicate(vicinae::FileCategory category) {
   return L"(" + predicate + L")";
 }
 
+std::wstring folderPredicate(const std::filesystem::path &directory) {
+  std::wstring predicate = L"SCOPE='file:";
+
+  for (wchar_t const c : (directory / "").generic_wstring()) {
+    if (c == L'\'') { predicate += L'\''; }
+    predicate += c;
+  }
+
+  return predicate + L"'";
+}
+
+std::wstring searchablePredicate(std::wstring predicate, const std::vector<std::filesystem::path> &excluded) {
+  for (const auto &directory : excluded) {
+    predicate += L" AND NOT " + folderPredicate(directory);
+  }
+
+  return predicate;
+}
+
+std::wstring scopePredicate(const FileSearchScope &scope) {
+  if (scope.included.empty()) { return searchablePredicate(L"SCOPE='file:'", scope.excluded); }
+
+  std::wstring predicate;
+
+  for (const auto &directory : scope.included) {
+    predicate += predicate.empty() ? L"(" : L" OR ";
+    predicate +=
+        L"(" + searchablePredicate(folderPredicate(directory), scope.excludedInside(directory)) + L")";
+  }
+
+  return predicate + L")";
+}
+
 struct QuerySql {
   std::wstring text;
   bool listing = false;
@@ -103,7 +136,8 @@ QuerySql buildQuerySql(const std::string &query, const IndexerQueryParams &param
   std::optional<std::wstring> const categoryFilter =
       params.category ? categoryPredicate(*params.category) : std::nullopt;
   std::wstring const columns = L" System.ItemPathDisplay, System.MIMEType, System.FileAttributes"
-                               L" FROM SystemIndex WHERE SCOPE='file:' AND ";
+                               L" FROM SystemIndex WHERE " +
+                               scopePredicate(params.scope) + L" AND ";
 
   if (predicate.empty()) {
     if (!categoryFilter) { return {}; }
@@ -262,6 +296,8 @@ std::vector<IndexerFileResult> rankCandidates(std::vector<WinFileCandidate> cand
   scored.reserve(candidates.size());
 
   for (WinFileCandidate &candidate : candidates) {
+    if (!params.scope.contains(candidate.path)) { continue; }
+
     auto const category = winFileCategory(candidate);
 
     if (params.category && *params.category != category) { continue; }

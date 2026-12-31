@@ -1,4 +1,5 @@
 #include "spotlight-file-indexer.hpp"
+#include "spotlight-scope.hpp"
 #include <CoreServices/CoreServices.h>
 #include <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <QtConcurrent/QtConcurrentRun>
@@ -18,6 +19,7 @@ namespace {
 
 constexpr int MIN_CANDIDATE_LIMIT = 250;
 constexpr int CANDIDATE_LIMIT_MULTIPLIER = 20;
+constexpr int EXCLUSION_LIMIT_MULTIPLIER = 10;
 
 int candidateLimitFor(int limit) {
   if (limit <= 0) { return 0; }
@@ -162,7 +164,14 @@ std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQ
 
   if (!mdQuery) { return results; }
 
-  MDQuerySetMaxCount(mdQuery, candidateLimit);
+  if (CFArrayRef scope = createSpotlightScope(params.scope.included)) {
+    MDQuerySetSearchScope(mdQuery, scope, 0);
+    CFRelease(scope);
+  }
+
+  // Spotlight cannot exclude directories: fetch more candidates as excluded ones are dropped afterwards
+  MDQuerySetMaxCount(mdQuery, params.scope.excluded.empty() ? candidateLimit
+                                                            : candidateLimit * EXCLUSION_LIMIT_MULTIPLIER);
 
   if (!MDQueryExecute(mdQuery, kMDQuerySynchronous)) {
     CFRelease(mdQuery);
@@ -182,7 +191,9 @@ std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQ
   scored.reserve(count);
   fuzzy::Query const fuzzyQuery{query};
 
-  for (CFIndex i = 0; i < count; ++i) {
+  int examined = 0;
+
+  for (CFIndex i = 0; i < count && examined < candidateLimit; ++i) {
     auto item = (MDItemRef)MDQueryGetResultAtIndex(mdQuery, i);
 
     if (!item) { continue; }
@@ -195,6 +206,13 @@ std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQ
 
     if (CFStringGetCString(pathRef, buf, sizeof(buf), kCFStringEncodingUTF8)) {
       std::filesystem::path path(buf);
+
+      if (!params.scope.contains(path)) {
+        CFRelease(pathRef);
+        continue;
+      }
+
+      ++examined;
       auto category = categoryForPath(path);
 
       if (params.category && *params.category != category) {

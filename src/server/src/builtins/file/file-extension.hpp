@@ -68,13 +68,13 @@ public:
              "stopped entirely and file search becomes unavailable until it is turned back on."),
   };
   PreferenceMeta indexingPaths{
-      .title = tr("Search paths"),
+      .title = tr("Directories to include"),
       .description = tr("Directories that Vicinae will search"),
       .kind = PreferenceMeta::Kind::Directories,
   };
   PreferenceMeta excludedIndexingPaths{
-      .title = tr("Excluded search paths"),
-      .description = tr("Directories to exclude from file indexing"),
+      .title = tr("Directories to exclude"),
+      .description = tr("Skip these directories, except for any included directory inside them"),
       .kind = PreferenceMeta::Kind::Directories,
   };
 #elif defined(Q_OS_WIN)
@@ -97,6 +97,27 @@ public:
                         "instance, the Everything 1.5 alpha runs as \"1.5a\"."),
       .required = false,
   };
+  PreferenceMeta includedPaths{
+      .title = tr("Directories to include"),
+      .description = tr("Only search these directories. Leave empty to search everywhere."),
+      .kind = PreferenceMeta::Kind::Directories,
+  };
+  PreferenceMeta excludedPaths{
+      .title = tr("Directories to exclude"),
+      .description = tr("Skip these directories, except for any included directory inside them"),
+      .kind = PreferenceMeta::Kind::Directories,
+  };
+#elif defined(Q_OS_MACOS)
+  PreferenceMeta includedPaths{
+      .title = tr("Directories to include"),
+      .description = tr("Only search these directories. Leave empty to search everywhere."),
+      .kind = PreferenceMeta::Kind::Directories,
+  };
+  PreferenceMeta excludedPaths{
+      .title = tr("Directories to exclude"),
+      .description = tr("Skip these directories, except for any included directory inside them"),
+      .kind = PreferenceMeta::Kind::Directories,
+  };
 #endif
 };
 
@@ -112,9 +133,7 @@ class FileExtension : public TypedCommandRepository<FilePreferences> {
 
 public:
   void initialized(const FilePreferences &preferences) const override {
-#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
     ServiceRegistry::instance()->fileService()->preferencesChanged(preferences);
-#endif
   }
 
   FileExtension() {
@@ -142,8 +161,6 @@ public:
   }
 
   void preferencesChanged(const FilePreferences &preferences) const override {
-#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
     ServiceRegistry::instance()->fileService()->preferencesChanged(preferences);
-#endif
   }
 };

@@ -529,6 +529,8 @@ set(SRCS
 	src/services/files-service/dummy-file-indexer.hpp
 	src/services/files-service/abstract-recent-files-provider.hpp
 	src/services/files-service/dummy-recent-files-provider.hpp
+	src/services/files-service/search-scope.hpp
+	src/services/files-service/search-scope.cpp
 	src/services/files-service/file-service.hpp
 	src/services/files-service/file-service.cpp
 
@@ -989,6 +991,7 @@ if (APPLE)
 		src/internal/keyboard/keyboard-macos.hpp
 		src/internal/keyboard/keyboard-macos.cpp
 		src/services/files-service/macos/spotlight-file-indexer.hpp
+		src/services/files-service/macos/spotlight-scope.hpp
 		src/services/screenshots/macos/macos-screenshot-provider.hpp
 		src/services/screenshots/macos/macos-screenshot-provider.mm
 		src/services/files-service/macos/spotlight-file-indexer.mm
