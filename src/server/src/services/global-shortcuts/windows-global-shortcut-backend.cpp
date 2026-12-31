@@ -1,4 +1,5 @@
 #include <QtLogging>
+#include <algorithm>
 #include <atomic>
 #include <future>
 #include <windows.h>
@@ -99,24 +100,42 @@ constexpr ULONGLONG KEY_UP_SUPPRESSION_TTL_MS = 2000;
 struct KeyUpSuppression {
   UINT vk;
   ULONGLONG deadline;
+  bool eaten = false;
 };
 
 std::mutex g_suppressionsMutex;
 std::vector<KeyUpSuppression> g_suppressions;
 
-// Any event for an armed vk disarms it; only a key up within the deadline is eaten.
-// A fresh key down means the next key up belongs to a new press and must go through.
+void injectKeyUp(UINT vk) {
+  INPUT input{};
+  input.type = INPUT_KEYBOARD;
+  input.ki.wVk = static_cast<WORD>(vk);
+  input.ki.dwFlags = KEYEVENTF_KEYUP;
+  input.ki.dwExtraInfo = VICINAE_INJECT_TAG;
+  SendInput(1, &input, sizeof(input));
+}
+
+// Only the first key up within the deadline is eaten. Windows still considers an eaten key
+// held, so its next key down would be flagged as an auto-repeat, which some apps ignore:
+// release it right before that key down goes through.
 bool consumeSuppressedKeyUp(UINT vk, bool down) {
-  std::scoped_lock lock(g_suppressionsMutex);
+  std::unique_lock lock(g_suppressionsMutex);
   const ULONGLONG now = GetTickCount64();
-  bool eat = false;
-  std::erase_if(g_suppressions, [&](const KeyUpSuppression &s) {
-    if (now > s.deadline) return true;
-    if (s.vk != vk) return false;
-    eat = !down;
+  std::erase_if(g_suppressions, [&](const KeyUpSuppression &s) { return !s.eaten && now > s.deadline; });
+
+  const auto it = std::ranges::find(g_suppressions, vk, &KeyUpSuppression::vk);
+  if (it == g_suppressions.end()) { return false; }
+
+  if (!down && !it->eaten) {
+    it->eaten = true;
     return true;
-  });
-  return eat;
+  }
+
+  const bool stuck = down && it->eaten;
+  g_suppressions.erase(it);
+  lock.unlock();
+  if (stuck) { injectKeyUp(vk); }
+  return false;
 }
 
 UINT currentModifiers() {
@@ -295,8 +314,14 @@ void WindowsGlobalShortcutBackend::setCapturing(bool capturing) {
 
 void WindowsGlobalShortcutBackend::suppressNextKeyUp(unsigned int vk) {
   std::scoped_lock lock(g_suppressionsMutex);
-  std::erase_if(g_suppressions, [&](const KeyUpSuppression &s) { return s.vk == vk; });
-  g_suppressions.push_back({vk, GetTickCount64() + KEY_UP_SUPPRESSION_TTL_MS});
+  const ULONGLONG deadline = GetTickCount64() + KEY_UP_SUPPRESSION_TTL_MS;
+  const auto it = std::ranges::find(g_suppressions, vk, &KeyUpSuppression::vk);
+  if (it == g_suppressions.end()) {
+    g_suppressions.push_back({.vk = vk, .deadline = deadline});
+  } else if (!it->eaten) {
+    // an eaten key only looks held, it still needs to be released on its next key down
+    it->deadline = deadline;
+  }
 }
 
 std::expected<void, QString>
