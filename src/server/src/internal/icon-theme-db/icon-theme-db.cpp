@@ -32,7 +32,7 @@ IconThemeDatabase::IconThemeList IconThemeDatabase::themes(bool includeHidden) c
 }
 
 QString IconThemeDatabase::guessBestTheme() const {
-  std::vector<QString> const wellKnown = {"Adwaita Dark", "Adwaita", "Breeze", "Breeze Dark"};
+  std::vector<QString> const wellKnown = {"Adwaita", "breeze", "breeze-dark"};
 
   for (const auto &theme : wellKnown) {
     if (hasTheme(theme)) { return theme; }
@@ -40,19 +40,36 @@ QString IconThemeDatabase::guessBestTheme() const {
 
   if (auto it = std::ranges::find_if(m_themes, [&](auto &&info) { return !info.hidden; });
       it != m_themes.end()) {
-    return it->name;
+    return it->id;
   }
 
-  if (!m_themes.empty()) { return m_themes.front().name; }
+  if (!m_themes.empty()) { return m_themes.front().id; }
 
   return "hicolor";
 }
 
-bool IconThemeDatabase::hasTheme(const QString &name) const {
-  return std::ranges::any_of(m_themes, [&](auto &&info) { return info.name == name; });
+bool IconThemeDatabase::hasTheme(const QString &id) const {
+  return std::ranges::any_of(m_themes, [&](auto &&info) { return info.id == id; });
 }
 
-bool IconThemeDatabase::isSuitableTheme(const QString &name) const { return hasTheme(name); }
+bool IconThemeDatabase::isSuitableTheme(const QString &id) const { return hasTheme(id); }
+
+QString IconThemeDatabase::resolveId(const QString &theme) const {
+  if (hasTheme(theme)) return theme;
+  if (const auto it = std::ranges::find_if(m_themes, [&](auto &&info) { return info.name == theme; });
+      it != m_themes.end()) {
+    return it->id;
+  }
+  return theme;
+}
+
+QString IconThemeDatabase::displayName(const QString &id) const {
+  if (const auto it = std::ranges::find_if(m_themes, [&](auto &&info) { return info.id == id; });
+      it != m_themes.end()) {
+    return it->name;
+  }
+  return id;
+}
 
 IconThemeDatabase::IconThemeList IconThemeDatabase::scan() {
   IconThemeDatabase::IconThemeList themes;
@@ -77,14 +94,15 @@ IconThemeDatabase::IconThemeList IconThemeDatabase::scan() {
       QSettings ini(manifest.c_str(), QSettings::IniFormat);
       IconThemeInfo info;
 
+      info.id = QString::fromStdString(entry.path().filename().string());
       ini.beginGroup("Icon Theme");
-      info.name = ini.value("Name").toString();
+      info.name = ini.value("Name", info.id).toString();
       info.hidden = ini.value("Hidden").toString() == "true";
       ini.endGroup();
 
-      if (seen.contains(info.name)) continue;
+      if (seen.contains(info.id)) continue;
 
-      seen.insert(info.name);
+      seen.insert(info.id);
       themes.emplace_back(info);
     }
   }
