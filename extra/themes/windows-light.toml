@@ -1,0 +1,97 @@
+# Vicinae theme based on the Windows 11 Fluent light palette.
+# Surfaces, strokes and text come from WinUI's own theme resources
+# (microsoft/microsoft-ui-xaml, controls/dev/CommonStyles/Common_themeresources_any.xaml).
+# The accent is the Windows default accent ramp, and the accent palette below uses the Fluent
+# shared colors (microsoft/fluentui, packages/tokens/src/global/colors.ts) at shade10, which is
+# how Fluent's light theme maps a shared color to a foreground. Yellow uses shade30, the same
+# correction Fluent applies for legibility.
+# WinUI states its strokes and control fills as translucent white or black. Dividers and borders
+# are drawn at the window's own opacity, which would discard that alpha, so each one is flattened
+# over the surface it sits on and the comment names the token it came from. Text keeps its alpha,
+# which composites as written.
+
+[meta]
+name = "Windows Light"
+description = "Windows 11 Fluent light palette"
+variant = "light"
+inherits = "vicinae-light"
+
+[colors.core]
+# SystemAccentColorDark1, which is what WinUI's light theme fills with. It reads darker than the
+# familiar #0078D4 because that base tone fails contrast against a light surface.
+accent = "#0067C0"
+accent_foreground = "#FFFFFF"       # TextOnAccentFillColorPrimary
+background = "#F3F3F3"              # SolidBackgroundFillColorBase
+foreground = "#E4000000"            # TextFillColorPrimary
+secondary_background = "#EEEEEE"    # SolidBackgroundFillColorSecondary
+border = "#E5E5E5"                  # ControlStrokeColorDefault
+
+[colors.accents]
+blue = "#006CBF"
+green = "#0E700E"
+magenta = "#AF33A1"
+orange = "#DE590B"
+red = "#BC2F32"
+yellow = "#817400"
+cyan = "#008AA9"
+purple = "#532982"
+
+[colors.main_window]
+border = "#C1C1C1"                  # SurfaceStrokeColorDefault
+footer = { background = "colors.core.secondary_background" }
+
+[colors.settings_window]
+border = "#C1C1C1"
+
+[colors.shortcut]
+border = "#CCCCCC"                  # ControlStrokeColorSecondary
+
+[colors.text]
+muted = "#9E000000"                 # TextFillColorSecondary
+danger = "#C42B1C"                  # SystemFillColorCritical
+success = "#0F7B0F"                 # SystemFillColorSuccess
+placeholder = "#72000000"           # TextFillColorTertiary
+# AccentFillColorSelectedTextBackground is the unmodified accent in both themes.
+selection = { background = "#0078D4", foreground = "#FFFFFF" }
+
+[colors.text.links]
+default = "colors.core.accent"
+
+[colors.input]
+background = "#FFFFFF"              # SolidBackgroundFillColorQuarternary
+border = "#E5E5E5"
+border_focus = "colors.core.accent"
+border_error = "#C42B1C"
+
+[colors.button.primary]
+background = "#FBFBFB"              # ControlFillColorDefault
+foreground = "#E4000000"
+hover = { background = "#F6F6F6" }  # ControlFillColorSecondary
+focus = { outline = "colors.core.accent" }
+
+# Fluent pairs a subtle fill with an accent indicator bar. Vicinae has no indicator, so the
+# selected row carries the whole signal and uses the raised surface instead.
+[colors.list.item.selection]
+background = "#FFFFFF"              # SolidBackgroundFillColorQuarternary
+foreground = "#E4000000"
+
+[colors.list.item.hover]
+background = "#F9F9F9"              # SolidBackgroundFillColorTertiary
+foreground = "#E4000000"
+
+[colors.grid.item]
+background = "#F9F9F9"
+hover = { outline = "colors.core.accent" }
+selection = { outline = "colors.core.accent" }
+
+[colors.tooltip]
+background = "#FFFFFF"
+foreground = "#E4000000"
+border = "#F0F0F0"                  # SurfaceStrokeColorFlyout
+
+[colors.scrollbars]
+background = "#868686"              # ControlStrongStrokeColorDefault
+
+[colors.loading]
+bar = "colors.core.accent"
+spinner = "#E4000000"
