@@ -12,27 +12,39 @@ namespace fs = std::filesystem;
 void IncrementalScanner::processDirectory(const fs::path &root, const EntryCallback &onEntry) {
   m_pacer.checkpoint();
 
+  std::error_code ec;
+  auto const rootTime = fs::last_write_time(root, ec);
+  if (ec) return;
+  fs::directory_iterator it(root, ec);
+  if (ec) return;
+
   auto indexedFiles = m_readDb.listIndexedDirectoryFiles(root);
   std::vector<fs::path> deletedFiles;
   std::vector<FileEvent> events;
-  std::error_code ec;
 
   m_currentEntries.clear();
   m_currentEntries.insert(root);
-  events.emplace_back(FileEventType::Modify, root, fs::last_write_time(root, ec), true, std::nullopt);
+  events.emplace_back(FileEventType::Modify, root, rootTime, true, std::nullopt);
 
-  for (const auto &entry : fs::directory_iterator(root, ec)) {
-    if (ec) continue;
+  for (; it != fs::directory_iterator{}; it.increment(ec)) {
+    const auto &entry = *it;
     if (!m_filter.shouldVisit(entry)) continue;
 
-    bool const isDirectory = entry.is_directory(ec);
+    // A disconnected mount can still be listed. Keep its old row and scan its siblings.
     m_currentEntries.insert(entry.path());
-    events.emplace_back(FileEventType::Modify, entry.path(), entry.last_write_time(ec), isDirectory,
+    std::error_code entryError;
+    bool const isDirectory = entry.is_directory(entryError);
+    if (entryError) continue;
+    auto const modified = entry.last_write_time(entryError);
+    if (entryError) continue;
+    events.emplace_back(FileEventType::Modify, entry.path(), modified, isDirectory,
                         file_indexer::fileSizeBytesFor(entry.path(), isDirectory));
 
     if (onEntry) { onEntry(entry, !indexedFiles.contains(entry.path())); }
   }
 
+  // An incomplete listing cannot establish which children were removed.
+  if (ec) return;
   for (const auto &path : indexedFiles) {
     if (!m_currentEntries.contains(path)) { deletedFiles.emplace_back(path); }
   }

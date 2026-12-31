@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
@@ -12,6 +13,7 @@
 #include <vector>
 #include "file-indexer/file-indexer-db.hpp"
 #include "file-indexer/file-indexer-query-engine.hpp"
+#include "file-indexer/incremental-scanner.hpp"
 
 namespace fs = std::filesystem;
 
@@ -364,6 +366,45 @@ TEST_CASE("skeleton: short skeleton tokens are kept in phrase matches") {
 TEST_CASE("exact path component substring wins, mid-word filename subsequence is dropped") {
   CHECK(rankOf("oled", "4k-oled/jellyfish-amoled.png") == 1);
   CHECK(rankOf("oled", "icons/SymbolEditor.svg") == -1);
+}
+
+TEST_CASE("incremental scans preserve indexed children when directory access fails") {
+  auto const root = qualityEnv().root / "scan-access";
+  fs::create_directories(root);
+  auto const first = root / "first";
+  auto const second = root / "second";
+  std::ofstream{first} << "one";
+  std::ofstream{second} << "two";
+  FileIndexerDatabase db;
+  db.indexFiles({root, first, second});
+  REQUIRE(db.listIndexedDirectoryFiles(root).size() == 2);
+
+  auto const scan = [&] {
+    Scan const request{.path = root, .data = IncrementalScan{.mode = ScanMode::Pruned}};
+    IncrementalScanner scanner(std::make_shared<DbWriter>(), request, db, [](ScanStatus, size_t) {});
+    scanner.run();
+  };
+
+  SECTION("directory cannot be opened") { fs::permissions(root, fs::perms::none); }
+  SECTION("names are readable but child metadata is inaccessible") {
+    fs::permissions(root, fs::perms::owner_read);
+  }
+  std::error_code ec;
+  (void)fs::last_write_time(first, ec);
+  if (ec) scan();
+  fs::permissions(root, fs::perms::owner_all);
+  if (!ec) SKIP("process bypasses directory permissions");
+
+  CHECK(db.tracksFile(first));
+  CHECK(db.tracksFile(second));
+  CHECK(db.retrieveIndexedSizeBytes(first) == 3);
+  CHECK(db.retrieveIndexedSizeBytes(second) == 3);
+
+  fs::remove(first);
+  scan();
+  CHECK_FALSE(db.tracksFile(first));
+  CHECK(db.tracksFile(second));
+  db.deleteIndexedFiles({root});
 }
 
 TEST_CASE("re-indexing an unchanged entry leaves its row untouched") {
