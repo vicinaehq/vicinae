@@ -15,6 +15,7 @@
 #include "services/toast/toast-service.hpp"
 #include "services/wallpaper/wallpaper-manager.hpp"
 #include "ui/action-panel/action.hpp"
+#include "utils/utils.hpp"
 #include <algorithm>
 #include <qmimedatabase.h>
 #include <filesystem>
@@ -45,6 +46,24 @@ public:
     }
 
     ctx->navigation->closeWindow();
+  }
+
+private:
+  std::filesystem::path m_path;
+};
+
+class EnterDirectoryAction : public AbstractAction {
+  Q_DECLARE_TR_FUNCTIONS(EnterDirectoryAction)
+
+public:
+  EnterDirectoryAction(std::filesystem::path path)
+      : AbstractAction(tr("Go into folder"), ImageURL::builtin(BuiltinIcon::ArrowRight)),
+        m_path(std::move(path)) {}
+
+  void execute(ApplicationContext *ctx) override {
+    auto text = QString::fromStdString(compressPath(m_path).string());
+    if (!text.endsWith('/')) text += '/';
+    ctx->navigation->setSearchText(text);
   }
 
 private:
@@ -120,8 +139,13 @@ private:
   Options m_opts;
 };
 
+struct ActionPanelOptions {
+  bool enterDirectories = false;
+};
+
 inline std::unique_ptr<ActionPanelState> actionPanel(const std::filesystem::path &path,
-                                                     const ApplicationContext *ctx) {
+                                                     const ApplicationContext *ctx,
+                                                     const ActionPanelOptions &opts = {}) {
   // extensions for which we allow granting executable permission on the fly
   // most of the time we want to avoid doing that, but for e.g AppImages that's
   // what a lot of users would expect.
@@ -135,6 +159,10 @@ inline std::unique_ptr<ActionPanelState> actionPanel(const std::filesystem::path
   auto pasteService = ctx->services->pasteService();
   auto openers = appDb->findCuratedOpeners(QString::fromStdString(path.string()));
   auto fileBrowser = appDb->fileBrowser();
+
+  if (std::error_code ec; opts.enterDirectories && std::filesystem::is_directory(path, ec)) {
+    section->addAction(new EnterDirectoryAction(path));
+  }
 
   if (!openers.empty()) {
     auto open = new OpenFileAction(path, openers.front());
