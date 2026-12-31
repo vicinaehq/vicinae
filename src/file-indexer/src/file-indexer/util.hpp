@@ -4,7 +4,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <fnmatch.h>
 #include <limits>
+#include <string_view>
 #include <optional>
 #include <system_error>
 #include <vector>
@@ -37,8 +39,23 @@ inline std::filesystem::path normalizePath(const std::filesystem::path &path) {
   return normalized;
 }
 
-inline std::vector<std::filesystem::path> normalizePaths(std::vector<std::filesystem::path> paths) {
+// A leading **/ opts into basename matching. Absolute exclusions are always literal.
+inline constexpr std::string_view NAME_PATTERN_PREFIX = "**/";
+
+inline bool isNamePattern(const std::filesystem::path &path) {
+  std::string_view const rule = path.native();
+  return rule.starts_with(NAME_PATTERN_PREFIX) && rule.size() > NAME_PATTERN_PREFIX.size() &&
+         rule.find('/', NAME_PATTERN_PREFIX.size()) == std::string_view::npos;
+}
+
+inline bool matchesNamePattern(const std::filesystem::path &name, const std::filesystem::path &pattern) {
+  return fnmatch(pattern.c_str() + NAME_PATTERN_PREFIX.size(), name.c_str(), FNM_PATHNAME) == 0;
+}
+
+inline std::vector<std::filesystem::path> normalizePaths(std::vector<std::filesystem::path> paths,
+                                                         bool allowPatterns = false) {
   for (auto &path : paths) {
+    if (allowPatterns && isNamePattern(path)) continue;
     path = normalizePath(path);
   }
 

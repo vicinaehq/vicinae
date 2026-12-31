@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <ranges>
+#include "file-indexer/entry-filter.hpp"
 #include "file-indexer/io-pacer.hpp"
 #include "file-indexer/util.hpp"
 #include "file-indexer/vocabulary.hpp"
@@ -198,6 +199,19 @@ TEST_CASE("correctionWeight decays with spelling distance") {
   CHECK(correctionWeight(0) == CORRECTION_PENALTY);
   CHECK(correctionWeight(20) > correctionWeight(120) * 1.5);
   CHECK(correctionWeight(MAX_CORRECTION_DISTANCE) == CORRECTION_PENALTY * 0.5);
+}
+
+TEST_CASE("recurring exclusions match basenames and preserve literal paths") {
+  namespace fs = std::filesystem;
+  EntryFilter filter;
+  filter.setExcludedPaths(file_indexer::normalizePaths({"/a/only", "**/.godot", "**/*.import"}, true));
+  CHECK_FALSE(filter.shouldVisit(fs::directory_entry("/a/only")));
+  CHECK(filter.shouldVisit(fs::directory_entry("/b/only")));
+  CHECK_FALSE(filter.shouldVisit(fs::directory_entry("/a/.godot")));
+  CHECK_FALSE(filter.shouldVisit(fs::directory_entry("/b/project/.godot")));
+  CHECK_FALSE(filter.shouldVisit(fs::directory_entry("/b/project/asset.import")));
+  CHECK(filter.shouldVisit(fs::directory_entry("/b/project/asset.imported")));
+  CHECK(filter.shouldVisit(fs::directory_entry("/b/project/.godot2")));
 }
 
 TEST_CASE("compactSubtrees drops paths covered by another path") {

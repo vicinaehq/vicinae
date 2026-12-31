@@ -222,7 +222,7 @@ std::vector<fs::path> FileIndexer::pendingFullScanRootsFor(const std::vector<fs:
 
 void FileIndexer::setConfig(std::vector<fs::path> paths, std::vector<fs::path> excludedPaths) {
   m_entrypoints = file_indexer::normalizePaths(std::move(paths));
-  m_excludedPaths = file_indexer::normalizePaths(std::move(excludedPaths));
+  m_excludedPaths = file_indexer::normalizePaths(std::move(excludedPaths), true);
 
   std::string const databaseFilename = FileIndexerDatabase::getDatabasePath().filename().string();
   m_excludedFilenames = {databaseFilename, databaseFilename + "-wal"};
@@ -230,9 +230,18 @@ void FileIndexer::setConfig(std::vector<fs::path> paths, std::vector<fs::path> e
 
 void FileIndexer::applyConfig(std::vector<fs::path> paths, std::vector<fs::path> excludedPaths) {
   auto newEntryPoints = file_indexer::normalizePaths(std::move(paths));
-  auto newExcludedPaths = file_indexer::normalizePaths(std::move(excludedPaths));
+  auto newExcludedPaths = file_indexer::normalizePaths(std::move(excludedPaths), true);
 
   if (newEntryPoints == m_entrypoints && newExcludedPaths == m_excludedPaths) return;
+
+  if (std::ranges::any_of(m_excludedPaths, file_indexer::isNamePattern) ||
+      std::ranges::any_of(newExcludedPaths, file_indexer::isNamePattern)) {
+    // A pattern can affect every root, including directories missing from the current index.
+    m_entrypoints = std::move(newEntryPoints);
+    m_excludedPaths = std::move(newExcludedPaths);
+    startFullScan();
+    return;
+  }
 
   auto plan = buildReconcilePlan(m_entrypoints, m_excludedPaths, newEntryPoints, newExcludedPaths);
   prunePendingFullScans(newEntryPoints, newExcludedPaths);
