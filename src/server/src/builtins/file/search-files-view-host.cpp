@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QKeyEvent>
 #include <QtConcurrent/QtConcurrent>
+#include <algorithm>
 #include <ranges>
 
 using namespace std::chrono_literals;
@@ -278,13 +279,14 @@ void SearchFilesViewHost::renderListing(const DirectoryQuery &query) {
   auto paths = indexes | std::views::transform([this](std::size_t i) { return m_listing.entries[i].path; }) |
                std::ranges::to<std::vector>();
 
-  // a path typed in full is always listed, even if the listing leaves it out (hidden entry, truncated folder)
+  // a path typed in full comes first, even if the listing leaves it out (hidden entry, truncated folder)
   if (!query.name.empty()) {
     auto exact = query.directory / query.name;
     std::error_code ec;
 
-    if (fs::exists(exact, ec) && std::ranges::find(paths, exact) == paths.end() &&
-        (!category || categoryForPath(exact) == *category)) {
+    if (auto const it = std::ranges::find(paths, exact); it != paths.end()) {
+      std::rotate(paths.begin(), it, std::next(it));
+    } else if (fs::exists(exact, ec) && (!category || categoryForPath(exact) == *category)) {
       paths.insert(paths.begin(), std::move(exact));
     }
   }
