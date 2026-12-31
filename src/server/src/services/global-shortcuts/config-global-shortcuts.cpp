@@ -9,6 +9,7 @@ ConfigGlobalShortcuts::ConfigGlobalShortcuts(GlobalShortcutService &service, con
                                              NavigationController &navigation)
     : m_service(service), m_config(config), m_rootItemManager(rootItemManager), m_navigation(navigation) {
   connect(&m_config, &config::Manager::configChanged, this, &ConfigGlobalShortcuts::apply);
+  connect(&m_rootItemManager, &RootItemManager::itemsChanged, this, &ConfigGlobalShortcuts::apply);
   apply();
 }
 
@@ -34,10 +35,13 @@ void ConfigGlobalShortcuts::apply() {
       if (item.enabled.has_value() && !*item.enabled) { continue; }
 
       EntrypointId eid{provider, entrypoint};
+      const auto *rootItem = m_rootItemManager.findItemById(eid);
+      if (!rootItem) { continue; }
+
       const auto id = QString::fromStdString(eid);
       next.emplace_back(m_service.bind(
           id, {.trigger = Keyboard::Shortcut::fromString(QString::fromStdString(*item.shortcut)),
-               .description = describeCommand(eid),
+               .description = rootItem->title(),
                .onActivated =
                    [this, eid] {
                      m_navigation.activateEntrypoint(eid, {.props = {.source = LaunchSource::Shortcut}});
@@ -47,9 +51,4 @@ void ConfigGlobalShortcuts::apply() {
   }
 
   m_handles = std::move(next);
-}
-
-QString ConfigGlobalShortcuts::describeCommand(const EntrypointId &id) const {
-  if (auto meta = m_rootItemManager.itemMetadata(id); meta.item) { return meta.item->title(); }
-  return QString::fromStdString(id);
 }

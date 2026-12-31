@@ -29,7 +29,6 @@ public:
 
 private:
   void apply();
-  QString describeCommand(const EntrypointId &id) const;
 
   GlobalShortcutService &m_service;
   config::Manager &m_config;
