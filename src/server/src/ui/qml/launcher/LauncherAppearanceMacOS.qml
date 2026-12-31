@@ -33,6 +33,6 @@ LauncherAppearance {
     gridHoverFill: Config.blurEnabled ? MaterialColorsMacOS.hover : gridFill
     gridContentEffect: RoundedClipMacOS {}
     delegateBackdrop: "transparent"
-    selectionFill: Config.blurEnabled ? MaterialColorsMacOS.selection(active) : Config.withAlpha(Theme.listItemSelectionBg, Config.surfaceOpacity)
+    selectionFill: Config.blurEnabled ? MaterialColorsMacOS.selection(active) : Config.withAlpha(Qt.tint(Theme.background, Theme.listItemSelectionBg), Config.surfaceOpacity)
     hoverFill: Config.blurEnabled ? MaterialColorsMacOS.hover : Config.withAlpha(Theme.foreground, Theme.isDark ? 0.055 : 0.035)
 }
