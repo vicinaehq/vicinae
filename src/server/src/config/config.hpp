@@ -332,7 +332,11 @@ struct ConfigValue {
   std::string schema = SCHEMA;
   std::vector<std::string> imports;
   bool searchFilesInRoot = false;
+#ifdef Q_OS_MACOS
+  bool closeOnFocusLoss = true;
+#else
   bool closeOnFocusLoss = false;
+#endif
   bool considerPreedit = false;
   bool popToRootOnClose = false;
   std::optional<int> popToRootTimeout;

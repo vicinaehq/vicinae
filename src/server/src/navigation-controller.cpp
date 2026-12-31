@@ -45,6 +45,7 @@ bool NavigationController::eventFilter(QObject *object, QEvent *event) {
 }
 
 void NavigationController::closeWindowOnFocusLoss() {
+  if (!m_closeOnFocusLoss) return;
   // Let the originating button finish its click before dismissing its command.
   if (m_toggleAnchor && m_toggleAnchor->isVisible() && m_toggleAnchor->isEnabled() &&
       LauncherWindowPlatform::isPointerPressOn(m_toggleAnchor))
