@@ -16,6 +16,9 @@ struct Window {
   WorkspaceRef workspace;
   int pid = 0;
   int focusHistoryId = -1;
+  bool floating = false;
+  bool pinned = false;
+  int fullscreen = 0;
   std::array<int, 2> at{};
   std::array<int, 2> size{};
 };
@@ -34,7 +37,8 @@ template <> struct glz::meta<Hyprland::ipc::Window> {
   using T = Hyprland::ipc::Window;
   static constexpr auto value =
       object("address", &T::address, "title", &T::title, "class", &T::wmClass, "workspace", &T::workspace,
-             "pid", &T::pid, "focusHistoryID", &T::focusHistoryId, "at", &T::at, "size", &T::size);
+             "pid", &T::pid, "focusHistoryID", &T::focusHistoryId, "at", &T::at, "size", &T::size, "floating",
+             &T::floating, "pinned", &T::pinned, "fullscreen", &T::fullscreen);
 };
 
 template <> struct glz::meta<Hyprland::ipc::Workspace> {
