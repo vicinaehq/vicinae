@@ -54,12 +54,13 @@ Flickable {
             }
 
             SettingsRow {
-                label: qsTr("Close on focus loss")
+                label: qsTr("Close on click outside")
+                description: qsTr("Close the launcher when clicking outside of it.")
                 // on Windows we always do that.
                 visible: Qt.platform.os != "windows"
                 SettingsToggle {
-                    checked: root.model.closeOnFocusLoss
-                    onToggled: checked => root.model.closeOnFocusLoss = checked
+                    checked: root.model.closeOnClickOutside
+                    onToggled: checked => root.model.closeOnClickOutside = checked
                 }
             }
 

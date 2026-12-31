@@ -23,6 +23,11 @@ LauncherWindow {
         return rects;
     }
 
+    function isInside(x: real, y: real): bool {
+        const contains = r => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+        return contains(launcherRect) || popupRects.some(contains);
+    }
+
     shadowPadding: WindowMaterial.supportsRegionalBlur ? Config.shadowSize : 0
     autoPlaceOnShow: false
     sceneDragGuides: true
@@ -38,7 +43,8 @@ LauncherWindow {
     minimumHeight: 0
     maximumHeight: 16777215
 
-    InputRegion.rects: [launcherRect].concat(popupRects)
+    // no rects: the whole zone takes input
+    InputRegion.rects: Config.closeOnClickOutside ? [] : [launcherRect].concat(popupRects)
     WindowMaterial.extraRegions: popupRects
     WindowMaterial.extraRadius: Math.min(Config.borderRounding, 15)
 
@@ -57,6 +63,16 @@ LauncherWindow {
         Launcher.prepareShow()
     onScreenChanged: if (visible)
         Launcher.prepareShow()
+
+    MouseArea {
+        anchors.fill: parent
+        z: -2
+        enabled: Config.closeOnClickOutside
+        acceptedButtons: Qt.AllButtons
+        // presses nothing handled inside the launcher or a popup fall through to here
+        onPressed: mouse => mouse.accepted = !root.isInside(mouse.x, mouse.y)
+        onClicked: Launcher.nav.closeWindow()
+    }
 
     BackgroundDim {
         anchors.fill: parent

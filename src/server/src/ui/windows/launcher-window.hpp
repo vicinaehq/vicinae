@@ -211,6 +211,7 @@ private:
   void computeDragAnchors(QScreen *screen);
   void updateActiveDragAnchor(QPoint windowPos);
   bool isLayerShellActive() const;
+  void updateCloseOnFocusLoss();
   void setExclusiveFocus(bool exclusive);
   void updateLayerShellProps();
   void buildFooterMenu();

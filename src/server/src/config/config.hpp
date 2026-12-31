@@ -332,7 +332,7 @@ struct ConfigValue {
   std::string schema = SCHEMA;
   std::vector<std::string> imports;
   bool searchFilesInRoot = false;
-  bool closeOnFocusLoss = false;
+  std::optional<bool> closeOnClickOutside;
   bool considerPreedit = false;
   bool popToRootOnClose = false;
   std::optional<int> popToRootTimeout;
@@ -389,6 +389,12 @@ struct ConfigValue {
   }
 
   const SystemThemeConfig &systemTheme() const;
+
+  // Unset: on for a layer surface. Elsewhere a click outside is only seen as a loss of focus, which is too
+  // eager a trigger to be on by default.
+  bool resolvedCloseOnClickOutside(bool layerShellActive) const {
+    return closeOnClickOutside.value_or(layerShellActive);
+  }
 };
 
 using PartialValue = Partial<ConfigValue>;
@@ -396,7 +402,7 @@ using PartialValue = Partial<ConfigValue>;
 template <> struct Partial<ConfigValue> {
   std::string schema = SCHEMA;
   std::optional<std::vector<std::string>> imports;
-  std::optional<bool> closeOnFocusLoss;
+  std::optional<bool> closeOnClickOutside;
   std::optional<bool> considerPreedit;
   std::optional<bool> popToRootOnClose;
   std::optional<int> popToRootTimeout;

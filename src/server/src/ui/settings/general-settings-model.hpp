@@ -15,7 +15,8 @@ class GeneralSettingsModel : public QObject {
   Q_PROPERTY(bool inputServerEnabled READ inputServerEnabled WRITE setInputServerEnabled NOTIFY configChanged)
   Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY configChanged)
   Q_PROPERTY(bool showUpdateNotice READ showUpdateNotice WRITE setShowUpdateNotice NOTIFY configChanged)
-  Q_PROPERTY(bool closeOnFocusLoss READ closeOnFocusLoss WRITE setCloseOnFocusLoss NOTIFY configChanged)
+  Q_PROPERTY(
+      bool closeOnClickOutside READ closeOnClickOutside WRITE setCloseOnClickOutside NOTIFY configChanged)
   Q_PROPERTY(bool closeOnEscape READ closeOnEscape WRITE setCloseOnEscape NOTIFY configChanged)
   Q_PROPERTY(bool considerPreedit READ considerPreedit WRITE setConsiderPreedit NOTIFY configChanged)
   Q_PROPERTY(CompletionModel *popToRootModel READ popToRootModel CONSTANT)
@@ -70,8 +71,8 @@ public:
 
   bool searchFilesInRoot() const;
   void setSearchFilesInRoot(bool v);
-  bool closeOnFocusLoss() const;
-  void setCloseOnFocusLoss(bool v);
+  bool closeOnClickOutside() const;
+  void setCloseOnClickOutside(bool v);
   bool closeOnEscape() const;
   void setCloseOnEscape(bool v);
   bool considerPreedit() const;

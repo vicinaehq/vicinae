@@ -60,9 +60,12 @@ void GeneralSettingsModel::setSearchFilesInRoot(bool v) {
   cfgManager().mergeWithUser({.searchFilesInRoot = v});
 }
 
-bool GeneralSettingsModel::closeOnFocusLoss() const { return cfg().closeOnFocusLoss; }
-void GeneralSettingsModel::setCloseOnFocusLoss(bool v) {
-  cfgManager().mergeWithUser({.closeOnFocusLoss = v});
+bool GeneralSettingsModel::closeOnClickOutside() const {
+  return cfg().resolvedCloseOnClickOutside(platform::supports(platform::Capability::LayerShell) &&
+                                           cfg().launcherWindow.layerShell.enabled);
+}
+void GeneralSettingsModel::setCloseOnClickOutside(bool v) {
+  cfgManager().mergeWithUser({.closeOnClickOutside = v});
 }
 
 bool GeneralSettingsModel::closeOnEscape() const { return cfg().escapeKeyBehavior == "close_window"; }
