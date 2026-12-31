@@ -53,6 +53,20 @@ TEST_CASE("should return nullopt if no XDG_RUNTIME_DIR is set", XDGPP_GROUP) {
   REQUIRE_FALSE(xdgpp::runtimeDir().has_value());
 }
 
+TEST_CASE("empty entries in colon separated XDG variables should be skipped", XDGPP_GROUP) {
+  setenv("XDG_DATA_DIRS", ":/a::/b:", 1);
+  setenv("XDG_CONFIG_DIRS", "/etc/xdg::/opt/xdg", 1);
+  setenv("XDG_CURRENT_DESKTOP", "niri::GNOME", 1);
+
+  CHECK(xdgpp::dataDirs() == std::vector<fs::path>{"/a", "/b"});
+  CHECK(xdgpp::configDirs() == std::vector<fs::path>{"/etc/xdg", "/opt/xdg"});
+  CHECK(xdgpp::currentDesktop() == std::vector<std::string>{"niri", "GNOME"});
+
+  unsetenv("XDG_DATA_DIRS");
+  unsetenv("XDG_CONFIG_DIRS");
+  unsetenv("XDG_CURRENT_DESKTOP");
+}
+
 static constexpr auto XDG_BASE_DIR_VARS =
     std::to_array<const char *>({"XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME",
                                  "XDG_DATA_DIRS", "XDG_CONFIG_DIRS"});

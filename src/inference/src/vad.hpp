@@ -5,7 +5,8 @@
 #include <span>
 #include <vector>
 
-struct whisper_vad_context;
+struct transcribe_model;
+struct transcribe_vad_session;
 
 namespace inference {
 
@@ -24,13 +25,18 @@ public:
   std::vector<float> frameProbabilities(std::span<const float> pcm);
 
 private:
-  struct ContextDeleter {
-    void operator()(whisper_vad_context *ctx) const;
+  struct Deleter {
+    void operator()(transcribe_model *model) const;
+    void operator()(transcribe_vad_session *session) const;
   };
+  using Model = std::unique_ptr<transcribe_model, Deleter>;
+  using Session = std::unique_ptr<transcribe_vad_session, Deleter>;
 
-  explicit VoiceActivityDetector(std::unique_ptr<whisper_vad_context, ContextDeleter> ctx);
+  VoiceActivityDetector(Model model, Session session);
 
-  std::unique_ptr<whisper_vad_context, ContextDeleter> m_ctx;
+  // the session must be destroyed before its model
+  Model m_model;
+  Session m_session;
 };
 
 struct SpeechTrimParams {

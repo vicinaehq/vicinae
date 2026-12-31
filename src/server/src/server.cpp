@@ -50,6 +50,7 @@
 #include "ui/quick/window-material-attached.hpp"
 #include "services/ai/ai-provider.hpp"
 #include "services/shortcut-inhibit/shortcut-inhibit-manager.hpp"
+#include "services/input-source/input-source-service.hpp"
 #include "ui/quick/shortcut-inhibitor-attached.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
 #include "services/browser-extension-service.hpp"
@@ -254,6 +255,11 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   int argc = 1;
   static char *argv[] = {strdup("command"), nullptr};
   AppPlatform::beforeGuiApplication();
+#ifndef Q_OS_MACOS
+  // Wayland app_id / X11 WM_CLASS. Set before the application exists: Qt registers this name with the
+  // desktop portal, which refuses it once the connection has made any other portal call.
+  QGuiApplication::setDesktopFileName(QStringLiteral("vicinae"));
+#endif
   QGuiApplication const qapp(argc, argv);
   QGuiApplication::setApplicationName("vicinae");
   QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
@@ -415,6 +421,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     WindowMaterial::setManager(registry->windowMaterialManager());
     registry->setShortcutInhibitManager(std::make_unique<ShortcutInhibitManager>());
     ShortcutInhibitor::setManager(registry->shortcutInhibitManager());
+    registry->setInputSource(std::make_unique<InputSourceService>());
     registry->setFileChooserService(std::make_unique<FileChooserService>(nullptr));
     registry->setNewsService(std::make_unique<NewsService>(*registry->config()));
     registry->setTelemetry(std::make_unique<TelemetryService>(*registry->config()));

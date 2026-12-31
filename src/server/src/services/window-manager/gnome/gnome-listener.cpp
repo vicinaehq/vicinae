@@ -2,19 +2,10 @@
 #include <QDBusConnectionInterface>
 #include <QDBusError>
 #include <QLoggingCategory>
-#include <chrono>
 
 namespace Gnome {
 
-EventListener::EventListener() : m_bus(QDBusConnection::sessionBus()), m_reconnectTimer(new QTimer(this)) {
-  using namespace std::chrono_literals;
-
-  // Initialize reconnection timer (same pattern as GnomeClipboardServer)
-
-  m_reconnectTimer->setSingleShot(false);
-  m_reconnectTimer->setInterval(5s); // 5 seconds like clipboard server
-  connect(m_reconnectTimer, &QTimer::timeout, this, &EventListener::onReconnectTimer);
-}
+EventListener::EventListener() : m_bus(QDBusConnection::sessionBus()) {}
 
 EventListener::~EventListener() { cleanupDBusConnection(); }
 
@@ -36,12 +27,6 @@ bool EventListener::setupDBusConnection() {
   // Check D-Bus connection
   if (!m_bus.isConnected()) {
     qWarning() << "GnomeEventListener: D-Bus session bus not connected";
-    return false;
-  }
-
-  // Test if the GNOME extension is available
-  if (!testExtensionAvailability()) {
-    qWarning() << "GnomeEventListener: GNOME extension not available";
     return false;
   }
 
@@ -68,13 +53,16 @@ bool EventListener::setupDBusConnection() {
   }
 
   m_isActive = true;
+  m_extensionAvailable = testExtensionAvailability();
+  if (!m_extensionAvailable) {
+    qWarning() << "GnomeEventListener: GNOME extension not available yet, waiting for its first event";
+  }
+
   qInfo() << "GnomeEventListener: D-Bus connection established successfully";
   return true;
 }
 
 void EventListener::cleanupDBusConnection() {
-  if (m_reconnectTimer) { m_reconnectTimer->stop(); }
-
   if (m_isActive) {
     // Disconnect from all D-Bus signals
     m_bus.disconnect(m_service, m_path, m_interface, "openwindow", this,
@@ -126,6 +114,11 @@ void EventListener::onCloseWindowSignal(const QString &windowAddress) {
 
 void EventListener::onFocusWindowSignal(const QString &windowAddress) {
   qDebug() << "GnomeEventListener: Window focused:" << windowAddress;
+  if (!m_extensionAvailable) {
+    m_extensionAvailable = true;
+    qInfo() << "GnomeEventListener: GNOME extension became available";
+    emit extensionAvailable();
+  }
   emit focuswindow(windowAddress);
 }
 
@@ -148,17 +141,6 @@ void EventListener::onWorkspaceChangedSignal(const QString &workspaceId) {
 void EventListener::onMonitorLayoutChangedSignal() {
   qDebug() << "GnomeEventListener: Monitor layout changed";
   emit monitorlayoutchanged();
-}
-
-void EventListener::onReconnectTimer() {
-  qInfo() << "GnomeEventListener: Attempting to reconnect to D-Bus...";
-
-  if (testExtensionAvailability() && setupDBusConnection()) {
-    qInfo() << "GnomeEventListener: Reconnection successful";
-    m_reconnectTimer->stop();
-  } else {
-    qDebug() << "GnomeEventListener: Reconnection failed, will retry...";
-  }
 }
 
 } // namespace Gnome

@@ -40,6 +40,7 @@ struct OpenAICompatibleFields {
   std::string name;
   std::string url;
   std::string apiKey;
+  bool imageInput = false;
 };
 
 struct AgentFields {
@@ -173,6 +174,10 @@ template <> struct PreferenceSchema<AI::OpenAICompatibleFields> {
       .placeholder = "sk-...",
       .kind = PreferenceMeta::Kind::Password,
       .required = false,
+  };
+  PreferenceMeta imageInput{
+      .title = tr("Image input"),
+      .description = tr("Allow attaching images. Only enable this if the server's models support vision."),
   };
   Q_DECLARE_TR_FUNCTIONS(OpenAICompatibleFields)
 };
@@ -449,6 +454,15 @@ inline constexpr auto PROVIDER_TYPES = std::to_array<ProviderTypeInfo>({
         .cardinality = Cardinality::Single,
         .category = Category::Agent,
         .fields = +[] { return agentFields("goose"); },
+    },
+    {
+        .type = "atomcode",
+        .label = "AtomCode",
+        .icon = BuiltinIcon::Atomcode,
+        .description = "AtomGit's open source coding agent, with the models you configured for it.",
+        .cardinality = Cardinality::Single,
+        .category = Category::Agent,
+        .fields = +[] { return agentFields("atomcode"); },
     },
     {
         .type = "acp",

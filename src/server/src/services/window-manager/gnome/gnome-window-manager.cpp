@@ -25,6 +25,9 @@ GnomeWindowManager::GnomeWindowManager() {
     }
   });
 
+  connect(m_eventListener.get(), &Gnome::EventListener::extensionAvailable, this,
+          &GnomeWindowManager::windowsChanged);
+
   connect(m_eventListener.get(), &Gnome::EventListener::openwindow, this, [this]() {
     m_pendingWindowsChanged = true;
     m_debounceTimer.start();
@@ -159,6 +162,8 @@ QJsonArray GnomeWindowManager::parseJsonArrayResponse(const QString &response) c
 }
 
 AbstractWindowManager::WindowList GnomeWindowManager::listWindowsSync() const {
+  if (!m_eventListener->isExtensionAvailable()) return {};
+
   qDebug() << "GnomeWindowManager: Listing windows";
 
   QString const response = callDBusMethod("List");
@@ -198,6 +203,8 @@ AbstractWindowManager::WindowList GnomeWindowManager::listWindowsSync() const {
 }
 
 std::shared_ptr<AbstractWindowManager::AbstractWindow> GnomeWindowManager::getFocusedWindowSync() const {
+  if (!m_eventListener->isExtensionAvailable()) return nullptr;
+
   qDebug() << "GnomeWindowManager: Getting focused window via D-Bus";
 
   // Use the D-Bus method that handles Vicinae window filtering
@@ -258,19 +265,11 @@ void GnomeWindowManager::focusWindowSync(const AbstractWindow &window) const {
 bool GnomeWindowManager::isActivatable() const {
   if (!Environment::isGnomeEnvironment()) return false;
 
-  auto *interface = getDBusInterface();
+  // The extension may load after us. Mutter has no other window protocol to fall back on, unlike X11 or the
+  // wlroots compositors that also report GNOME as their desktop.
+  if (Environment::isWaylandSession() && !Wayland::hasLayerShell()) return true;
 
-  if (!interface || !interface->isValid()) {
-    qDebug() << "GnomeWindowManager: D-Bus interface not available";
-    return false;
-  }
-
-  // Try a simple ping by calling List method
-  QString const response = callDBusMethod("List");
-  bool const available = !response.isEmpty();
-
-  qDebug() << "GnomeWindowManager: Activation check result:" << available;
-  return available;
+  return m_eventListener->testExtensionAvailability();
 }
 
 bool GnomeWindowManager::ping() const {

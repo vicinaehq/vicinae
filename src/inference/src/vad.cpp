@@ -1,8 +1,14 @@
 #include "vad.hpp"
 #include <algorithm>
-#include <cstring>
+#include <filesystem>
+#include <format>
+#include <fstream>
 #include <iostream>
-#include "whisper.h"
+#include <random>
+#include <string_view>
+#include <system_error>
+#include "transcribe.h"
+#include "transcribe/vad.h"
 
 extern const unsigned char SILERO_MODEL[];
 extern const std::size_t SILERO_MODEL_SIZE;
@@ -11,67 +17,112 @@ namespace inference {
 
 namespace {
 
-struct MemoryReader {
-  const unsigned char *data;
-  std::size_t size;
-  std::size_t pos = 0;
+namespace fs = std::filesystem;
+
+// transcribe.cpp only loads models from a path, so the embedded one has to go through a file.
+class EmbeddedModelFile {
+public:
+  EmbeddedModelFile() {
+    std::error_code ec;
+    const auto tmp = fs::temp_directory_path(ec);
+    if (ec) return;
+
+    std::random_device random;
+    auto dir = tmp / std::format("vicinae-vad-{:08x}{:08x}", random(), random());
+    // std::ios::noreplace needs a newer libc++ than the one macOS 14 ships, but creating a directory is
+    // exclusive, and nobody else can plant a file inside one we own
+    if (!fs::create_directory(dir, ec)) return;
+    m_dir = std::move(dir);
+    fs::permissions(*m_dir, fs::perms::owner_all, ec);
+    if (ec) return;
+
+    std::ofstream file(*m_dir / FILE_NAME, std::ios::binary);
+    file.write(reinterpret_cast<const char *>(SILERO_MODEL), static_cast<std::streamsize>(SILERO_MODEL_SIZE));
+    file.close();
+    m_written = !file.fail();
+  }
+
+  EmbeddedModelFile(const EmbeddedModelFile &) = delete;
+  EmbeddedModelFile &operator=(const EmbeddedModelFile &) = delete;
+
+  ~EmbeddedModelFile() {
+    if (!m_dir) return;
+    std::error_code ec;
+    fs::remove_all(*m_dir, ec);
+  }
+
+  bool written() const { return m_written; }
+  std::string path() const { return (*m_dir / FILE_NAME).string(); }
+
+private:
+  static constexpr std::string_view FILE_NAME = "silero.bin";
+
+  std::optional<fs::path> m_dir;
+  bool m_written = false;
 };
 
 } // namespace
 
-VoiceActivityDetector::VoiceActivityDetector(std::unique_ptr<whisper_vad_context, ContextDeleter> ctx)
-    : m_ctx(std::move(ctx)) {}
+VoiceActivityDetector::VoiceActivityDetector(Model model, Session session)
+    : m_model(std::move(model)), m_session(std::move(session)) {}
 
 VoiceActivityDetector::~VoiceActivityDetector() = default;
 
-void VoiceActivityDetector::ContextDeleter::operator()(whisper_vad_context *ctx) const {
-  whisper_vad_free(ctx);
+void VoiceActivityDetector::Deleter::operator()(transcribe_model *model) const {
+  transcribe_model_free(model);
+}
+
+void VoiceActivityDetector::Deleter::operator()(transcribe_vad_session *session) const {
+  transcribe_vad_session_free(session);
 }
 
 std::optional<VoiceActivityDetector> VoiceActivityDetector::create() {
-  MemoryReader reader{.data = SILERO_MODEL, .size = SILERO_MODEL_SIZE};
-
-  whisper_model_loader loader{
-      .context = &reader,
-      .read = [](void *ctx, void *out, std::size_t size) -> std::size_t {
-        auto *r = static_cast<MemoryReader *>(ctx);
-        const auto count = std::min(size, r->size - r->pos);
-        std::memcpy(out, r->data + r->pos, count);
-        r->pos += count;
-        return count;
-      },
-      .eof =
-          [](void *ctx) {
-            auto *r = static_cast<MemoryReader *>(ctx);
-            return r->pos >= r->size;
-          },
-      .close = [](void *) {},
-  };
-
-  auto params = whisper_vad_default_context_params();
-  params.n_threads = 1;
-  params.use_gpu = false;
-
-  std::unique_ptr<whisper_vad_context, ContextDeleter> ctx(whisper_vad_init_with_params(&loader, params));
-  if (!ctx) {
-    std::cerr << "Failed to load the voice activity detection model\n";
+  const EmbeddedModelFile file;
+  if (!file.written()) {
+    std::cerr << "Failed to write the voice activity detection model\n";
     return std::nullopt;
   }
 
-  return VoiceActivityDetector(std::move(ctx));
+  transcribe_model_load_params loadParams;
+  transcribe_model_load_params_init(&loadParams);
+  loadParams.backend = TRANSCRIBE_BACKEND_CPU;
+  loadParams.no_mmap = true;
+
+  transcribe_model *rawModel = nullptr;
+  if (const auto status = transcribe_model_load_file(file.path().c_str(), &loadParams, &rawModel);
+      status != TRANSCRIBE_OK) {
+    std::cerr << "Failed to load the voice activity detection model: " << transcribe_status_string(status)
+              << '\n';
+    return std::nullopt;
+  }
+  Model model(rawModel);
+
+  transcribe_vad_session *rawSession = nullptr;
+  if (const auto status = transcribe_vad_session_init(model.get(), nullptr, &rawSession);
+      status != TRANSCRIBE_OK) {
+    std::cerr << "Failed to start voice activity detection: " << transcribe_status_string(status) << '\n';
+    return std::nullopt;
+  }
+
+  return VoiceActivityDetector(std::move(model), Session(rawSession));
 }
 
 std::vector<float> VoiceActivityDetector::frameProbabilities(std::span<const float> pcm) {
   const auto frames = pcm.size() / FRAME_SIZE;
   if (frames == 0) return {};
 
-  if (!whisper_vad_detect_speech(m_ctx.get(), pcm.data(), static_cast<int>(frames * FRAME_SIZE))) {
+  transcribe_vad_result result;
+  transcribe_vad_result_init(&result);
+
+  if (transcribe_vad_run(m_session.get(), pcm.data(), static_cast<int>(frames * FRAME_SIZE), nullptr) !=
+          TRANSCRIBE_OK ||
+      transcribe_vad_get_result(m_session.get(), &result) != TRANSCRIBE_OK) {
     // never drop audio on a detector failure
     return std::vector<float>(frames, 1.0f);
   }
 
   const auto probs =
-      std::span(whisper_vad_probs(m_ctx.get()), static_cast<std::size_t>(whisper_vad_n_probs(m_ctx.get())));
+      std::span(transcribe_vad_probs(m_session.get()), static_cast<std::size_t>(result.n_probs));
   return {probs.begin(), probs.end()};
 }
 

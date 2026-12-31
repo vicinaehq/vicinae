@@ -21,6 +21,7 @@ enum SemanticColor : std::uint8_t {
   MainWindowOuterBorder,
   SettingsWindowBorder,
   MainWindowShadowColor,
+  MainWindowDim,
 
   StatusBarBackground,
 

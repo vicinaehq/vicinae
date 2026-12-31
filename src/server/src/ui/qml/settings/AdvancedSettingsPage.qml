@@ -14,6 +14,7 @@ Flickable {
     Component.onCompleted: contentY = -topMargin
 
     readonly property GeneralSettingsModel model: Settings.generalModel
+    readonly property bool inputSourceSwitching: Platform.supports("inputSourceSwitching")
 
     ViciWheelHandler {
         target: root
@@ -32,7 +33,7 @@ Flickable {
         spacing: 0
 
         SettingsSectionLabel {
-            text: qsTr("Input & Navigation")
+            text: qsTr("Navigation")
             Layout.topMargin: 24
             Layout.bottomMargin: 10
         }
@@ -66,15 +67,6 @@ Flickable {
             }
 
             SettingsRow {
-                label: qsTr("IME handling")
-                description: qsTr("Include IME Preedit strings as part of search queries.")
-                SettingsToggle {
-                    checked: root.model.considerPreedit
-                    onToggled: checked => root.model.considerPreedit = checked
-                }
-            }
-
-            SettingsRow {
                 label: qsTr("Keybinding Scheme")
                 description: Qt.platform.os === "osx" ? qsTr("Default uses the standard macOS keys (arrows, Ctrl+N/P); Vim uses Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Opt+B/F for navigation, plus Emacs editing in the search bar.") : qsTr("Default and Vim use Ctrl+J/K and Ctrl+H/L; Emacs uses Ctrl+N/P and Ctrl+Alt+B/F for navigation, plus Emacs editing in the search bar.")
                 showSeparator: false
@@ -83,6 +75,48 @@ Flickable {
                     model: root.model.keybindingSchemeModel
                     currentItem: root.model.currentKeybindingScheme
                     onActivated: item => root.model.selectKeybindingScheme(item.id)
+                }
+            }
+        }
+
+        SettingsSectionLabel {
+            text: qsTr("Input")
+            Layout.topMargin: 24
+            Layout.bottomMargin: 10
+        }
+
+        SettingsGroup {
+            SettingsRow {
+                label: qsTr("IME handling")
+                description: qsTr("Include IME Preedit strings as part of search queries.")
+                showSeparator: root.inputSourceSwitching
+                SettingsToggle {
+                    checked: root.model.considerPreedit
+                    onToggled: checked => root.model.considerPreedit = checked
+                }
+            }
+
+            SettingsRow {
+                visible: root.inputSourceSwitching
+                label: qsTr("Input source on open")
+                description: qsTr("Automatically switch to a keyboard input source when opening the launcher.")
+                showSeparator: root.model.hasInputSourceOnOpen
+                SearchableDropdown {
+                    width: parent.width
+                    model: root.model.inputSourceModel
+                    currentItem: root.model.currentInputSource
+                    onActivated: item => root.model.selectInputSource(item.id)
+                }
+            }
+
+            SettingsRow {
+                visible: root.inputSourceSwitching && root.model.hasInputSourceOnOpen
+                label: qsTr("Restore input source on close")
+                description: qsTr("Restore the previous keyboard input source when closing the launcher.")
+                showSeparator: false
+                SettingsToggle {
+                    checked: root.model.restoreInputSourceOnClose
+                    onToggled: checked => root.model.restoreInputSourceOnClose = checked
                 }
             }
         }

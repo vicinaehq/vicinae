@@ -46,7 +46,7 @@ jobs:
     name: Build (Windows / MSVC ${{ inputs.arch || 'x64' }})
     env:
       ARCH: ${{ inputs.arch || 'x64' }}
-      # whisper.cpp's ggml refuses MSVC on ARM64, so arm64 builds go without local transcription
+      # transcribe.cpp's ggml refuses MSVC on ARM64, so arm64 builds go without local transcription
       LOCAL_AI: ${{ (inputs.tag != '' || inputs.local_ai == true) && inputs.arch != 'arm64' }}
       # tagged releases and manual runs with sign ticked, when the secrets exist
       SIGNING: ${{ (inputs.tag != '' || inputs.sign == true) && secrets.AZURE_CLIENT_SECRET != '' }}

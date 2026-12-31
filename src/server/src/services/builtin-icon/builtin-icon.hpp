@@ -76,6 +76,7 @@ enum class BuiltinIcon : quint16 {
   Astro,
   AtSymbol,
   Atom,
+  Atomcode,
   Awk,
   Axios,
   Azure,

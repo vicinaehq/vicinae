@@ -159,6 +159,11 @@ public:
   std::optional<std::string> startupWMClass() const;
 
   /**
+   * Whether the application is known to complete the startup notification it is launched with.
+   */
+  bool startupNotify() const;
+
+  /**
    * The MIME type(s) supported by this application.
    */
   const std::vector<std::string> &mimes() const;
@@ -200,6 +205,7 @@ private:
   std::optional<std::string> m_comment;
   bool m_hidden = false;
   bool m_terminal = false;
+  bool m_startupNotify = false;
   bool m_singleMainWindow = false;
   std::optional<std::string> m_icon;
   std::optional<std::string> m_exec;

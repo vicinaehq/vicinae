@@ -44,16 +44,25 @@ std::vector<std::string> ExecParser::parse(std::string_view data,
         break;
       }
 
+      // Field codes expand in place, like in GLib: `--url=%u` gives a single
+      // `--url=<uri>` argument. With several URIs, the first one goes into the
+      // current argument and each of the others starts a new one.
       switch (ch) {
       case 'f':
       case 'u':
         uriExpanded = true;
-        if (!uris.empty()) args.emplace_back(uris.at(0));
+        if (!uris.empty()) part += uris.at(0);
         break;
       case 'F':
       case 'U':
         uriExpanded = true;
-        args.insert(args.end(), uris.begin(), uris.end());
+        for (const auto &uri : uris) {
+          if (&uri != &uris.front()) {
+            args.emplace_back(part);
+            part.clear();
+          }
+          part += uri;
+        }
         break;
       case 'i':
         if (m_icon) {
@@ -62,7 +71,7 @@ std::vector<std::string> ExecParser::parse(std::string_view data,
         }
         break;
       case 'c':
-        args.emplace_back(m_name);
+        part += m_name;
         break;
       default:
         break;

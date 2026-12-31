@@ -293,10 +293,31 @@ export type BrowserTab = {
 	url: string;
 	active: boolean;
 	browserId: string;
+	browserLabel: string;
 	lastAccessed: number;
 	pinned: boolean;
 	audible: boolean;
 	muted: boolean;
+}
+
+export type BrowserBookmark = {
+	id: string;
+	title: string;
+	url: string;
+	folder: string[];
+	dateAdded: number;
+	browserId: string;
+	browserLabel: string;
+}
+
+export type BrowserHistoryItem = {
+	id: string;
+	title: string;
+	url: string;
+	lastVisitTime: number;
+	visitCount: number;
+	browserId: string;
+	browserLabel: string;
 }
 
 export type AskOptions = {
@@ -548,6 +569,14 @@ class BrowserExtensionService {
 
 	getTabs(): Promise<BrowserTab[]> {
 		return this.transport.request("BrowserExtension/getTabs", { });	
+	}
+
+	getBookmarks(): Promise<BrowserBookmark[]> {
+		return this.transport.request("BrowserExtension/getBookmarks", { });	
+	}
+
+	searchHistory(query: string): Promise<BrowserHistoryItem[]> {
+		return this.transport.request("BrowserExtension/searchHistory", { query});	
 	}
 
 	focusTab(browserId: string, tabId: number): Promise<void> {

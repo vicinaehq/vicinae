@@ -1,5 +1,6 @@
 #pragma once
 #include <qstring.h>
+#include <vector>
 
 struct CommandArgument {
   enum Type { Text, Password, Dropdown };

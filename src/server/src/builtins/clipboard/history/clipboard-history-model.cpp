@@ -6,6 +6,7 @@
 #include "internal/keyboard/keybind.hpp"
 #include "navigation-controller.hpp"
 #include "services/clipboard/clipboard-db.hpp"
+#include "services/clipboard/clipboard-mime.hpp"
 #include "ui/settings/settings-controller.hpp"
 #include "service-registry.hpp"
 #include "services/clipboard/clipboard-service.hpp"
@@ -145,6 +146,25 @@ std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) co
       }
     } else {
       mainSection->addAction(copy);
+    }
+
+    bool const isTextual = entry.kind == ClipboardOfferKind::Text || entry.kind == ClipboardOfferKind::Link;
+
+    if (isTextual && Clipboard::hasDroppableFormatting(entry.offerMimeTypes)) {
+      auto copyPlain = new CopyClipboardSelectionAsPlainText(entry.id);
+
+      if (pasteService->supportsPaste()) {
+        auto pastePlain = new PasteClipboardSelectionAsPlainText(entry.id);
+        if (m_defaultAction == DefaultAction::Copy) {
+          mainSection->addAction(copyPlain);
+          mainSection->addAction(pastePlain);
+        } else {
+          mainSection->addAction(pastePlain);
+          mainSection->addAction(copyPlain);
+        }
+      } else {
+        mainSection->addAction(copyPlain);
+      }
     }
   }
 

@@ -34,13 +34,12 @@ target_include_directories(${INFERENCE_BIN} PRIVATE
 	${GENOUT}
 )
 
-# Model paths arrive as UTF-8, which whisper and parakeet open with the process code page.
+# Model paths are exchanged as UTF-8.
 vicinae_enable_utf8(${INFERENCE_BIN})
 
 target_link_libraries(${INFERENCE_BIN} PRIVATE
 	glaze::glaze
-	whisper
-	parakeet
+	transcribe::transcribe
 )
 
 install(TARGETS ${INFERENCE_BIN}

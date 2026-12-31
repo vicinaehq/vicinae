@@ -69,6 +69,7 @@ struct ClipboardHistoryEntry {
   ClipboardOfferKind kind;
   std::optional<QString> urlHost;
   ClipboardEncryptionType encryption;
+  std::vector<QString> offerMimeTypes;
 };
 
 struct ClipboardListSettings {

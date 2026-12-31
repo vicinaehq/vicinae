@@ -153,6 +153,18 @@ Flickable {
             }
 
             SettingsRow {
+                visible: Platform.supports("layerShell")
+                label: qsTr("Dim background")
+                description: qsTr("Darken the screen behind the launcher while it is open.")
+                enabled: root.model.layerShellEnabled
+                opacity: enabled ? 1 : 0.4
+                SettingsToggle {
+                    checked: root.model.dimBackground
+                    onToggled: checked => root.model.dimBackground = checked
+                }
+            }
+
+            SettingsRow {
                 visible: Platform.supports("clientSideDecorations")
                 label: qsTr("Client-side decorations")
                 description: qsTr("Let Vicinae draw its own rounded borders and shadow instead of relying on the windowing system.")
