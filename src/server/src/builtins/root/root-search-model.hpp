@@ -8,6 +8,7 @@
 #include <string>
 
 class AppService;
+class CalendarService;
 class NewsService;
 class RootItemManager;
 class UpdateService;
@@ -44,6 +45,7 @@ private:
 
   RootItemManager *m_manager;
   AppService *m_appDb;
+  CalendarService *m_calendarService;
   NewsService *m_newsService;
   UpdateService *m_updateService;
   CalculatorService *m_calculator;
@@ -55,6 +57,7 @@ private:
   RootCalculatorSection *m_calcSource;
   RootColorSection *m_colorSource;
   RootNewsSection *m_newsSource;
+  RootCalendarSection *m_calendarSource;
   RootFavoritesSection *m_favoritesSource;
   RootResultsSection *m_resultsSource;
   RootFilesSection *m_filesSource;

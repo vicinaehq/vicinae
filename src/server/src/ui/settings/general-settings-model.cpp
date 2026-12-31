@@ -7,7 +7,9 @@
 #include "theme/theme-file.hpp"
 #include "favicon/favicon-service.hpp"
 #include "services/font-service/font-service.hpp"
+#include "services/calendar/calendar-service.hpp"
 #include "services/input-source/input-source-service.hpp"
+#include <algorithm>
 #ifdef Q_OS_LINUX
 #include "internal/icon-theme-db/icon-theme-db.hpp"
 #endif
@@ -30,6 +32,10 @@ GeneralSettingsModel::GeneralSettingsModel(QObject *parent) : QObject(parent) {
     refreshDynamicModels();
     emit configChanged();
   });
+
+  if (auto *cal = ServiceRegistry::instance()->calendarService()) {
+    connect(cal, &CalendarService::eventsChanged, this, &GeneralSettingsModel::configChanged);
+  }
 }
 
 void GeneralSettingsModel::refreshDynamicModels() {
@@ -176,6 +182,64 @@ bool GeneralSettingsModel::showUpdateNotice() const { return cfg().updates.showN
 
 void GeneralSettingsModel::setShowUpdateNotice(bool v) {
   cfgManager().mergeWithUser({.updates = config::Partial<config::Updates>{.showNotice = v}});
+}
+
+bool GeneralSettingsModel::calendarSupported() const {
+  auto *cal = ServiceRegistry::instance()->calendarService();
+  return cal && cal->isSupported();
+}
+
+bool GeneralSettingsModel::calendarHasPermission() const {
+  auto *cal = ServiceRegistry::instance()->calendarService();
+  return cal && cal->hasPermission();
+}
+
+void GeneralSettingsModel::openCalendarPermissions() {
+  if (auto *cal = ServiceRegistry::instance()->calendarService()) { cal->openPermissionSettings(); }
+}
+
+bool GeneralSettingsModel::calendarShowInRoot() const { return cfg().calendar.showInRoot; }
+
+void GeneralSettingsModel::setCalendarShowInRoot(bool v) {
+  cfgManager().mergeWithUser({.calendar = config::Partial<config::Calendar>{.showInRoot = v}});
+}
+
+QString GeneralSettingsModel::calendarMaxEvents() const { return QString::number(cfg().calendar.maxEvents); }
+
+void GeneralSettingsModel::setCalendarMaxEvents(const QString &v) {
+  bool ok = false;
+  const int n = v.trimmed().toInt(&ok);
+  if (!ok) {
+    emit configChanged();
+    return;
+  }
+  const int clamped = std::clamp(n, 1, 20);
+  cfgManager().mergeWithUser({.calendar = config::Partial<config::Calendar>{.maxEvents = clamped}});
+  if (clamped != n) emit configChanged();
+}
+
+bool GeneralSettingsModel::calendarHideAllDay() const { return cfg().calendar.hideAllDay; }
+
+void GeneralSettingsModel::setCalendarHideAllDay(bool v) {
+  cfgManager().mergeWithUser({.calendar = config::Partial<config::Calendar>{.hideAllDay = v}});
+}
+
+QString GeneralSettingsModel::calendarExcludedCalendars() const {
+  QStringList list;
+  for (const auto &name : cfg().calendar.excludedCalendars) {
+    list.push_back(QString::fromStdString(name));
+  }
+  return list.join(QStringLiteral(", "));
+}
+
+void GeneralSettingsModel::setCalendarExcludedCalendars(const QString &v) {
+  std::vector<std::string> excluded;
+  for (const auto &part : v.split(',', Qt::SkipEmptyParts)) {
+    const QString trimmed = part.trimmed();
+    if (!trimmed.isEmpty()) excluded.push_back(trimmed.toStdString());
+  }
+  cfgManager().mergeWithUser(
+      {.calendar = config::Partial<config::Calendar>{.excludedCalendars = std::move(excluded)}});
 }
 
 QString GeneralSettingsModel::windowOpacity() const {

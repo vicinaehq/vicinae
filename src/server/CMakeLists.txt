@@ -673,6 +673,9 @@ set(SRCS
 
 	src/services/news/news-service.hpp
 	src/services/news/news-service.cpp
+	src/services/calendar/abstract-calendar-provider.hpp
+	src/services/calendar/calendar-service.hpp
+	src/services/calendar/calendar-service.cpp
 
 	src/services/telemetry/telemetry-service.hpp
 	src/services/telemetry/telemetry-service.cpp
@@ -1025,6 +1028,8 @@ if (APPLE)
 		src/services/menu-bar/macos-menu-bar.mm
 		src/services/input-source/macos/macos-input-source-backend.hpp
 		src/services/input-source/macos/macos-input-source-backend.mm
+		src/services/calendar/macos/macos-calendar-provider.hpp
+		src/services/calendar/macos/macos-calendar-provider.mm
 		src/app-platform.hpp
 		src/app-platform-macos.mm
 		src/builtins/vicinae/menu-bar-search-view-host.hpp
@@ -1058,9 +1063,10 @@ if (APPLE)
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.mm
 		src/services/input-source/macos/macos-input-source-backend.mm
+		src/services/calendar/macos/macos-calendar-provider.mm
 		src/app-platform-macos.mm
 		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge")
+	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge" "-framework EventKit")
 	list(APPEND LIBS "-framework QuickLookThumbnailing" "-framework CoreGraphics")
 
 	if (AUTO_ENABLE_AUTOSTART)
@@ -1988,6 +1994,15 @@ if(BUILD_TESTS)
 	target_include_directories(vicinae-color-tests PRIVATE src)
 	target_link_libraries(vicinae-color-tests PRIVATE Qt6::Test)
 	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-calendar-tests
+		tests/calendar.cpp
+		src/services/calendar/abstract-calendar-provider.hpp
+		src/services/calendar/calendar-service.hpp
+		src/services/calendar/calendar-service.cpp
+	)
+	target_include_directories(vicinae-calendar-tests PRIVATE src)
+	target_link_libraries(vicinae-calendar-tests PRIVATE Qt6::Test)
+	target_compile_features(vicinae-calendar-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
 		src/builtins/ai/chat-conversation-model.cpp

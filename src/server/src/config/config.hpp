@@ -318,6 +318,20 @@ template <> struct Partial<Updates> {
   std::optional<bool> showNotice;
 };
 
+struct Calendar {
+  bool showInRoot = false;
+  int maxEvents = 3;
+  bool hideAllDay = false;
+  std::vector<std::string> excludedCalendars;
+};
+
+template <> struct Partial<Calendar> {
+  std::optional<bool> showInRoot;
+  std::optional<int> maxEvents;
+  std::optional<bool> hideAllDay;
+  std::optional<std::vector<std::string>> excludedCalendars;
+};
+
 struct GlobalShortcuts {
   std::optional<std::string> toggle = "alt+space";
   std::vector<std::string> inhibitApps;
@@ -355,6 +369,7 @@ struct ConfigValue {
   InputServer inputServer;
   Tray tray;
   Updates updates;
+  Calendar calendar;
   GlobalShortcuts globalShortcuts;
 
   FontConfig font;
@@ -415,6 +430,7 @@ template <> struct Partial<ConfigValue> {
   std::optional<Partial<InputServer>> inputServer;
   std::optional<Partial<Tray>> tray;
   std::optional<Partial<Updates>> updates;
+  std::optional<Partial<Calendar>> calendar;
   std::optional<Partial<GlobalShortcuts>> globalShortcuts;
 
   std::optional<Partial<FontConfig>> font;
@@ -520,6 +536,7 @@ SNAKE_CASIFY(config::WindowCSD);
 SNAKE_CASIFY(config::ClockConfig);
 SNAKE_CASIFY(config::GlobalShortcuts);
 SNAKE_CASIFY(config::Updates);
+SNAKE_CASIFY(config::Calendar);
 
 #undef SNAKE_CASIFY
 

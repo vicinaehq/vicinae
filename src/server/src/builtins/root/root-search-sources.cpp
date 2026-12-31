@@ -305,6 +305,121 @@ std::unique_ptr<ActionPanelState> RootNewsSection::actionPanel(int i) const {
   return panel;
 }
 
+namespace {
+
+class OpenCalendarEventAction : public AbstractAction {
+  Q_DECLARE_TR_FUNCTIONS(OpenCalendarEventAction)
+
+public:
+  explicit OpenCalendarEventAction(CalendarEvent event) : m_event(std::move(event)) { setAutoClose(); }
+
+  QString title() const override { return tr("Open in Calendar"); }
+  std::optional<ImageURL> icon() const override { return BuiltinIcon::Calendar; }
+
+  void execute(ApplicationContext *ctx) override {
+    if (auto *calendar = ctx->services->calendarService()) { calendar->openInCalendarApp(m_event); }
+  }
+
+private:
+  CalendarEvent m_event;
+};
+
+class RefreshCalendarAction : public AbstractAction {
+  Q_DECLARE_TR_FUNCTIONS(RefreshCalendarAction)
+
+public:
+  RefreshCalendarAction() = default;
+
+  QString title() const override { return tr("Refresh Calendar"); }
+  std::optional<ImageURL> icon() const override { return BuiltinIcon::ArrowClockwise; }
+
+  void execute(ApplicationContext *ctx) override {
+    if (auto *calendar = ctx->services->calendarService()) { calendar->refresh(); }
+  }
+};
+
+} // namespace
+
+QString RootCalendarSection::itemId(int i) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return {};
+  return QStringLiteral("calendar:") + m_events[i].id + QStringLiteral(":") +
+         QString::number(m_events[i].startTime.toSecsSinceEpoch());
+}
+
+QString RootCalendarSection::itemTitle(int i) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return {};
+  return m_events[i].title;
+}
+
+QString RootCalendarSection::itemSubtitle(int i) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return {};
+  const auto &ev = m_events[i];
+  const auto timeRange = CalendarService::formatTimeRange(ev);
+  if (ev.calendarName.isEmpty()) return timeRange;
+  return QStringLiteral("%1 · %2").arg(timeRange, ev.calendarName);
+}
+
+std::optional<ImageURL> RootCalendarSection::itemIcon(int i) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return {};
+  auto icon = ImageURL{BuiltinIcon::Calendar};
+  if (!m_events[i].calendarColor.isEmpty()) {
+    icon.setFill(QColor(m_events[i].calendarColor));
+  } else {
+    icon.setFill(SemanticColor::Blue);
+  }
+  return icon;
+}
+
+QVariant RootCalendarSection::customData(int i, int role) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return {};
+  const auto &ev = m_events[i];
+  if (role == AccessoryText) { return CalendarService::formatRelativeTime(ev); }
+  if (role == AccessoryColor) {
+    const auto now = QDateTime::currentDateTime();
+    if (!ev.isAllDay) {
+      const qint64 secs = now.secsTo(ev.startTime);
+      if (secs <= 0 && now < ev.endTime) return root_search::resolveAccessoryColor(SemanticColor::Green);
+      if (secs > 0 && secs <= 15 * 60) return root_search::resolveAccessoryColor(SemanticColor::Orange);
+    }
+    return {};
+  }
+  return {};
+}
+
+QHash<int, QByteArray> RootCalendarSection::customRoleNames() const { return root_search::customRoleNames(); }
+
+QHash<int, QVariant> RootCalendarSection::customRoleDefaults() const {
+  return root_search::customRoleDefaults();
+}
+
+std::unique_ptr<ActionPanelState> RootCalendarSection::actionPanel(int i) const {
+  if (std::cmp_greater_equal(i, m_events.size())) return nullptr;
+  const auto &ev = m_events[i];
+
+  auto panel = std::make_unique<ListActionPanelState>();
+  auto *section = panel->createSection();
+
+  if (!ev.meetingUrl.isEmpty()) {
+    auto *join = new OpenInBrowserAction(QUrl(ev.meetingUrl), tr("Join Meeting"));
+    join->setPrimary(true);
+    section->addAction(join);
+    section->addAction(new OpenCalendarEventAction(ev));
+    auto *copyLink = new CopyToClipboardAction(Clipboard::Text{ev.meetingUrl}, tr("Copy Meeting Link"));
+    copyLink->setShortcut(Keybind::CopyAction);
+    section->addAction(copyLink);
+  } else {
+    auto *openCal = new OpenCalendarEventAction(ev);
+    openCal->setPrimary(true);
+    section->addAction(openCal);
+  }
+
+  auto *refresh = new RefreshCalendarAction();
+  refresh->setShortcut(Keybind::RefreshAction);
+  section->addAction(refresh);
+
+  return panel;
+}
+
 QString RootFavoritesSection::itemId(int i) const {
   if (std::cmp_greater_equal(i, m_items.size()) || !m_items[i]) return {};
   return QString::fromStdString(m_items[i]->uniqueId());

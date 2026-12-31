@@ -73,6 +73,10 @@
 #include "services/script-command/script-command-service.hpp"
 #include "services/shortcut/shortcut-service.hpp"
 #include "services/news/news-service.hpp"
+#include "services/calendar/calendar-service.hpp"
+#if defined(Q_OS_MACOS)
+#include "services/calendar/macos/macos-calendar-provider.hpp"
+#endif
 #include "services/telemetry/telemetry-service.hpp"
 #include "services/update/update-service.hpp"
 #if defined(Q_OS_MACOS)
@@ -423,6 +427,19 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     registry->setInputSource(std::make_unique<InputSourceService>());
     registry->setFileChooserService(std::make_unique<FileChooserService>(nullptr));
     registry->setNewsService(std::make_unique<NewsService>(*registry->config()));
+#if defined(Q_OS_MACOS)
+    registry->setCalendarService(std::make_unique<CalendarService>(std::make_unique<MacOSCalendarProvider>(),
+                                                                   currentConfig.calendar.showInRoot));
+#else
+    registry->setCalendarService(std::make_unique<CalendarService>(nullptr, false));
+#endif
+    QObject::connect(registry->config(), &config::Manager::configChanged, registry->calendarService(),
+                     [cal = registry->calendarService()](const config::ConfigValue &next,
+                                                         const config::ConfigValue &prev) {
+                       if (next.calendar.showInRoot != prev.calendar.showInRoot) {
+                         cal->setEnabled(next.calendar.showInRoot);
+                       }
+                     });
     registry->setTelemetry(std::make_unique<TelemetryService>(*registry->config()));
 #if defined(Q_OS_MACOS)
     auto updateInstaller = std::unique_ptr<AbstractUpdateInstaller>(std::make_unique<MacosUpdateInstaller>());

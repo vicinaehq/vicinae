@@ -110,6 +110,7 @@ test:
 	QT_QPA_PLATFORM=offscreen ./$(BIN_DIR)/vicinae-document-tests
 	QT_QPA_PLATFORM=offscreen ./$(BIN_DIR)/vicinae-notes-tests
 	./$(BIN_DIR)/vicinae-color-tests
+	./$(BIN_DIR)/vicinae-calendar-tests
 	./$(BIN_DIR)/xdgpp-tests
 	./$(BIN_DIR)/scriptcommand-tests
 	./$(BIN_DIR)/vicinae-file-indexer-tests

@@ -5,6 +5,7 @@
 #include "services/app-runtime/app-runtime.hpp"
 #include "services/app-service/app-service.hpp"
 #include "services/calculator-service/calculator-service.hpp"
+#include "services/calendar/calendar-service.hpp"
 #include "services/files-service/file-service.hpp"
 #include "services/news/news-service.hpp"
 #include "theme/theme.hpp"
@@ -59,10 +60,10 @@ std::optional<QString> bareHostToUrl(const QString &text) {
 
 RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
     : SectionListModel(parent), m_manager(scope.services()->rootItemManager()),
-      m_appDb(scope.services()->appDb()), m_newsService(scope.services()->newsService()),
-      m_updateService(scope.services()->updateService()), m_calculator(scope.services()->calculatorService()),
-      m_fileService(scope.services()->fileService()), m_config(scope.services()->config()),
-      m_fileSearchEnabled(m_config->value().searchFilesInRoot) {
+      m_appDb(scope.services()->appDb()), m_calendarService(scope.services()->calendarService()),
+      m_newsService(scope.services()->newsService()), m_updateService(scope.services()->updateService()),
+      m_calculator(scope.services()->calculatorService()), m_fileService(scope.services()->fileService()),
+      m_config(scope.services()->config()), m_fileSearchEnabled(m_config->value().searchFilesInRoot) {
 
   setScope(scope);
 
@@ -77,12 +78,21 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   connect(m_config, &config::Manager::configChanged, this,
           [this](const config::ConfigValue &next, const config::ConfigValue &prev) {
             m_fileSearchEnabled = next.searchFilesInRoot;
-            if (next.updates.showNotice != prev.updates.showNotice) refresh();
+            const bool calChanged = next.calendar.showInRoot != prev.calendar.showInRoot ||
+                                    next.calendar.maxEvents != prev.calendar.maxEvents ||
+                                    next.calendar.hideAllDay != prev.calendar.hideAllDay ||
+                                    next.calendar.excludedCalendars != prev.calendar.excludedCalendars;
+            if (next.updates.showNotice != prev.updates.showNotice || calChanged) refresh();
           });
 
   connect(m_manager, &RootItemManager::metadataChanged, this, &RootSearchModel::refresh);
   connect(m_manager, &RootItemManager::itemsChanged, this, &RootSearchModel::refresh);
   connect(m_newsService, &NewsService::itemsChanged, this, &RootSearchModel::refresh);
+  if (m_calendarService) {
+    connect(m_calendarService, &CalendarService::eventsChanged, this, [this]() {
+      if (m_query.empty()) refresh();
+    });
+  }
   connect(m_updateService, &UpdateService::updateChanged, this, &RootSearchModel::refresh);
 
   connect(&ThemeService::instance(), &ThemeService::themeChanged, this, [this]() {
@@ -98,6 +108,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   m_calcSource = new RootCalculatorSection;
   m_colorSource = new RootColorSection;
   m_newsSource = new RootNewsSection;
+  m_calendarSource = new RootCalendarSection;
   m_favoritesSource = new RootFavoritesSection(m_manager);
   m_resultsSource = new RootResultsSection(m_manager);
   m_filesSource = new RootFilesSection(m_appDb);
@@ -108,6 +119,7 @@ RootSearchModel::RootSearchModel(const ViewScope &scope, QObject *parent)
   addSource(m_colorSource);
   addSource(m_calcSource);
   addSource(m_newsSource);
+  addSource(m_calendarSource);
   addSource(m_favoritesSource);
   addSource(m_resultsSource);
   addSource(m_filesSource);
@@ -154,6 +166,7 @@ bool RootSearchModel::rerunSearch() {
       m_resultsSource->setQueryEmpty(false);
       m_filesSource->setFiles({{std::filesystem::path(m_query), 1.0}});
       m_newsSource->setItems({});
+      m_calendarSource->setEvents({});
       m_favoritesSource->setItems({});
       m_fallbackSource->setItems({});
       scope().setLoading(false);
@@ -178,12 +191,25 @@ bool RootSearchModel::rerunSearch() {
     m_updateSource->setUpdate(m_config->value().updates.showNotice ? m_updateService->available()
                                                                    : std::nullopt);
     m_newsSource->setItems(m_newsService->activeItems());
+    if (m_calendarService && m_config->value().calendar.showInRoot) {
+      const auto &calCfg = m_config->value().calendar;
+      CalendarQueryOptions opts;
+      opts.maxCount = calCfg.maxEvents;
+      opts.hideAllDay = calCfg.hideAllDay;
+      for (const auto &name : calCfg.excludedCalendars) {
+        opts.excludedCalendars.push_back(QString::fromStdString(name));
+      }
+      m_calendarSource->setEvents(m_calendarService->upcomingEvents(opts));
+    } else {
+      m_calendarSource->setEvents({});
+    }
     m_favoritesSource->setItems(m_manager->queryFavorites());
     m_fallbackSource->setItems({});
   } else {
     m_manager->search(text, scored);
     m_updateSource->setUpdate({});
     m_newsSource->setItems({});
+    m_calendarSource->setEvents({});
     m_favoritesSource->setItems({});
 
     bool const awaitingFiles = fileSearchApplicable() && !m_hasFileResults;
