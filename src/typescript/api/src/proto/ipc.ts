@@ -86,6 +86,8 @@ export class RpcTransport {
 
 export type DMenuOutputFormat = 'Data' | 'Index';
 
+export type IndexActionType = 'OpenUrl' | 'OpenPath' | 'CopyText' | 'PasteText' | 'RevealPath' | 'LaunchCommand' | 'Deeplink';
+
 export type PingResponse = {
 	version: string;
 	pid: number;
@@ -258,6 +260,99 @@ export type AiAskResponse = {
 	model: string;
 }
 
+export type IndexAction = {
+	type: IndexActionType;
+	target: string;
+	title?: string;
+	app?: string;
+	fallbackText?: string;
+	concealed?: boolean;
+}
+
+export type IndexItemInput = {
+	id: string;
+	title: string;
+	subtitle?: string;
+	keywords?: string[];
+	icon?: string;
+	action: IndexAction;
+	updatedAt?: number;
+}
+
+export type IndexUpsertRequest = {
+	source: string;
+	sourceName?: string;
+	sourceIcon?: string;
+	items: IndexItemInput[];
+	replace?: boolean;
+}
+
+export type IndexUpsertResponse = {
+	upserted: number;
+	removed: number;
+}
+
+export type IndexDeleteRequest = {
+	source: string;
+	ids: string[];
+}
+
+export type IndexDeleteResponse = {
+	deleted: number;
+}
+
+export type IndexClearSourceRequest = {
+	source: string;
+}
+
+export type IndexClearSourceResponse = {
+	deleted: number;
+}
+
+export type IndexSourceInfo = {
+	source: string;
+	name: string;
+	icon?: string;
+	itemCount: number;
+	updatedAt: number;
+}
+
+export type IndexListSourcesResponse = {
+	sources: IndexSourceInfo[];
+}
+
+export type IndexQueryRequest = {
+	query: string;
+	source?: string;
+	limit?: number;
+}
+
+export type IndexQueryItem = {
+	id: string;
+	source: string;
+	sourceName: string;
+	title: string;
+	subtitle?: string;
+	icon?: string;
+	action: IndexAction;
+	score: number;
+}
+
+export type IndexQueryResponse = {
+	items: IndexQueryItem[];
+}
+
+export type IndexRefreshRequest = {
+	entrypoint: string;
+	timeoutMs?: number;
+}
+
+export type IndexRefreshResponse = {
+	source: string;
+	upserted: number;
+	removed: number;
+}
+
 class IpcService {
 	constructor(private readonly transport: RpcTransport) {}
 
@@ -315,6 +410,30 @@ class IpcService {
 
 	mcpSend(message: string): Promise<void> {
 		return this.transport.request("Ipc/mcpSend", { message});	
+	}
+
+	indexUpsert(req: IndexUpsertRequest): Promise<IndexUpsertResponse> {
+		return this.transport.request("Ipc/indexUpsert", { req});	
+	}
+
+	indexDelete(req: IndexDeleteRequest): Promise<IndexDeleteResponse> {
+		return this.transport.request("Ipc/indexDelete", { req});	
+	}
+
+	indexClearSource(req: IndexClearSourceRequest): Promise<IndexClearSourceResponse> {
+		return this.transport.request("Ipc/indexClearSource", { req});	
+	}
+
+	indexListSources(): Promise<IndexListSourcesResponse> {
+		return this.transport.request("Ipc/indexListSources", { });	
+	}
+
+	indexQuery(req: IndexQueryRequest): Promise<IndexQueryResponse> {
+		return this.transport.request("Ipc/indexQuery", { req});	
+	}
+
+	indexRefresh(req: IndexRefreshRequest): Promise<IndexRefreshResponse> {
+		return this.transport.request("Ipc/indexRefresh", { req});	
 	}
 
 	aiData(handler: (completionId: string, data: string, done: boolean) => void): EventSubscription {

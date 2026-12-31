@@ -114,6 +114,7 @@ test:
 	./$(BIN_DIR)/scriptcommand-tests
 	./$(BIN_DIR)/vicinae-file-indexer-tests
 	./$(BIN_DIR)/vicinae-crypto-tests
+	./$(BIN_DIR)/vicinae-search-index-tests
 .PHONY: test
 
 static:

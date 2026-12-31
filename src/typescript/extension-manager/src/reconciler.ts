@@ -10,6 +10,7 @@ type InstanceProps = Record<string, any>;
 type Instance = {
 	id: number;
 	props: Record<string, any>;
+	lazyProps?: Map<string, () => unknown>;
 	parent?: Instance;
 	children: Instance[];
 	handlers: Map<string, string>;
@@ -18,6 +19,7 @@ type Instance = {
 	attached: boolean;
 	propsPending: boolean;
 	childrenPending: boolean;
+	lazyPending: boolean;
 };
 type Container = Instance;
 
@@ -46,12 +48,24 @@ export type RenderBatch = {
 const ctx: HostContext = {};
 const TEXT_TAG = "#text";
 const ROOT_ID = 0;
+const LAZY_PROP_SYMBOL = Symbol.for("vicinae.lazyProp");
+
+function isLazyProp(
+	value: unknown,
+): value is { readonly [LAZY_PROP_SYMBOL]: () => unknown } {
+	return (
+		value != null &&
+		typeof value === "object" &&
+		typeof (value as Record<symbol, unknown>)[LAZY_PROP_SYMBOL] === "function"
+	);
+}
 let frameGen = 0;
 let nextNodeId = ROOT_ID + 1;
 
 const pending = {
 	nodes: [] as Instance[],
 	children: [] as Instance[],
+	lazyNodes: [] as Instance[],
 	removed: [] as number[],
 };
 
@@ -65,6 +79,7 @@ const createNode = (id: number, type: string): Instance => ({
 	attached: false,
 	propsPending: false,
 	childrenPending: false,
+	lazyPending: false,
 });
 
 // never sent: only kept so that React can position other nodes relative to them
@@ -132,10 +147,17 @@ const queueChildren = (instance: Instance) => {
 	pending.children.push(instance);
 };
 
+const queueLazy = (instance: Instance) => {
+	if (instance.lazyPending) return;
+	instance.lazyPending = true;
+	pending.lazyNodes.push(instance);
+};
+
 const attach = (instance: Instance) => {
 	if (isText(instance)) return;
 
 	instance.attached = true;
+	if (instance.lazyProps && instance.lazyProps.size > 0) queueLazy(instance);
 	queueProps(instance);
 	if (instance.children.length > 0) queueChildren(instance);
 	for (const child of instance.children) attach(child);
@@ -232,6 +254,10 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 					console.error(`React element in props is ignored for key ${k}`);
 					continue;
 				}
+				if (isLazyProp(v)) {
+					(instance.lazyProps ??= new Map()).set(k, v[LAZY_PROP_SYMBOL]);
+					continue;
+				}
 				if (typeof v === "function") {
 					const { id } = callbackManager.subscribe(v);
 					instance.props[k] = id;
@@ -324,6 +350,7 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				if (key === "$t") continue;
 				if (!(key in nextProps)) {
 					if (instance.handlers.has(key)) releaseHandler(instance, key);
+					instance.lazyProps?.delete(key);
 					delete props[key];
 					changed = true;
 				}
@@ -334,6 +361,19 @@ const createHostConfig = (hostCtx: HostContext, callback: () => void) => {
 				if (React.isValidElement(v)) continue;
 
 				const handlerId = instance.handlers.get(k);
+
+				if (isLazyProp(v)) {
+					if (handlerId) {
+						releaseHandler(instance, k);
+						delete props[k];
+						changed = true;
+					}
+					(instance.lazyProps ??= new Map()).set(k, v[LAZY_PROP_SYMBOL]);
+					if (instance.attached) queueLazy(instance);
+					continue;
+				}
+
+				instance.lazyProps?.delete(k);
 
 				if (typeof v === "function") {
 					if (handlerId) {
@@ -424,6 +464,46 @@ const MAX_RENDER_PER_SECOND = 60;
 const wireChildren = (instance: Instance) =>
 	instance.children.filter((child) => !isText(child));
 
+const resolveLazyProps = () => {
+	if (pending.lazyNodes.length === 0) return;
+
+	const nodes = pending.lazyNodes;
+	pending.lazyNodes = [];
+
+	for (const node of nodes) {
+		node.lazyPending = false;
+		if (!node.attached || !node.lazyProps || node.lazyProps.size === 0)
+			continue;
+
+		let lazyChanged = false;
+		for (const [key, resolve] of node.lazyProps) {
+			let resolved: unknown;
+			try {
+				resolved = resolve();
+			} catch {
+				resolved = undefined;
+			}
+
+			const hasKey = key in node.props;
+			if (resolved === undefined) {
+				if (hasKey) {
+					delete node.props[key];
+					lazyChanged = true;
+				}
+			} else if (!hasKey || !isWireEqual(node.props[key], resolved)) {
+				node.props[key] = resolved;
+				lazyChanged = true;
+			}
+		}
+		node.lazyProps.clear();
+
+		if (lazyChanged) {
+			queueProps(node);
+			emitDirty(node);
+		}
+	}
+};
+
 const takeBatch = (container: Container): RenderBatch => {
 	const batch: RenderBatch = {
 		nodes: [],
@@ -440,7 +520,9 @@ const takeBatch = (container: Container): RenderBatch => {
 
 	for (const node of pending.nodes) {
 		node.propsPending = false;
-		if (node.attached) batch.nodes.push([node.id, node.props]);
+		if (node.attached) {
+			batch.nodes.push([node.id, node.props]);
+		}
 	}
 
 	for (const node of pending.children) {
@@ -472,6 +554,7 @@ export const createRenderer = (config: RendererConfig) => {
 		if (debounce) clearTimeout(debounce);
 		debounce = null;
 
+		resolveLazyProps();
 		if (container.dirtyGen !== frameGen) return;
 
 		config.onUpdate?.(takeBatch(container));
@@ -501,7 +584,8 @@ export const createRenderer = (config: RendererConfig) => {
 		 * right away if it is already committed, with the next commit otherwise.
 		 */
 		flushSoon() {
-			if (container.dirtyGen === frameGen) flush();
+			if (container.dirtyGen === frameGen || pending.lazyNodes.length > 0)
+				flush();
 			else flushOnCommit = true;
 		},
 		render(element: ReactElement) {

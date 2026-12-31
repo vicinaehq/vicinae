@@ -377,6 +377,15 @@ bool RootItemManager::setAlias(const EntrypointId &id, std::string_view alias) {
   return true;
 }
 
+bool RootItemManager::isIndexedInRootSearch(const EntrypointId &id) const {
+  return itemMetadata(id).indexInRootSearch;
+}
+
+void RootItemManager::setIndexInRootSearch(const EntrypointId &id, bool enabled) {
+  m_metadata[id].indexInRootSearch = enabled;
+  m_cfg.mergeEntrypointWithUser(id, {.indexInRootSearch = enabled});
+}
+
 bool RootItemManager::setShortcut(const EntrypointId &id, std::string_view shortcut) {
   if (shortcut.empty()) {
     m_metadata[id].shortcut.reset();
@@ -714,6 +723,7 @@ void RootItemManager::mergeConfigWithMetadata(const config::ConfigValue &cfg) {
 
     meta.providerId = entrypointId.provider;
     meta.enabled = !item.item->isDefaultDisabled();
+    meta.indexInRootSearch = false;
 
     if (auto it = std::ranges::find(cfg.favorites, std::string{entrypointId}); it != cfg.favorites.end()) {
       meta.favoriteIdx = std::distance(cfg.favorites.begin(), it);
@@ -725,6 +735,7 @@ void RootItemManager::mergeConfigWithMetadata(const config::ConfigValue &cfg) {
       if (auto enabled = itemConfig->enabled) { meta.enabled = enabled.value(); }
       if (auto alias = itemConfig->alias) { meta.alias = alias.value(); }
       if (auto shortcut = itemConfig->shortcut) { meta.shortcut = shortcut.value(); }
+      meta.indexInRootSearch = itemConfig->indexInRootSearch.value_or(false);
     }
 
     if (providerConfig) {

@@ -318,6 +318,14 @@ struct ClipboardContentWire {
   std::vector<std::string> urls;
 };
 
+struct DeclarativeActionModelWire {
+  std::string type;
+  std::string target;
+  std::optional<std::string> title;
+  std::optional<std::string> app;
+  std::optional<bool> concealed;
+};
+
 struct ListItemViewModelWire {
   std::string id;
   FlexString title;
@@ -327,6 +335,7 @@ struct ListItemViewModelWire {
   std::vector<std::string> keywords;
   std::optional<ClipboardContentWire> dragContent;
   std::optional<bool> active;
+  std::optional<DeclarativeActionModelWire> primaryAction;
   std::vector<ListItemChild> children;
 };
 
@@ -381,6 +390,7 @@ struct GridItemViewModelWire {
   std::optional<std::string> tooltip;
   std::vector<std::string> keywords;
   std::optional<ClipboardContentWire> dragContent;
+  std::optional<DeclarativeActionModelWire> primaryAction;
   std::vector<ItemActionsChild> children;
 };
 
@@ -819,6 +829,19 @@ static void takeDeferredActions(DeferredWire &w, std::optional<DeferredActions> 
   }
 }
 
+static std::optional<DeclarativeActionModel>
+toDeclarativeActionModel(std::optional<DeclarativeActionModelWire> w) {
+  if (!w || w->type.empty() || w->target.empty()) return std::nullopt;
+
+  DeclarativeActionModel m;
+  m.type = std::move(w->type);
+  m.target = std::move(w->target);
+  m.title = std::move(w->title);
+  m.app = std::move(w->app);
+  m.concealed = w->concealed.value_or(false);
+  return m;
+}
+
 static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
   ListItemViewModel m;
   m.changed = true;
@@ -832,6 +855,7 @@ static ListItemViewModel toListItemViewModel(ListItemViewModelWire w) {
     m.accessories.emplace_back(toAccessoryModel(std::move(a)));
   m.keywords = std::move(w.keywords);
   m.dragContent = toClipboardContent(std::move(w.dragContent));
+  m.primaryAction = toDeclarativeActionModel(std::move(w.primaryAction));
   for (auto &child : w.children) {
     match(
         child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },
@@ -898,6 +922,7 @@ static GridItemViewModel toGridItemViewModel(GridItemViewModelWire w) {
   m.content = toGridContent(std::move(w.content), m.tooltip);
   m.keywords = std::move(w.keywords);
   m.dragContent = toClipboardContent(std::move(w.dragContent));
+  m.primaryAction = toDeclarativeActionModel(std::move(w.primaryAction));
   for (auto &child : w.children) {
     match(
         child, [&](ActionPannelModelWire &c) { m.actionPannel = toActionPannelModel(std::move(c)); },

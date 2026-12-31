@@ -4,6 +4,7 @@
 #include "services/calculator-service/abstract-calculator-backend.hpp"
 #include "services/files-service/abstract-file-indexer.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
+#include "services/search-index/search-index-types.hpp"
 #include "services/update/update-service.hpp"
 #include "utils/color.hpp"
 #include <QCoreApplication>
@@ -231,6 +232,26 @@ private:
   RootItemManager *m_manager;
   std::vector<OwnedResult> m_items;
   bool m_queryEmpty = true;
+};
+
+class RootIndexSection : public SectionSource {
+  Q_DECLARE_TR_FUNCTIONS(RootIndexSection)
+public:
+  QString sectionName() const override { return tr("Indexed"); }
+  int count() const override { return static_cast<int>(m_items.size()); }
+  QString itemId(int i) const override;
+  QString itemTitle(int i) const override;
+  QString itemSubtitle(int i) const override;
+  std::optional<ImageURL> itemIcon(int i) const override;
+  QVariant customData(int i, int role) const override;
+  QHash<int, QByteArray> customRoleNames() const override;
+  QHash<int, QVariant> customRoleDefaults() const override;
+  std::unique_ptr<ActionPanelState> actionPanel(int i) const override;
+
+  void setItems(std::vector<search_index::IndexedItem> items) { m_items = std::move(items); }
+
+private:
+  std::vector<search_index::IndexedItem> m_items;
 };
 
 class RootFilesSection : public SectionSource {

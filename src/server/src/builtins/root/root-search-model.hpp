@@ -12,6 +12,10 @@ class NewsService;
 class RootItemManager;
 class UpdateService;
 
+namespace search_index {
+class SearchIndexService;
+}
+
 namespace config {
 class Manager;
 }
@@ -49,6 +53,7 @@ private:
   CalculatorService *m_calculator;
   FileService *m_fileService;
   config::Manager *m_config;
+  search_index::SearchIndexService *m_searchIndex = nullptr;
 
   RootUpdateSection *m_updateSource;
   RootLinkSection *m_linkSource;
@@ -57,6 +62,7 @@ private:
   RootNewsSection *m_newsSource;
   RootFavoritesSection *m_favoritesSource;
   RootResultsSection *m_resultsSource;
+  RootIndexSection *m_indexSource = nullptr;
   RootFilesSection *m_filesSource;
   RootFallbackSection *m_fallbackSource;
 

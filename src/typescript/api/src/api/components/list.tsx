@@ -19,6 +19,7 @@ import { Dropdown } from "./dropdown";
 import { usePagination } from "./pagination";
 import { Clipboard } from "../clipboard";
 import { Deferred } from "./deferred";
+import { resolvePrimaryActionProp } from "./primary-action";
 
 /**
  * A List component that can be used to render a list of items sharing a similar representation.
@@ -375,9 +376,12 @@ const ListItem: React.FC<List.Item.Props> = ({
 	const serializedAccessories =
 		accessories?.map(serializeAccessory) ?? undefined;
 
+	const primaryAction = resolvePrimaryActionProp(actions);
+
 	return (
 		<list-item
 			{...props}
+			primaryAction={primaryAction}
 			icon={serializedIcon}
 			dragContent={
 				dragContent ? Clipboard.serializeContent(dragContent) : undefined

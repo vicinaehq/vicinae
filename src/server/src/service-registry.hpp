@@ -66,6 +66,10 @@ namespace Notes {
 class Store;
 }
 
+namespace search_index {
+class SearchIndexService;
+}
+
 class ServiceRegistry : public QObject {
 
 public:
@@ -124,6 +128,7 @@ public:
   LocalModelRegistry *localModels() const;
   DictationService *dictation() const;
   AiCommandStore *aiCommands() const;
+  search_index::SearchIndexService *searchIndex() const;
 
   void setPowerManager(std::unique_ptr<PowerManager> manager);
   void setTrayHost(std::unique_ptr<AbstractTrayHost> service);
@@ -177,6 +182,7 @@ public:
   void setLocalModels(std::unique_ptr<LocalModelRegistry> registry);
   void setDictation(std::unique_ptr<DictationService> service);
   void setAiCommands(std::unique_ptr<AiCommandStore> store);
+  void setSearchIndex(std::unique_ptr<search_index::SearchIndexService> service);
 
 private:
   static inline ServiceRegistry *s_instance = nullptr;
@@ -232,4 +238,5 @@ private:
   std::unique_ptr<AI::ToolRegistry> m_tools;
   std::unique_ptr<AI::ConversationStore> m_conversations;
   std::unique_ptr<Notes::Store> m_notes;
+  std::unique_ptr<search_index::SearchIndexService> m_searchIndex;
 };

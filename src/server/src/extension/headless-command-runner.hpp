@@ -21,6 +21,10 @@ public:
   run(const std::shared_ptr<ExtensionCommand> &command, ExtensionCommandRuntime::RunCallback onFinished,
       std::optional<ExtensionCommandRuntime::ToolCall> toolCall = std::nullopt);
 
+  std::expected<QPointer<ExtensionCommandRuntime>, std::string> runRenderTap(
+      const std::shared_ptr<ExtensionCommand> &command, ExtensionCommandRuntime::RenderTapCallback onFinished,
+      std::chrono::milliseconds timeout = ExtensionCommandRuntime::HEADLESS_RENDER_TAP_TIMEOUT);
+
 private:
   ApplicationContext &m_ctx;
 };

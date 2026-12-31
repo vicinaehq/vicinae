@@ -105,6 +105,33 @@ public:
     return call<ipc::AiAskResponse>([&](auto cb) { m_client.ipc().aiAsk(req, std::move(cb)); });
   }
 
+  std::expected<ipc::IndexUpsertResponse, std::string> indexUpsert(ipc::IndexUpsertRequest req) {
+    return call<ipc::IndexUpsertResponse>([&](auto cb) { m_client.ipc().indexUpsert(req, std::move(cb)); });
+  }
+
+  std::expected<ipc::IndexDeleteResponse, std::string> indexDelete(ipc::IndexDeleteRequest req) {
+    return call<ipc::IndexDeleteResponse>([&](auto cb) { m_client.ipc().indexDelete(req, std::move(cb)); });
+  }
+
+  std::expected<ipc::IndexClearSourceResponse, std::string>
+  indexClearSource(ipc::IndexClearSourceRequest req) {
+    return call<ipc::IndexClearSourceResponse>(
+        [&](auto cb) { m_client.ipc().indexClearSource(req, std::move(cb)); });
+  }
+
+  std::expected<ipc::IndexListSourcesResponse, std::string> indexListSources() {
+    return call<ipc::IndexListSourcesResponse>(
+        [&](auto cb) { m_client.ipc().indexListSources(std::move(cb)); });
+  }
+
+  std::expected<ipc::IndexQueryResponse, std::string> indexQuery(ipc::IndexQueryRequest req) {
+    return call<ipc::IndexQueryResponse>([&](auto cb) { m_client.ipc().indexQuery(req, std::move(cb)); });
+  }
+
+  std::expected<ipc::IndexRefreshResponse, std::string> indexRefresh(ipc::IndexRefreshRequest req) {
+    return call<ipc::IndexRefreshResponse>([&](auto cb) { m_client.ipc().indexRefresh(req, std::move(cb)); });
+  }
+
   // Blocks until the completion ends, handing every chunk to onData as it arrives
   std::expected<void, std::string> streamCompletion(const std::string &completionId,
                                                     const std::function<void(std::string_view)> &onData) {
