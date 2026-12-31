@@ -74,7 +74,7 @@ public:
   };
   PreferenceMeta excludedIndexingPaths{
       .title = tr("Directories to exclude"),
-      .description = tr("Skip these directories, except for any included directory inside them"),
+      .description = tr("Skip these directories, except for subdirectories explicitly included."),
       .kind = PreferenceMeta::Kind::Directories,
   };
 #elif defined(Q_OS_WIN)
@@ -104,7 +104,7 @@ public:
   };
   PreferenceMeta excludedPaths{
       .title = tr("Directories to exclude"),
-      .description = tr("Skip these directories, except for any included directory inside them"),
+      .description = tr("Skip these directories, except for subdirectories explicitly included."),
       .kind = PreferenceMeta::Kind::Directories,
   };
 #elif defined(Q_OS_MACOS)
@@ -115,7 +115,7 @@ public:
   };
   PreferenceMeta excludedPaths{
       .title = tr("Directories to exclude"),
-      .description = tr("Skip these directories, except for any included directory inside them"),
+      .description = tr("Skip these directories, except for subdirectories explicitly included."),
       .kind = PreferenceMeta::Kind::Directories,
   };
 #endif
