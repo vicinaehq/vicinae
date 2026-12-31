@@ -3,6 +3,8 @@
 #include "theme/colors.hpp"
 #include "theme/theme-db.hpp"
 #include "theme/theme-file.hpp"
+#include <qcoreevent.h>
+#include <qguiapplication.h>
 
 void ThemeService::setTheme(const ThemeFile &info) {
   m_theme = std::make_unique<ThemeFile>(info);
@@ -65,9 +67,23 @@ const ThemeFile &ThemeService::theme() const { return *m_theme; }
 ColorLike ThemeService::getTintColor(SemanticColor tint) const { return m_theme->resolve(tint); }
 
 ThemeService::ThemeService() : m_themeDb(std::make_shared<ThemeDatabase>()) {
+  using namespace std::chrono_literals;
+
   m_themeDb->scan();
   setTheme("vicinae-dark");
   connect(m_themeDb.get(), &ThemeDatabase::themeChanged, this, [this](const ThemeFile &theme) {
     if (m_theme->id() == theme.id()) { setTheme(theme); }
   });
+
+  m_paletteDebounce.setInterval(50ms);
+  m_paletteDebounce.setSingleShot(true);
+  connect(&m_paletteDebounce, &QTimer::timeout, this, &ThemeService::reloadCurrentTheme);
+  qApp->installEventFilter(this);
+}
+
+// Qt has no accent-changed signal, so the palette event is the only notice of a new system accent.
+// Qt sends that event to every item in the scene, so the timer makes the theme reload only once.
+bool ThemeService::eventFilter(QObject *watched, QEvent *event) {
+  if (event->type() == QEvent::ApplicationPaletteChange) { m_paletteDebounce.start(); }
+  return QObject::eventFilter(watched, event);
 }
