@@ -101,6 +101,7 @@ public:
   static constexpr std::chrono::milliseconds EXPORT_SYNC_DEBOUNCE{500};
 
   bool copyText(const QString &text, const Clipboard::CopyOptions &options = {.concealed = true});
+  void snapshotClipboard();
   void scheduleClipboardRestore(int delayMs = CLIPBOARD_RESTORE_DELAY_MS);
   bool copyHtml(const Clipboard::Html &data, const Clipboard::CopyOptions &options = {.concealed = false});
   bool copyFile(const std::filesystem::path &path,

@@ -86,6 +86,20 @@ public:
     return writeClipboard(data, options);
   }
 
+  /**
+   * Captures the current platform clipboard so `restoreSnapshot()` can put it back after a temporary
+   * write. Returns false when the platform has no native snapshot support.
+   */
+  virtual bool snapshotClipboard() { return false; }
+
+  virtual bool hasSnapshot() const { return false; }
+
+  /**
+   * Restores the last snapshot taken by `snapshotClipboard()`, unless something else wrote to the
+   * clipboard in the meantime. Returns true when handled natively.
+   */
+  virtual bool restoreSnapshot() { return false; }
+
   AbstractClipboardServer() = default;
 
 signals:
