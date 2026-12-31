@@ -63,8 +63,8 @@ public:
   WindowList listWindowsSync() const override;
 
   AbstractWindowManager::WindowPtr getFocusedWindowSync() const override;
-  bool supportsFocusTracking() const override { return true; }
-  bool supportsFocusHandoffDetection() const override { return true; }
+  bool supportsFocusTracking() const override { return hasToplevelManager(); }
+  bool supportsFocusHandoffDetection() const override { return hasToplevelManager(); }
   void focusWindowSync(const AbstractWindow &window) const override;
   bool closeWindow(const AbstractWindow &window) const override;
 
@@ -78,6 +78,8 @@ public:
   WindowList m_toplevels;
 
 private:
+  bool hasToplevelManager() const;
+
   std::optional<ForeignToplevelManagerV1> m_manager;
   struct wl_seat *m_seat = nullptr;
 };
