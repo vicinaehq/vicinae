@@ -1,5 +1,6 @@
 #include <QQuickWindow>
 #include <utility>
+#include "environment.hpp"
 #include "ui/windows/hud-bridge.hpp"
 
 HudBridge::HudBridge(QObject *parent) : QObject(parent) {
@@ -26,7 +27,14 @@ void HudBridge::hide() {
   m_visible = false;
   emit visibleChanged();
 
-  if (m_window) { m_window->hide(); }
+  if (!m_window) return;
+
+  // a layer surface needs a new wl_surface per show, see LauncherZonePlacement
+  if (Environment::isLayerShellSupported()) {
+    m_window->destroy();
+  } else {
+    m_window->hide();
+  }
 }
 
 void HudBridge::showWindow() {
