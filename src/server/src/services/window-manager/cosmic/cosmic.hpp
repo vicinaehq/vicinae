@@ -41,6 +41,7 @@ public:
   void setTitle(const char *title);
   void setAppId(const char *appId);
   void setState(struct wl_array *state);
+  bool applyPendingState();
   void setGeometry(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height);
   void setCanClose(bool canClose) { m_canClose = canClose; }
   void handleDone();
@@ -54,6 +55,7 @@ private:
   QString m_title;
   QString m_appId;
   ToplevelState m_state;
+  ToplevelState m_pendingState;
   std::optional<AbstractWindowManager::WindowBounds> m_bounds;
   bool m_canClose = true;
   bool m_closed = false;
@@ -81,6 +83,7 @@ public:
   void handleGlobal(struct wl_registry *registry, std::uint32_t name, const char *interface,
                     std::uint32_t version);
   void handleToplevel(struct ext_foreign_toplevel_handle_v1 *toplevel);
+  void handleInfoDone();
   void handleCapabilities(struct wl_array *capabilities);
   void handleWindowClosed(Window *window);
 

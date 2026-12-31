@@ -2,9 +2,11 @@
 #include <QtQml/qqmlregistration.h>
 #include "ui/quick/completion-model.hpp"
 #include "ui/views/list-view-host.hpp"
+#include "builtins/file/directory-browser.hpp"
 #include "builtins/file/search-files-model.hpp"
 #include "services/files-service/abstract-file-indexer.hpp"
 #include <QStringList>
+#include <QStringView>
 #include <QTimer>
 #include <qfuturewatcher.h>
 #include <qmimedatabase.h>
@@ -26,6 +28,7 @@ class SearchFilesViewHost : public ListViewHost {
 signals:
   void detailChanged();
   void currentCategoryFilterChanged();
+  void selectionRevealRequested();
 
 public:
   QUrl qmlComponentUrl() const override;
@@ -34,6 +37,7 @@ public:
   void initialize() override;
   void loadInitialData() override;
   void textChanged(const QString &text) override;
+  bool inputFilter(QKeyEvent *event) override;
 
   bool hasDetail() const { return m_hasDetail; }
   QString detailName() const { return m_detailName; }
@@ -60,10 +64,29 @@ private:
   void restoreCategoryFilter();
   std::optional<vicinae::FileCategory> selectedCategory() const;
 
-  enum class ResultMode { Recent, DirectPath, IndexedSearch };
+  void setSectionFiles(std::vector<std::filesystem::path> files, const QString &sectionName);
+  /**
+   * A search text that is a path: the directory to list and the name to look for in it.
+   */
+  struct DirectoryQuery {
+    std::filesystem::path directory;
+    std::filesystem::path name;
+  };
+
+  static std::optional<DirectoryQuery> parseDirectoryQuery(QStringView text);
+
+  bool showDirectory(const DirectoryQuery &query);
+  void leaveDirectory();
+  void handleListing();
+  void renderListing(const DirectoryQuery &query);
+  bool enterSelectedDirectory();
+  bool goToParent();
+
+  enum class ResultMode { Recent, Directory, IndexedSearch };
 
   using Watcher = QFutureWatcher<std::vector<IndexerFileResult>>;
   using RecentWatcher = QFutureWatcher<std::vector<std::filesystem::path>>;
+  using ListingWatcher = QFutureWatcher<file_browser::Listing>;
 
   static constexpr int RECENT_FILES_LIMIT = 50;
 
@@ -71,9 +94,16 @@ private:
   QTimer m_debounce;
   Watcher m_pendingResults;
   RecentWatcher m_pendingRecent;
+  ListingWatcher m_pendingListing;
   QString m_lastSearchText;
   QMimeDatabase m_mimeDb;
   ResultMode m_resultMode = ResultMode::Recent;
+
+  file_browser::Listing m_listing;
+  std::optional<std::filesystem::path> m_listedDirectory;
+  std::optional<std::filesystem::path> m_pendingDirectory;
+  std::optional<std::filesystem::path> m_pendingSelection;
+  int m_selectedItem = -1;
 
   bool m_hasDetail = false;
   QString m_detailName;

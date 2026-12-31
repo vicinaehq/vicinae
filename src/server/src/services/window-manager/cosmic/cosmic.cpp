@@ -111,7 +111,10 @@ constexpr zcosmic_toplevel_handle_v1_listener COSMIC_TOPLEVEL_LISTENER = {
 // only sent to clients binding version 1, which we never do
 void cosmicInfoToplevel(void *, zcosmic_toplevel_info_v1 *, zcosmic_toplevel_handle_v1 *) {}
 void cosmicInfoFinished(void *, zcosmic_toplevel_info_v1 *) {}
-void cosmicInfoDone(void *, zcosmic_toplevel_info_v1 *) {}
+
+void cosmicInfoDone(void *data, zcosmic_toplevel_info_v1 *) {
+  static_cast<Cosmic::WindowManager *>(data)->handleInfoDone();
+}
 
 constexpr zcosmic_toplevel_info_v1_listener COSMIC_INFO_LISTENER = {
     .toplevel = cosmicInfoToplevel,
@@ -157,22 +160,23 @@ void Window::setState(wl_array *state) {
 
   auto values =
       std::span(static_cast<const std::uint32_t *>(state->data), state->size / sizeof(std::uint32_t));
-  auto next = decodeToplevelState(values);
+  m_pendingState = decodeToplevelState(values);
+}
 
-  if (next == m_state) return;
-
-  bool const activationChanged = next.activated != m_state.activated;
-  m_state = next;
-
-  if (activationChanged) { emit m_manager->focusChanged(); }
-  emit m_manager->windowsChanged();
+bool Window::applyPendingState() {
+  if (m_pendingState == m_state) return false;
+  m_state = m_pendingState;
+  return true;
 }
 
 void Window::setGeometry(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) {
   m_bounds = AbstractWindowManager::WindowBounds{.x = x, .y = y, .width = width, .height = height};
 }
 
-void Window::handleDone() { emit m_manager->windowsChanged(); }
+void Window::handleDone() {
+  // Foreign metadata can arrive independently. State changes wait for the cross-window info.done.
+  if (m_pendingState == m_state) { emit m_manager->windowsChanged(); }
+}
 
 void Window::handleClosed() {
   if (m_closed) return;
@@ -293,6 +297,25 @@ void WindowManager::handleToplevel(ext_foreign_toplevel_handle_v1 *toplevel) {
   if (cosmic) { zcosmic_toplevel_handle_v1_add_listener(cosmic, &COSMIC_TOPLEVEL_LISTENER, window.get()); }
 
   m_windows.emplace_back(std::move(window));
+}
+
+void WindowManager::handleInfoDone() {
+  bool activationChanged = false;
+  bool statesChanged = false;
+
+  for (const auto &window : m_windows) {
+    auto *cosmicWindow = dynamic_cast<Window *>(window.get());
+    if (!cosmicWindow) continue;
+
+    bool const wasActive = cosmicWindow->isActivated();
+    if (!cosmicWindow->applyPendingState()) continue;
+
+    statesChanged = true;
+    activationChanged |= wasActive != cosmicWindow->isActivated();
+  }
+
+  if (activationChanged) { emit focusChanged(); }
+  if (statesChanged) { emit windowsChanged(); }
 }
 
 void WindowManager::handleCapabilities(wl_array *capabilities) {

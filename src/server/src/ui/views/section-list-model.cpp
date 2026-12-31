@@ -195,6 +195,14 @@ void SectionListModel::startDrag(int index, QObject *dragSource) {
   DragUtils::startDrag(dragSource, source->dragMimeData(itemIdx), source->itemIcon(itemIdx));
 }
 
+bool SectionListModel::selectItem(const QString &id) {
+  int const index = indexOfItemId(id);
+  if (index < 0) return false;
+
+  setSelectedIndex(index);
+  return true;
+}
+
 void SectionListModel::refreshActionPanel() { setSelectedIndex(m_selectedIndex); }
 
 void SectionListModel::activateSelected() { m_scope.executePrimaryAction(); }
