@@ -1,4 +1,5 @@
 #include <QAbstractItemModelTester>
+#include <QFile>
 #include <QImage>
 #include <QPersistentModelIndex>
 #include <QSignalSpy>
@@ -10,6 +11,7 @@
 #include <glaze/json.hpp>
 #include "services/ai/acp/acp-content.hpp"
 #include "services/ai/acp/acp-config.hpp"
+#include "services/ai-commands/ai-command-store.hpp"
 #include "builtins/ai/chat-conversation-model.hpp"
 #include "ui/quick/document-match-geometry.hpp"
 #include "ui/quick/document-text-images.hpp"
@@ -72,6 +74,46 @@ private slots:
     QVERIFY(!AI::acp::reasoningOptions(options));
     options.pop_back();
     QVERIFY(!AI::acp::reasoningOptions(options));
+  }
+
+  void aiCommandReasoningEffortSurvivesEditsAndDuplication() {
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath(QStringLiteral("commands.json"));
+    QFile legacy(path);
+    QVERIFY(legacy.open(QIODevice::WriteOnly));
+    QVERIFY(
+        legacy.write(
+            R"({"commands":[{"id":"old","name":"Original","model":"codex:test","prompt":"Test","output":"copy"}]})") >
+        0);
+    legacy.close();
+
+    AiCommandStore store(path.toStdString());
+    const auto *old = store.find("old");
+    QVERIFY(old);
+    QVERIFY(!old->reasoningEffort);
+    auto edited = *old;
+    edited.reasoningEffort = "xhigh";
+    QVERIFY(store.update(edited));
+    edited.name = "Duplicate";
+    edited.output = AiCommandStore::Output::Chat;
+    const auto copyId = store.add(edited);
+    AiCommandStore reloaded(path.toStdString());
+    const auto *original = reloaded.find("old");
+    const auto *copy = reloaded.find(copyId);
+    QVERIFY(original && copy);
+    QCOMPARE(original->output, AiCommandStore::Output::Copy);
+    QCOMPARE(copy->output, AiCommandStore::Output::Chat);
+    for (const auto *command : {original, copy})
+      QCOMPARE(command->reasoningEffort.value(), "xhigh");
+
+    auto reset = *copy;
+    reset.reasoningEffort.reset();
+    QVERIFY(reloaded.update(reset));
+    AiCommandStore saved(path.toStdString());
+    QVERIFY(saved.find(copyId));
+    QVERIFY(!saved.find(copyId)->reasoningEffort);
+    QCOMPARE(saved.find("old")->reasoningEffort.value(), "xhigh");
   }
 
   void attachmentsStayInTranscriptOrder() {

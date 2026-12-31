@@ -223,6 +223,7 @@ void Agent::complete() {
 
   ChatCompletionPayload payload{.thinking = m_options.thinking,
                                 .reasoningEffort = m_options.reasoningEffort,
+                                .reasoningEffortPreset = m_options.reasoningEffortPreset,
                                 .maxOutputTokens = m_options.maxOutputTokens,
                                 .oneShot = m_options.oneShot};
   payload.messages.reserve(m_messages.size() + 1);

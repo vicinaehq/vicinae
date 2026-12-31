@@ -50,6 +50,7 @@ public:
     std::vector<std::string> tools;
     ThinkingMode thinking = ThinkingMode::Medium;
     std::optional<std::string> reasoningEffort;
+    bool reasoningEffortPreset = false;
     int maxSteps = 16;
     std::optional<int> maxOutputTokens;
     bool oneShot = false;

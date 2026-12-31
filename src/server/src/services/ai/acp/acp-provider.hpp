@@ -59,6 +59,7 @@ public:
   ModelList listModels(const ListModelFilters &filters = {}) const override;
   void prepareReasoning(std::string_view modelId) override;
   std::optional<ReasoningOptions> reasoningOptions(std::string_view modelId) const override;
+  bool reasoningDiscovered(std::string_view modelId) const override;
   std::optional<Model> findBestModel(Capabilities caps,
                                      Preference preference = Preference::None) const override;
 

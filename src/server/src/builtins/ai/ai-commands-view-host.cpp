@@ -52,6 +52,17 @@ std::optional<ListItemDetail> AiCommandsViewHost::displayDetail(const ItemType &
       {QStringLiteral("label"), tr("Model")},
       {QStringLiteral("value"), modelName(command).value_or(tr("Unavailable"))},
   });
+  if (command.reasoningEffort) {
+    const auto ref = AI::ModelRef::fromString(command.model);
+    const auto *provider = ref ? context()->services->ai()->getProviderById(ref->provider) : nullptr;
+    if (const auto options = provider ? provider->reasoningOptions(ref->id) : std::nullopt) {
+      const auto choice =
+          std::ranges::find(options->choices, *command.reasoningEffort, &AI::ReasoningChoice::id);
+      if (choice != options->choices.end())
+        meta.append(QVariantMap{{QStringLiteral("label"), tr("Reasoning effort")},
+                                {QStringLiteral("value"), QString::fromStdString(choice->name)}});
+    }
+  }
   meta.append(QVariantMap{
       {QStringLiteral("label"), tr("Output")},
       {QStringLiteral("value"), AiCommands::outputLabel(command.output)},

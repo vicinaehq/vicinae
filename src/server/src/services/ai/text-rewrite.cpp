@@ -1,12 +1,17 @@
 #include "text-rewrite.hpp"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <format>
+#include <string_view>
 #include "services/ai/ai-service.hpp"
 
 namespace {
 
 constexpr auto REWRITE_TIMEOUT = std::chrono::seconds(30);
+// A reasoning effort chosen for the request can keep the model thinking for minutes.
+constexpr auto REASONING_REWRITE_TIMEOUT = std::chrono::minutes(3);
+constexpr auto QUICK_EFFORTS = std::to_array<std::string_view>({"none", "minimal", "low"});
 constexpr qsizetype MIN_OUTPUT_TOKENS = 1024;
 
 QString cleanOutput(const std::string &output, const std::optional<std::string> &tag) {
@@ -24,11 +29,19 @@ QString cleanOutput(const std::string &output, const std::optional<std::string> 
 
 TextRewrite::TextRewrite(AI::Service &ai, QObject *parent) : QObject(parent), m_ai(ai) {
   m_timeout.setSingleShot(true);
-  m_timeout.setInterval(REWRITE_TIMEOUT);
   connect(&m_timeout, &QTimer::timeout, this, [this] { fail(tr("The model took too long to respond.")); });
 }
 
 TextRewrite::~TextRewrite() { abort(); }
+
+bool TextRewrite::thinksLonger(const AI::ModelRef &model, const std::optional<std::string> &effort) const {
+  if (!effort || std::ranges::contains(QUICK_EFFORTS, *effort)) return false;
+  auto *provider = m_ai.getProviderById(model.provider);
+  if (!provider || !provider->reasoningDiscovered(model.id)) return true;
+  // The provider drops a preset it does not offer, and the request runs without it.
+  const auto options = provider->reasoningOptions(model.id);
+  return options && options->offers(*effort);
+}
 
 void TextRewrite::start(const Request &request) {
   abort();
@@ -58,6 +71,8 @@ void TextRewrite::start(const Request &request) {
 
   const auto inputSize = static_cast<qsizetype>(request.prompt.size());
   AI::ChatCompletionPayload payload{.thinking = AI::ThinkingMode::None,
+                                    .reasoningEffort = request.reasoningEffort,
+                                    .reasoningEffortPreset = request.reasoningEffort.has_value(),
                                     .maxOutputTokens = std::max(MIN_OUTPUT_TOKENS, 2 * inputSize),
                                     .oneShot = true};
   payload.messages.reserve(2);
@@ -82,7 +97,9 @@ void TextRewrite::start(const Request &request) {
           [this](const std::string &reason) { fail(QString::fromStdString(reason)); });
   connect(m_stream.get(), &AI::AbstractChatCompletionStream::finished, this, &TextRewrite::complete);
 
-  m_timeout.start();
+  m_timeout.start(thinksLonger(*ref, request.reasoningEffort)
+                      ? std::chrono::milliseconds(REASONING_REWRITE_TIMEOUT)
+                      : std::chrono::milliseconds(REWRITE_TIMEOUT));
   if (const auto stream = m_stream; !stream->start() && m_running) fail(tr("Could not start the rewrite."));
 }
 

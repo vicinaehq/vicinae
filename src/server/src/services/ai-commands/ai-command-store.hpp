@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -30,6 +31,7 @@ public:
     std::string prompt;
     std::string model;
     Output output = Output::Paste;
+    std::optional<std::string> reasoningEffort;
     std::uint64_t createdAt = 0;
     std::uint64_t updatedAt = 0;
   };
