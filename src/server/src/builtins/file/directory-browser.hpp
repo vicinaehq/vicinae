@@ -18,7 +18,6 @@ struct Entry {
   std::filesystem::path path;
   std::string name;
   bool isDirectory = false;
-  bool isHidden = false;
 };
 
 struct Listing {
@@ -44,9 +43,6 @@ Listing listDirectory(const std::filesystem::path &dir, std::size_t maxEntries =
  */
 std::vector<std::size_t> filterEntries(std::span<const Entry> entries, std::string_view query,
                                        std::optional<vicinae::FileCategory> category = std::nullopt);
-
-/** UTF-8 representation of a path, regardless of the platform's native encoding. */
-std::string toUtf8(const std::filesystem::path &path);
 
 } // namespace file_browser
 

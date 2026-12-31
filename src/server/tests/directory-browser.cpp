@@ -73,7 +73,6 @@ Entry makeEntry(std::string name, bool isDirectory = false) {
   Entry entry;
   entry.path = fs::path("/virtual") / name;
   entry.isDirectory = isDirectory;
-  entry.isHidden = name.starts_with('.');
   entry.name = std::move(name);
   return entry;
 }
@@ -206,20 +205,6 @@ TEST_CASE("listDirectory survives a symlink loop", "[list-directory]") {
   CHECK(namesOf(listing) == Names{"loop"});
 }
 #endif
-
-TEST_CASE("listDirectory flags dotfiles as hidden", "[list-directory]") {
-  TempDir tmp;
-  tmp.touch(".env");
-  tmp.mkdir(".git");
-  tmp.touch("visible.txt");
-
-  auto const listing = listDirectory(tmp.path());
-
-  REQUIRE(listing.entries.size() == 3);
-  for (auto &&entry : listing.entries) {
-    CHECK(entry.isHidden == entry.name.starts_with('.'));
-  }
-}
 
 TEST_CASE("listDirectory truncates very large directories", "[list-directory]") {
   TempDir tmp;

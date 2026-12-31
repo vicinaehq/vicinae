@@ -274,8 +274,7 @@ void SearchFilesViewHost::handleListing() {
 
 void SearchFilesViewHost::renderListing(const DirectoryQuery &query) {
   auto const category = selectedCategory();
-  auto const indexes =
-      file_browser::filterEntries(m_listing.entries, file_browser::toUtf8(query.name), category);
+  auto const indexes = file_browser::filterEntries(m_listing.entries, query.name.string(), category);
   auto paths = indexes | std::views::transform([this](std::size_t i) { return m_listing.entries[i].path; }) |
                std::ranges::to<std::vector>();
 

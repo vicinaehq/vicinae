@@ -2,26 +2,10 @@
 #include <algorithm>
 #include <cctype>
 #include <functional>
-#include <QtGlobal>
-
-#ifdef Q_OS_WIN
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#endif
 
 namespace fs = std::filesystem;
 
 namespace file_browser {
-
-std::string toUtf8(const fs::path &path) {
-  auto const str = path.u8string();
-  return {str.begin(), str.end()};
-}
 
 namespace {
 
@@ -35,16 +19,6 @@ bool entryLess(const Entry &a, const Entry &b) {
   if (lessIgnoreCase(a.name, b.name)) return true;
   if (lessIgnoreCase(b.name, a.name)) return false;
   return a.name < b.name;
-}
-
-bool isHiddenEntry([[maybe_unused]] const fs::path &path, std::string_view name) {
-  if (name.starts_with('.')) return true;
-#ifdef Q_OS_WIN
-  auto const attributes = GetFileAttributesW(path.c_str());
-  return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_HIDDEN) != 0;
-#else
-  return false;
-#endif
 }
 
 std::string_view trim(std::string_view text) {
@@ -90,9 +64,8 @@ Listing listDirectory(const fs::path &dir, std::size_t maxEntries) {
 
     Entry entry;
     entry.path = dirEntry.path();
-    entry.name = toUtf8(entry.path.filename());
+    entry.name = entry.path.filename().string();
     entry.isDirectory = isDirectory;
-    entry.isHidden = isHiddenEntry(entry.path, entry.name);
     listing.entries.emplace_back(std::move(entry));
 
     it.increment(ec);
@@ -112,7 +85,7 @@ std::vector<std::size_t> filterEntries(std::span<const Entry> entries, std::stri
   bool const includeHidden = text.starts_with('.');
 
   auto const accepts = [&](const Entry &entry) {
-    if (entry.isHidden && !includeHidden) return false;
+    if (entry.name.starts_with('.') && !includeHidden) return false;
     if (category && vicinae::fileCategoryFor(entry.path, entry.isDirectory) != *category) return false;
     return true;
   };
