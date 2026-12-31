@@ -4,7 +4,6 @@
 #include "ui/views/view-utils.hpp"
 #include "service-registry.hpp"
 #include "services/clipboard/clipboard-service.hpp"
-#include "services/paste/paste-service.hpp"
 #include "utils/utils.hpp"
 #include "vicinae.hpp"
 #include <QCoreApplication>
@@ -101,10 +100,7 @@ void ClipboardHistoryViewHost::initialize() {
 
   m_controller = new ClipboardHistoryController(m_clipman, this);
 
-  const auto defaultAction = command()->preferences<ClipboardHistoryPreferences>().defaultAction;
-  m_section.setDefaultAction(context()->services->pasteService()->supportsPaste()
-                                 ? defaultAction
-                                 : ClipboardHistorySection::DefaultAction::Copy);
+  m_section.setDefaultAction(command()->preferences<ClipboardHistoryPreferences>().defaultAction);
 
   setSearchPlaceholderText(tr("Browse clipboard history..."));
 
