@@ -32,8 +32,12 @@ signals:
   void eventsChanged();
 
 private:
+  friend class CalendarServiceTest;
+  void onTick();
+
   std::unique_ptr<AbstractCalendarProvider> m_provider;
   QTimer m_tickTimer;
   QTimer m_refreshTimer;
   bool m_enabled = false;
+  bool m_hadPermission = false;
 };

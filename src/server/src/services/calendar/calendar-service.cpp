@@ -30,15 +30,15 @@ CalendarService::CalendarService(std::unique_ptr<AbstractCalendarProvider> provi
                                  QObject *parent)
     : QObject(parent), m_provider(std::move(provider)) {
   if (m_provider) {
-    connect(m_provider.get(), &AbstractCalendarProvider::eventsChanged, this,
-            &CalendarService::eventsChanged);
+    connect(m_provider.get(), &AbstractCalendarProvider::eventsChanged, this, [this]() {
+      m_hadPermission = hasPermission();
+      emit eventsChanged();
+    });
   }
 
   using namespace std::chrono_literals;
   m_tickTimer.setInterval(60s);
-  connect(&m_tickTimer, &QTimer::timeout, this, [this]() {
-    if (m_enabled && m_provider && m_provider->hasPermission()) { emit eventsChanged(); }
-  });
+  connect(&m_tickTimer, &QTimer::timeout, this, &CalendarService::onTick);
 
   m_refreshTimer.setInterval(15min);
   connect(&m_refreshTimer, &QTimer::timeout, this, [this]() {
@@ -46,6 +46,21 @@ CalendarService::CalendarService(std::unique_ptr<AbstractCalendarProvider> provi
   });
 
   setEnabled(enabled);
+}
+
+void CalendarService::onTick() {
+  if (!m_enabled || !m_provider) return;
+  const bool permitted = m_provider->hasPermission();
+  if (permitted) {
+    if (!m_hadPermission) {
+      m_hadPermission = true;
+      m_provider->refresh();
+    } else {
+      emit eventsChanged();
+    }
+  } else {
+    m_hadPermission = false;
+  }
 }
 
 bool CalendarService::isSupported() const { return m_provider && m_provider->isSupported(); }
@@ -57,10 +72,12 @@ void CalendarService::setEnabled(bool enabled) {
   if (!isSupported()) return;
 
   if (m_enabled) {
+    m_hadPermission = m_provider->hasPermission();
     m_tickTimer.start();
     m_refreshTimer.start();
     m_provider->requestPermissionAndRefresh();
   } else {
+    m_hadPermission = false;
     m_tickTimer.stop();
     m_refreshTimer.stop();
     emit eventsChanged();

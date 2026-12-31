@@ -215,6 +215,7 @@ void GeneralSettingsModel::setCalendarMaxEvents(const QString &v) {
   }
   const int clamped = std::clamp(n, 1, 20);
   cfgManager().mergeWithUser({.calendar = config::Partial<config::Calendar>{.maxEvents = clamped}});
+  if (clamped != n) emit configChanged();
 }
 
 bool GeneralSettingsModel::calendarHideAllDay() const { return cfg().calendar.hideAllDay; }

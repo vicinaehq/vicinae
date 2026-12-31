@@ -210,6 +210,31 @@ private slots:
     QVERIFY(service.upcomingEvents().empty());
     QCOMPARE(spy.count(), 2);
   }
+
+  void refreshesImmediatelyWhenPermissionTransitionsToGranted() {
+    auto provider = std::make_unique<FakeCalendarProvider>();
+    auto *raw = provider.get();
+    raw->permitted = false;
+
+    CalendarService service(std::move(provider), true);
+    QSignalSpy spy(&service, &CalendarService::eventsChanged);
+    QCOMPARE(raw->refreshCount, 0);
+
+    // Tick while still denied does nothing
+    service.onTick();
+    QCOMPARE(raw->refreshCount, 0);
+    QCOMPARE(spy.count(), 0);
+
+    // User grants permission in System Settings: next tick triggers refresh()
+    raw->permitted = true;
+    service.onTick();
+    QCOMPARE(raw->refreshCount, 1);
+
+    // Subsequent tick while already permitted only emits eventsChanged()
+    service.onTick();
+    QCOMPARE(raw->refreshCount, 1);
+    QCOMPARE(spy.count(), 1);
+  }
 };
 
 QTEST_GUILESS_MAIN(CalendarServiceTest)
