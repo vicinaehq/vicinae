@@ -30,6 +30,8 @@ NavigationController::NavigationController(ApplicationContext &ctx) : m_ctx(ctx)
   m_popToRootTimer.setSingleShot(true);
   m_popToRootTimer.setTimerType(Qt::PreciseTimer);
   connect(&m_popToRootTimer, &QTimer::timeout, this, &NavigationController::popToRootWhileClosed);
+  m_deferredCloseTimer.setSingleShot(true);
+  connect(&m_deferredCloseTimer, &QTimer::timeout, this, [this] { closeWindow(m_deferredCloseOptions); });
 }
 
 bool NavigationController::eventFilter(QObject *object, QEvent *event) {
@@ -383,7 +385,8 @@ void NavigationController::popToRootWhileClosed() {
 }
 
 void NavigationController::closeWindow(const CloseWindowOptions &settings, std::chrono::milliseconds delay) {
-  QTimer::singleShot(delay, [this, settings]() { closeWindow(settings); });
+  m_deferredCloseOptions = settings;
+  m_deferredCloseTimer.start(delay);
 }
 
 void NavigationController::closeWindow(const CloseWindowOptions &settings) {
@@ -611,6 +614,8 @@ void NavigationController::notifyActionPanelChanged(const BaseView *caller) {
 size_t NavigationController::viewStackSize() const { return m_views.size(); }
 
 void NavigationController::showWindow() {
+  // a show request supersedes a close that was scheduled before it
+  m_deferredCloseTimer.stop();
   if (m_windowOpened) return;
   m_popToRootTimer.stop();
   if (auto popToRoot = m_pendingPopToRoot) {
