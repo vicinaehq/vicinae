@@ -86,6 +86,87 @@ Flickable {
         }
 
         SettingsSectionLabel {
+            visible: root.model.calendarSupported
+            text: qsTr("Calendar")
+            Layout.topMargin: 24
+            Layout.bottomMargin: 10
+        }
+
+        SettingsGroup {
+            visible: root.model.calendarSupported
+
+            SettingsRow {
+                label: qsTr("Show upcoming events in root search")
+                description: qsTr("Display an Up Next section with your upcoming macOS Calendar events when the search bar is empty.")
+                SettingsToggle {
+                    checked: root.model.calendarShowInRoot
+                    onToggled: checked => root.model.calendarShowInRoot = checked
+                }
+            }
+
+            SettingsRow {
+                visible: root.model.calendarShowInRoot && !root.model.calendarHasPermission
+                label: qsTr("Calendar access required")
+                description: qsTr("Grant Vicinae permission to read your calendars in macOS Privacy & Security settings.")
+                ViciButton {
+                    width: parent.width
+                    text: qsTr("Open System Settings")
+                    variant: "secondary"
+                    radius: 8
+                    onClicked: root.model.openCalendarPermissions()
+                }
+            }
+
+            SettingsRow {
+                label: qsTr("Max upcoming events")
+                description: qsTr("Number of upcoming events to preview in root search (1–20).")
+                enabled: root.model.calendarShowInRoot
+                opacity: enabled ? 1 : 0.4
+                FormTextInput {
+                    width: parent.width
+                    releaseFocusOnAccept: true
+                    text: root.model.calendarMaxEvents
+                    placeholder: qsTr("e.g. 3")
+                    onAccepted: root.model.calendarMaxEvents = text
+                    onEditingChanged: {
+                        if (!editing)
+                            root.model.calendarMaxEvents = text;
+                    }
+                }
+            }
+
+            SettingsRow {
+                label: qsTr("Hide all-day events")
+                description: qsTr("Exclude all-day events from the Up Next root search preview.")
+                enabled: root.model.calendarShowInRoot
+                opacity: enabled ? 1 : 0.4
+                SettingsToggle {
+                    checked: root.model.calendarHideAllDay
+                    onToggled: checked => root.model.calendarHideAllDay = checked
+                }
+            }
+
+            SettingsRow {
+                label: qsTr("Excluded calendars")
+                description: qsTr("Comma-separated calendar names to hide from Up Next (e.g. Birthdays, Holidays).")
+                showSeparator: false
+                enabled: root.model.calendarShowInRoot
+                opacity: enabled ? 1 : 0.4
+                FormTextInput {
+                    width: parent.width
+                    releaseFocusOnAccept: true
+                    text: root.model.calendarExcludedCalendars
+                    placeholder: qsTr("e.g. Birthdays, Holidays")
+                    onAccepted: root.model.calendarExcludedCalendars = text
+                    onEditingChanged: {
+                        if (!editing)
+                            root.model.calendarExcludedCalendars = text;
+                    }
+                }
+            }
+        }
+
+        SettingsSectionLabel {
             text: qsTr("Language")
             Layout.topMargin: 24
             Layout.bottomMargin: 10

@@ -52,9 +52,9 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Vicinae uses Apple Events to list and run your Apple Shortcuts, empty the Trash through Finder, and perform system power actions such as restart, shut down, and log out.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Vicinae extensions can read and manage your calendar events.</string>
+	<string>Vicinae and its extensions can read your calendar events to show upcoming meetings and manage events.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Vicinae extensions can read and manage your calendar events.</string>
+	<string>Vicinae and its extensions can read your calendar events to show upcoming meetings and manage events.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Vicinae extensions can read and manage your reminders.</string>
 	<key>NSRemindersUsageDescription</key>

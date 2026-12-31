@@ -15,6 +15,13 @@ class GeneralSettingsModel : public QObject {
   Q_PROPERTY(bool inputServerEnabled READ inputServerEnabled WRITE setInputServerEnabled NOTIFY configChanged)
   Q_PROPERTY(bool trayEnabled READ trayEnabled WRITE setTrayEnabled NOTIFY configChanged)
   Q_PROPERTY(bool showUpdateNotice READ showUpdateNotice WRITE setShowUpdateNotice NOTIFY configChanged)
+  Q_PROPERTY(bool calendarSupported READ calendarSupported CONSTANT)
+  Q_PROPERTY(bool calendarHasPermission READ calendarHasPermission NOTIFY configChanged)
+  Q_PROPERTY(bool calendarShowInRoot READ calendarShowInRoot WRITE setCalendarShowInRoot NOTIFY configChanged)
+  Q_PROPERTY(QString calendarMaxEvents READ calendarMaxEvents WRITE setCalendarMaxEvents NOTIFY configChanged)
+  Q_PROPERTY(bool calendarHideAllDay READ calendarHideAllDay WRITE setCalendarHideAllDay NOTIFY configChanged)
+  Q_PROPERTY(QString calendarExcludedCalendars READ calendarExcludedCalendars WRITE
+                 setCalendarExcludedCalendars NOTIFY configChanged)
   Q_PROPERTY(bool closeOnFocusLoss READ closeOnFocusLoss WRITE setCloseOnFocusLoss NOTIFY configChanged)
   Q_PROPERTY(bool closeOnEscape READ closeOnEscape WRITE setCloseOnEscape NOTIFY configChanged)
   Q_PROPERTY(bool considerPreedit READ considerPreedit WRITE setConsiderPreedit NOTIFY configChanged)
@@ -112,6 +119,17 @@ public:
   void setTrayEnabled(bool v);
   bool showUpdateNotice() const;
   void setShowUpdateNotice(bool v);
+  bool calendarSupported() const;
+  bool calendarHasPermission() const;
+  bool calendarShowInRoot() const;
+  void setCalendarShowInRoot(bool v);
+  QString calendarMaxEvents() const;
+  void setCalendarMaxEvents(const QString &v);
+  bool calendarHideAllDay() const;
+  void setCalendarHideAllDay(bool v);
+  QString calendarExcludedCalendars() const;
+  void setCalendarExcludedCalendars(const QString &v);
+  Q_INVOKABLE void openCalendarPermissions();
   QString fontSize() const;
   void setFontSize(const QString &v);
 

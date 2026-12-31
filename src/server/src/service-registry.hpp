@@ -39,6 +39,7 @@ class ShortcutInhibitManager;
 class InputSourceService;
 class FileChooserService;
 class NewsService;
+class CalendarService;
 class PasteService;
 class AbstractSelectionService;
 class TelemetryService;
@@ -106,6 +107,7 @@ public:
   AbstractSelectionService *selectionService() const;
   FileChooserService *fileChooserService() const;
   NewsService *newsService() const;
+  CalendarService *calendarService() const;
   WindowMaterialManager *windowMaterialManager() const;
   ShortcutInhibitManager *shortcutInhibitManager() const;
   InputSourceService *inputSource() const;
@@ -161,6 +163,7 @@ public:
   void setSelectionService(std::unique_ptr<AbstractSelectionService> service);
   void setFileChooserService(std::unique_ptr<FileChooserService> service);
   void setNewsService(std::unique_ptr<NewsService> service);
+  void setCalendarService(std::unique_ptr<CalendarService> service);
   void setWindowMaterialManager(std::unique_ptr<WindowMaterialManager> manager);
   void setShortcutInhibitManager(std::unique_ptr<ShortcutInhibitManager> manager);
   void setInputSource(std::unique_ptr<InputSourceService> service);
@@ -215,6 +218,7 @@ private:
   std::unique_ptr<AbstractSelectionService> m_selectionService;
   std::unique_ptr<FileChooserService> m_fileChooserService;
   std::unique_ptr<NewsService> m_newsService;
+  std::unique_ptr<CalendarService> m_calendarService;
   std::unique_ptr<WindowMaterialManager> m_windowMaterialManager;
   std::unique_ptr<ShortcutInhibitManager> m_shortcutInhibitManager;
   std::unique_ptr<InputSourceService> m_inputSource;

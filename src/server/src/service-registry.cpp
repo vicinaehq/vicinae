@@ -44,6 +44,7 @@
 #include "services/paste/paste-service.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
 #include "services/news/news-service.hpp"
+#include "services/calendar/calendar-service.hpp"
 #include "services/ai/ai-service.hpp"
 #include "services/ai/background-queue.hpp"
 #include "services/ai/tool-registry.hpp"
@@ -262,6 +263,12 @@ void ServiceRegistry::setFileChooserService(std::unique_ptr<FileChooserService> 
 
 void ServiceRegistry::setNewsService(std::unique_ptr<NewsService> service) {
   m_newsService = std::move(service);
+}
+
+CalendarService *ServiceRegistry::calendarService() const { return m_calendarService.get(); }
+
+void ServiceRegistry::setCalendarService(std::unique_ptr<CalendarService> service) {
+  m_calendarService = std::move(service);
 }
 
 void ServiceRegistry::setWindowMaterialManager(std::unique_ptr<WindowMaterialManager> service) {

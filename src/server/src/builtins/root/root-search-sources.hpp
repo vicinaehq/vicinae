@@ -4,6 +4,7 @@
 #include "services/calculator-service/abstract-calculator-backend.hpp"
 #include "services/files-service/abstract-file-indexer.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
+#include "services/calendar/calendar-service.hpp"
 #include "services/update/update-service.hpp"
 #include "utils/color.hpp"
 #include <QCoreApplication>
@@ -178,6 +179,26 @@ public:
 
 private:
   std::vector<const NewsItem *> m_items;
+};
+
+class RootCalendarSection : public SectionSource {
+  Q_DECLARE_TR_FUNCTIONS(RootCalendarSection)
+public:
+  QString sectionName() const override { return tr("Up Next"); }
+  int count() const override { return static_cast<int>(m_events.size()); }
+  QString itemId(int i) const override;
+  QString itemTitle(int i) const override;
+  QString itemSubtitle(int i) const override;
+  std::optional<ImageURL> itemIcon(int i) const override;
+  QVariant customData(int i, int role) const override;
+  QHash<int, QByteArray> customRoleNames() const override;
+  QHash<int, QVariant> customRoleDefaults() const override;
+  std::unique_ptr<ActionPanelState> actionPanel(int i) const override;
+
+  void setEvents(std::vector<CalendarEvent> events) { m_events = std::move(events); }
+
+private:
+  std::vector<CalendarEvent> m_events;
 };
 
 class RootFavoritesSection : public RootItemSection {
