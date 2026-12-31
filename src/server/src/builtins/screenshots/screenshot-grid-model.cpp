@@ -35,7 +35,7 @@ std::optional<ImageURL> ScreenshotGridSource::itemIcon(int i) const {
   if (item.kind == Screenshot::Kind::Recording) {
     return ImageURL::fileThumbnail(item.path).withFallback(ImageURL::builtin(BuiltinIcon::Video));
   }
-  return ImageURL::local(item.path);
+  return ImageURL::fileThumbnail(item.path).withFallback(ImageURL::local(item.path));
 }
 
 std::unique_ptr<QMimeData> ScreenshotGridSource::dragMimeData(int i) const {

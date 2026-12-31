@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <filesystem>
 #include "services/screenshots/abstract-screenshot-provider.hpp"
 
 class ScreenshotService : public QObject {
@@ -8,6 +9,7 @@ class ScreenshotService : public QObject {
 
 signals:
   void refreshed();
+  void itemsChanged();
   void loadingChanged();
 
 public:
@@ -20,7 +22,12 @@ public:
   void refresh();
 
 private:
+  void setItems(std::vector<Screenshot> items);
+  void mergeItems(std::vector<Screenshot> items);
+  void replaceDirectory(const std::filesystem::path &directory, std::vector<Screenshot> items);
+
   AbstractScreenshotProvider *m_provider = nullptr;
   ScreenshotResult m_result;
   bool m_loading = false;
+  bool m_refreshPending = false;
 };
