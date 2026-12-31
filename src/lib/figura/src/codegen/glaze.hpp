@@ -9,6 +9,10 @@
 #include <ranges>
 
 constexpr const auto GLAZE_COMMON = R"(
+struct JsonWriteOptions : glz::opts {
+  bool escape_control_characters = true;
+};
+
 struct JsonRpcRequest {
   std::string jsonrpc;
   std::string method;
@@ -125,7 +129,7 @@ public:
 
   template <typename T, typename U>
   void request(std::string_view method, const U &params, std::function<void(Result<T>)> cb) {
-    if (auto const error = glz::write_json(params, m_buf)) {
+    if (auto const error = glz::write<JsonWriteOptions{}>(params, m_buf)) {
       cb(std::unexpected(glz::format_error(error)));
       return;
     }
@@ -178,7 +182,7 @@ public:
   }
 
   std::expected<void, std::string> sendMessage(const IncomingJsonRpcMessage &msg) {
-    if (auto const res = glz::write_json(msg, m_buf)) { return std::unexpected(glz::format_error(res)); }
+    if (auto const res = glz::write<JsonWriteOptions{}>(msg, m_buf)) { return std::unexpected(glz::format_error(res)); }
 
     m_transport.send(m_buf);
     return {};
@@ -188,7 +192,7 @@ private:
   template <typename T>
   void reply(int id, const T &result) {
     std::string resultBuf;
-    if (auto const error = glz::write_json(result, resultBuf)) {
+    if (auto const error = glz::write<JsonWriteOptions{}>(result, resultBuf)) {
       replyError(id, glz::format_error(error));
       return;
     }
@@ -202,7 +206,7 @@ private:
 
   void sendResponse(const OutgoingJsonRpcMessage &msg) {
     std::string buf;
-    if (glz::write_json(msg, buf)) return;
+    if (glz::write<JsonWriteOptions{}>(msg, buf)) return;
     m_transport.send(buf);
   }
 
@@ -226,7 +230,7 @@ class RpcTransport {
 		void notify(std::string_view method, const T& params) {
 			std::string paramsBuf;
 			{
-			[[maybe_unused]] auto res = glz::write_json(params, paramsBuf);
+			[[maybe_unused]] auto res = glz::write<JsonWriteOptions{}>(params, paramsBuf);
 			}
 
 			send(JsonRpcNotification{
@@ -240,7 +244,7 @@ class RpcTransport {
 		void reply(int id, const T& result) {
 			std::string resultBuf;
 			{
-			[[maybe_unused]] auto res = glz::write_json(result, resultBuf);
+			[[maybe_unused]] auto res = glz::write<JsonWriteOptions{}>(result, resultBuf);
 			}
 
 			send(JsonRpcResponse{
@@ -257,7 +261,7 @@ class RpcTransport {
 	private:
 		void send(const OutgoingJsonRpcMessage& msg) {
 			std::string buf;
-			[[maybe_unused]] auto res = glz::write_json(msg, buf);
+			[[maybe_unused]] auto res = glz::write<JsonWriteOptions{}>(msg, buf);
 			m_transport.send(buf);
 		}
 
