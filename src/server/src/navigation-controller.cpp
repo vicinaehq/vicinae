@@ -715,6 +715,8 @@ bool NavigationController::activateEntrypoint(const EntrypointId &id,
     if (topView() != previousTop && !initialOpenState) {
       setInstantDismiss();
       setBackButtonVisibility(false);
+      // The timeout may have expired during the launch: don't let showWindow() pop the new view.
+      m_pendingPopToRoot.reset();
       showWindow();
     }
     return true;
