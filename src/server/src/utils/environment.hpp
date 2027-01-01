@@ -129,6 +129,20 @@ inline QStringList fallbackIconSearchPaths() {
   return list;
 }
 
+/**
+ * Adds every XDG icons dir, even missing ones: Qt drops the dirs that don't exist yet, which would
+ * hide those created later, such as the flatpak exports after a first install.
+ */
+inline QStringList withXdgIconDirs(QStringList paths) {
+#ifndef Q_OS_WIN
+  for (const auto &dir : xdgpp::commonDataDirs()) {
+    QString path = QString::fromStdString((dir / "icons").lexically_normal().string());
+    if (!paths.contains(path)) paths << std::move(path);
+  }
+#endif
+  return paths;
+}
+
 inline QString vicinaeApiBaseUrl() {
   if (const char *url = getenv("VICINAE_API_URL")) { return url; }
   return "https://api.vicinae.com/v1";

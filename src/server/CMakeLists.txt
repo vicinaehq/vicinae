@@ -16,7 +16,7 @@ else()
 
 	FetchContent_Declare(numen
 	  GIT_REPOSITORY https://github.com/vicinaehq/numen
-	  GIT_TAG        v0.8.1
+	  GIT_TAG        v0.10.0
 	)
 
 	FetchContent_MakeAvailable(numen)
@@ -41,7 +41,7 @@ list(APPEND LIBS
 	numen::numen
 )
 
-function(vicinae_fetch_inference_engines)
+function(vicinae_fetch_transcribe)
 	include(FetchContent)
 
 	set(BUILD_SHARED_LIBS OFF)
@@ -59,27 +59,32 @@ function(vicinae_fetch_inference_engines)
 		set(GGML_AVX512 OFF)
 	endif()
 
-	set(WHISPER_BUILD_TESTS OFF)
-	set(WHISPER_BUILD_EXAMPLES OFF)
+	set(TRANSCRIBE_BUILD_TESTS OFF)
+	set(TRANSCRIBE_BUILD_EXAMPLES OFF)
+	set(TRANSCRIBE_VULKAN ${GGML_VULKAN})
 
 	set(EXCLUDE_ARG)
 	if (CMAKE_VERSION VERSION_GREATER_EQUAL 3.28)
 		set(EXCLUDE_ARG EXCLUDE_FROM_ALL)
 	endif()
 
-	FetchContent_Declare(whisper
-	  GIT_REPOSITORY https://github.com/ggml-org/whisper.cpp
-	  GIT_TAG        v1.9.3
+	FetchContent_Declare(transcribe
+	  GIT_REPOSITORY https://github.com/handy-computer/transcribe.cpp
+	  GIT_TAG        v0.6.0
 	  GIT_SHALLOW    TRUE
 	  ${EXCLUDE_ARG}
 	)
-	FetchContent_MakeAvailable(whisper)
+	FetchContent_MakeAvailable(transcribe)
+
+	# upstream resolves its include directory from the top-level project
+	target_include_directories(transcribe PUBLIC "$<BUILD_INTERFACE:${transcribe_SOURCE_DIR}/include>")
+	add_library(transcribe::transcribe ALIAS transcribe)
 endfunction()
 
 if (LOCAL_AI)
 	add_compile_definitions(LOCAL_AI)
 	if (NOT SYSTEM_INFERENCE_ENGINES)
-		vicinae_fetch_inference_engines()
+		vicinae_fetch_transcribe()
 	endif()
 endif()
 
@@ -225,6 +230,8 @@ set(SRCS
 
 	src/actions/calculator-actions.hpp
 	src/actions/calculator-actions.cpp
+	src/actions/color-actions.hpp
+	src/actions/color-actions.cpp
 
 	src/actions/root-search-actions.hpp
 	src/actions/root-search-actions.cpp
@@ -401,6 +408,8 @@ set(SRCS
 	src/builtins/browser/browser-history-model.cpp
 	src/builtins/browser/browser-history-view-host.hpp
 	src/builtins/browser/browser-history-view-host.cpp
+	src/builtins/browser/bookmark-tab-form-view-host.hpp
+	src/builtins/browser/bookmark-tab-form-view-host.cpp
 	src/builtins/vicinae/builtin-icons-model.hpp
 	src/builtins/vicinae/builtin-icons-model.cpp
 	src/builtins/vicinae/builtin-icons-view-host.hpp
@@ -465,6 +474,8 @@ set(SRCS
 
 
 	src/utils/utils.cpp
+	src/utils/color.hpp
+	src/utils/color.cpp
 	src/utils/capabilities.hpp
 	src/utils/capabilities.cpp
 
@@ -574,6 +585,8 @@ set(SRCS
 	src/builtins/notes/notes-view-host.hpp
 	src/builtins/system/open-tool.cpp
 
+	src/builtins/file/directory-browser.hpp
+	src/builtins/file/directory-browser.cpp
 	src/builtins/file/search-files-model.hpp
 	src/builtins/file/search-files-model.cpp
 	src/builtins/file/search-files-view-host.hpp
@@ -731,6 +744,7 @@ set(SRCS
 	src/services/ai/audiocpp/audiocpp-provider.cpp
 	src/services/ai/openrouter/openrouter-provider.hpp
 	src/services/ai/openrouter/openrouter-provider.cpp
+	src/services/ai/fish-audio/fish-audio-transcript.cpp
 	src/services/local-model-registry/local-model-catalogue.hpp
 	src/services/local-model-registry/model-download.hpp
 	src/services/local-model-registry/model-download.cpp
@@ -741,6 +755,7 @@ set(SRCS
 	src/ui/bridges/keybind-bridge.hpp
 	src/ui/windows/launcher-window.hpp
 	src/ui/windows/launcher-window.cpp
+	src/ui/windows/launcher-placement.hpp
 	src/services/permissions/macos-permission-service.hpp
 	src/ui/qml-dev-loader.hpp
 	src/ui/qml-dev-loader.cpp
@@ -1008,6 +1023,8 @@ if (APPLE)
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.hpp
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos/macos-input-source-backend.hpp
+		src/services/input-source/macos/macos-input-source-backend.mm
 		src/app-platform.hpp
 		src/app-platform-macos.mm
 		src/builtins/vicinae/menu-bar-search-view-host.hpp
@@ -1040,6 +1057,7 @@ if (APPLE)
 		src/services/desktop-notification/macos/macos-notification-client.mm
 		src/services/file-chooser/macos/mac-file-chooser.mm
 		src/services/menu-bar/macos-menu-bar.mm
+		src/services/input-source/macos/macos-input-source-backend.mm
 		src/app-platform-macos.mm
 		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	list(APPEND LIBS "-framework ServiceManagement" "-framework UserNotifications" "-framework ScriptingBridge")
@@ -1156,6 +1174,9 @@ list(APPEND SRCS
 	src/services/global-shortcuts/global-shortcut-service.cpp
 	src/services/global-shortcuts/config-global-shortcuts.hpp
 	src/services/global-shortcuts/config-global-shortcuts.cpp
+	src/services/input-source/abstract-input-source-backend.hpp
+	src/services/input-source/input-source-service.hpp
+	src/services/input-source/input-source-service.cpp
 )
 
 if (NOT WIN32 AND NOT APPLE)
@@ -1214,6 +1235,8 @@ if (UNIX AND NOT APPLE)
 		src/services/media-control/mpris/mpris-metadata.cpp
 
 		src/services/paste/linux-paste-service.cpp
+		src/services/paste/wayland-paste.hpp
+		src/services/paste/wayland-paste.cpp
 		src/services/selection/linux-selection-service.cpp
 
 		src/services/input-server/linux-input-server.hpp
@@ -1241,8 +1264,12 @@ if (UNIX AND NOT APPLE)
 		src/services/window-manager/gnome/gnome-window.cpp
 		src/services/window-manager/gnome/gnome-workspace.cpp
 		src/services/window-manager/gnome/gnome-listener.cpp
-		src/services/window-manager/abstract-wayland-window-manager.cpp
-		src/services/window-manager/wayland/wayland.cpp
+	src/services/window-manager/abstract-wayland-window-manager.cpp
+	src/services/window-manager/cosmic/cosmic-toplevel-state.hpp
+	src/services/window-manager/cosmic/cosmic-toplevel-state.cpp
+	src/services/window-manager/cosmic/cosmic.hpp
+	src/services/window-manager/cosmic/cosmic.cpp
+	src/services/window-manager/wayland/wayland.cpp
 		src/services/window-manager/kde/kde-window-manager.hpp
 		src/services/window-manager/kde/kde-window-manager.cpp
 		src/services/window-manager/x11/x11-window-manager.cpp
@@ -1277,12 +1304,23 @@ if (UNIX AND NOT APPLE)
 	wayland_system_protocol(KEYBOARD_SHORTCUTS_INHIBIT_XML "unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml")
 	wayland_system_protocol(XDG_ACTIVATION_XML "staging/xdg-activation/xdg-activation-v1.xml")
 
+	# cosmic window management: cosmic protocols reference the ext toplevel and workspace
+	# interfaces, so their symbols need to be generated as well
+	wayland_system_protocol(EXT_FOREIGN_TOPLEVEL_LIST_XML "staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml")
+	wayland_system_protocol(EXT_WORKSPACE_XML "staging/ext-workspace/ext-workspace-v1.xml")
+	wayland_generate_protocol(${EXT_FOREIGN_TOPLEVEL_LIST_XML})
+	wayland_generate_protocol(${EXT_WORKSPACE_XML})
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-workspace-unstable-v1.xml)
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-toplevel-info-unstable-v1.xml)
+	wayland_generate_protocol(${CMAKE_SOURCE_DIR}/src/wayland-protocols/cosmic-toplevel-management-unstable-v1.xml)
+
 	list(APPEND LIBS xkbcommon xkbcommon-x11)
 
 	# Common Wayland support files
 	list(APPEND SRCS
 		src/internal/wayland/output-tracker.cpp
 		src/internal/wayland/layer-shell.cpp
+		src/ui/windows/launcher-zone.cpp
 		src/internal/wayland/xdg-activation.cpp
 		src/services/window-material/ext-background-effect-v1-manager.cpp
 		src/services/shortcut-inhibit/wayland-shortcut-inhibit-manager.cpp
@@ -1382,6 +1420,8 @@ if (UNIX AND NOT APPLE)
 			${XDG_ACTIVATION_XML}
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/vicinae-hotkey-v1.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/xx-hotkey-v1.xml
+			${CMAKE_SOURCE_DIR}/src/wayland-protocols/virtual-keyboard-unstable-v1.xml
+			${CMAKE_SOURCE_DIR}/src/wayland-protocols/fake-input.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 			${CMAKE_SOURCE_DIR}/src/wayland-protocols/wlr-layer-shell-unstable-v1.xml
 	)
@@ -1410,6 +1450,7 @@ endif()
 set(VICINAE_QML_FILES
 	src/ui/qml/launcher/LauncherWindow.qml
 	src/ui/qml/launcher/LauncherWindowBase.qml
+	src/ui/qml/launcher/DragGuides.qml
 	src/ui/qml/launcher/LauncherAppearance.qml
 	src/ui/qml/launcher/LauncherStatusBar.qml
 	src/ui/qml/controls/PopupMaterial.qml
@@ -1440,13 +1481,14 @@ set(VICINAE_QML_FILES
 	src/ui/qml/launcher/FooterToast.qml
 	src/ui/qml/controls/ShortcutBadge.qml
 	src/ui/qml/controls/TextBadge.qml
+	src/ui/qml/controls/ColorSwatch.qml
 	src/ui/qml/views/CommandListView.qml
 	src/ui/qml/views/CalcHistoryListView.qml
 	src/ui/qml/list/CalculatorResultDelegate.qml
+	src/ui/qml/list/ColorResultDelegate.qml
 	src/ui/qml/views/ThemeListView.qml
 	src/ui/qml/list/ThemeItemDelegate.qml
 	src/ui/qml/views/GenericGridView.qml
-	src/ui/qml/views/GridCell.qml
 	src/ui/qml/views/GridCell.qml
 	src/ui/qml/views/EmptyView.qml
 	src/ui/qml/views/EmojiGridView.qml
@@ -1492,6 +1534,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/controls/ViciMenu.qml
 	src/ui/qml/controls/ViciMenuItem.qml
 	src/ui/qml/controls/ViciMenuSeparator.qml
+	src/ui/qml/controls/TextEditMenu.qml
 	src/ui/qml/controls/AudioLevelMeter.qml
 	src/ui/qml/controls/AudioWaveform.qml
 	src/ui/qml/views/TranscribeView.qml
@@ -1523,6 +1566,7 @@ set(VICINAE_QML_FILES
 	src/ui/qml/views/VocabularyFormView.qml
 	src/ui/qml/views/DictationStyleFormView.qml
 	src/ui/qml/views/AiCommandFormView.qml
+	src/ui/qml/views/BookmarkTabFormView.qml
 	src/ui/qml/views/ShortcutFormView.qml
 	src/ui/qml/form/PlaceholderCompleter.qml
 	src/ui/qml/form/PlaceholderHighlight.qml
@@ -1612,6 +1656,7 @@ set(VICINAE_QML_FILES
 if(WAYLAND_LAYER_SHELL)
 	list(APPEND VICINAE_QML_FILES
 		src/ui/qml/launcher/LauncherWindowLayerShell.qml
+		src/ui/qml/launcher/BackgroundDim.qml
 		src/ui/qml/hud/HudWindowLayerShell.qml
 	)
 endif()
@@ -1710,6 +1755,13 @@ if(APPLE)
 	set_source_files_properties(src/ui/quick/macos-notes-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-chat-toolbar.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	set_source_files_properties(src/ui/quick/macos-settings-navigation.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+endif()
+
+if(WAYLAND_LAYER_SHELL)
+	list(APPEND VICINAE_QML_SOURCES
+		src/ui/quick/input-region-attached.hpp
+		src/ui/quick/input-region-attached.cpp
+	)
 endif()
 
 if(WIN32)
@@ -1845,14 +1897,17 @@ qt_add_translations(${TARGET}
 	SOURCE_TARGETS ${TARGET} vicinae-editor
 	TS_FILE_BASE vicinae
 	TS_FILES
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ar.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_de.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_es_ES.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_fr.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_it.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ja.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ko.ts
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_nl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_pl.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_ru.ts
+		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_tr.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_uk.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_zh_CN.ts
 		${CMAKE_CURRENT_SOURCE_DIR}/translations/vicinae_zh_TW.ts
@@ -1880,23 +1935,32 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/internal/keyboard/keybind-manager.cpp
 		src/services/builtin-icon/builtin-icon.hpp
 		src/services/builtin-icon/builtin-icon.cpp
+		src/services/window-manager/cosmic/cosmic-toplevel-state.hpp
+		src/services/window-manager/cosmic/cosmic-toplevel-state.cpp
 		src/services/audio-control/pactl/pactl-audio-control.cpp
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
+		src/services/input-source/input-source-service.cpp
 		src/extension/render-tree.cpp
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
+		src/builtins/file/directory-browser.cpp
+		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
+		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
 		src/services/tray-host/sni/sni-watcher.hpp
 		src/services/tray-host/sni/sni-watcher.cpp
 		tests/sni-watcher.cpp
 		tests/extension-manifest.cpp
+		tests/preference.cpp
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
+		tests/directory-browser.cpp
+		tests/input-source-service.cpp
 	)
-	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common Qt6::Concurrent glaze::glaze)
+	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)
 	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui Qt6::DBus)
 	target_compile_features(${TEST_TARGET} PUBLIC cxx_std_23)
 endif()
@@ -1919,6 +1983,14 @@ if(BUILD_TESTS)
 	target_link_libraries(vicinae-notes-tests PRIVATE vicinae::editor vicinae::common vicinae::fuzzy Qt6::Test glaze::glaze)
 	target_link_libraries(vicinae-notes-tests PRIVATE ${CMARK_LIBRARY})
 	target_compile_features(vicinae-notes-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-color-tests
+		tests/color.cpp
+		src/utils/color.hpp
+		src/utils/color.cpp
+	)
+	target_include_directories(vicinae-color-tests PRIVATE src)
+	target_link_libraries(vicinae-color-tests PRIVATE Qt6::Test)
+	target_compile_features(vicinae-color-tests PRIVATE cxx_std_23)
 	qt_add_executable(vicinae-document-tests
 		tests/document-invariants.cpp
 		src/builtins/ai/chat-conversation-model.cpp

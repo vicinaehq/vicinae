@@ -293,9 +293,31 @@ export type BrowserTab = {
 	url: string;
 	active: boolean;
 	browserId: string;
+	browserLabel: string;
 	lastAccessed: number;
 	pinned: boolean;
 	audible: boolean;
+	muted: boolean;
+}
+
+export type BrowserBookmark = {
+	id: string;
+	title: string;
+	url: string;
+	folder: string[];
+	dateAdded: number;
+	browserId: string;
+	browserLabel: string;
+}
+
+export type BrowserHistoryItem = {
+	id: string;
+	title: string;
+	url: string;
+	lastVisitTime: number;
+	visitCount: number;
+	browserId: string;
+	browserLabel: string;
 }
 
 export type AskOptions = {
@@ -549,12 +571,36 @@ class BrowserExtensionService {
 		return this.transport.request("BrowserExtension/getTabs", { });	
 	}
 
+	getBookmarks(): Promise<BrowserBookmark[]> {
+		return this.transport.request("BrowserExtension/getBookmarks", { });	
+	}
+
+	searchHistory(query: string): Promise<BrowserHistoryItem[]> {
+		return this.transport.request("BrowserExtension/searchHistory", { query});	
+	}
+
 	focusTab(browserId: string, tabId: number): Promise<void> {
 		return this.transport.request("BrowserExtension/focusTab", { browserId, tabId});	
 	}
 
 	closeTab(browserId: string, tabId: number): Promise<void> {
 		return this.transport.request("BrowserExtension/closeTab", { browserId, tabId});	
+	}
+
+	setPinned(browserId: string, tabId: number, pinned: boolean): Promise<void> {
+		return this.transport.request("BrowserExtension/setPinned", { browserId, tabId, pinned});	
+	}
+
+	setMuted(browserId: string, tabId: number, muted: boolean): Promise<void> {
+		return this.transport.request("BrowserExtension/setMuted", { browserId, tabId, muted});	
+	}
+
+	bookmarkTab(browserId: string, tabId: number, title?: string, url?: string): Promise<void> {
+		return this.transport.request("BrowserExtension/bookmarkTab", { browserId, tabId, title, url});	
+	}
+
+	duplicateTab(browserId: string, tabId: number): Promise<void> {
+		return this.transport.request("BrowserExtension/duplicateTab", { browserId, tabId});	
 	}
 
 }

@@ -31,6 +31,20 @@ void WindowMaterialAttached::setRadius(int value) {
   apply();
 }
 
+void WindowMaterialAttached::setExtraRegions(const QList<QRect> &value) {
+  if (m_extraRegions == value) return;
+  m_extraRegions = value;
+  emit extraRegionsChanged();
+  apply();
+}
+
+void WindowMaterialAttached::setExtraRadius(int value) {
+  if (m_extraRadius == value) return;
+  m_extraRadius = value;
+  emit extraRegionsChanged();
+  apply();
+}
+
 bool WindowMaterialAttached::supportsRegionalBlur() {
   auto *mgr = WindowMaterial::manager();
   return mgr && mgr->isSupported();
@@ -80,7 +94,12 @@ void WindowMaterialAttached::apply() {
   }
 
   if (m_enabled) {
-    mgr->apply(m_window, {.radius = m_radius, .region = effectiveRegion()});
+    mgr->apply(m_window, {
+                             .radius = m_radius,
+                             .region = effectiveRegion(),
+                             .extraRegions = m_extraRegions,
+                             .extraRadius = m_extraRadius,
+                         });
     m_applied = true;
   } else if (m_applied) {
     mgr->clear(m_window);

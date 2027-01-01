@@ -111,6 +111,33 @@ std::shared_ptr<AbstractApplication> AppService::find(const QString &target) con
   return nullptr;
 }
 
+std::shared_ptr<AbstractApplication> AppService::findByPathOrName(const QString &target) const {
+  if (target.isEmpty()) return nullptr;
+
+  const auto apps = m_provider->list();
+  const fs::path path(target.toStdString());
+
+  if (path.is_absolute()) {
+    const auto samePath = [&](const fs::path &other) {
+      if (other.empty()) return false;
+      std::error_code error;
+      return fs::equivalent(path, other, error);
+    };
+
+    for (const auto &app : apps) {
+      if (samePath(app->path()) || samePath(fs::path(app->program().toStdString()))) return app;
+    }
+  }
+
+  for (const auto &app : apps) {
+    if (app->displayName().compare(target, Qt::CaseInsensitive) == 0) return app;
+    const auto unlocalized = app->unlocalizedName();
+    if (unlocalized && unlocalized->compare(target, Qt::CaseInsensitive) == 0) return app;
+  }
+
+  return nullptr;
+}
+
 bool AppService::showInFileBrowser(const std::filesystem::path &path, bool select) const {
   return m_provider->showInFileBrowser(path, select);
 }

@@ -49,6 +49,7 @@
 #include "ui/quick/window-material-attached.hpp"
 #include "services/ai/ai-provider.hpp"
 #include "services/shortcut-inhibit/shortcut-inhibit-manager.hpp"
+#include "services/input-source/input-source-service.hpp"
 #include "ui/quick/shortcut-inhibitor-attached.hpp"
 #include "services/file-chooser/file-chooser-service.hpp"
 #include "services/browser-extension-service.hpp"
@@ -253,6 +254,11 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   int argc = 1;
   static char *argv[] = {strdup("command"), nullptr};
   AppPlatform::beforeGuiApplication();
+#ifndef Q_OS_MACOS
+  // Wayland app_id / X11 WM_CLASS. Set before the application exists: Qt registers this name with the
+  // desktop portal, which refuses it once the connection has made any other portal call.
+  QGuiApplication::setDesktopFileName(QStringLiteral("vicinae"));
+#endif
   QGuiApplication const qapp(argc, argv);
   QGuiApplication::setApplicationName("vicinae");
   QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
@@ -310,8 +316,8 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     auto omniDb = std::make_unique<OmniDatabase>(vicinaeDbPath, keys.database);
     auto localStorage = std::make_unique<LocalStorageService>(*omniDb);
     auto extensionManager = std::make_unique<ExtensionManager>();
-    auto windowManager = std::make_unique<WindowManager>();
     auto appService = std::make_unique<AppService>(*omniDb.get());
+    auto windowManager = std::make_unique<WindowManager>(*appService);
     auto appRuntime = std::make_unique<AppRuntime>(*windowManager, *appService);
     auto ai = std::make_unique<AI::Service>(*localStorage);
     auto aiBackgroundQueue = std::make_unique<AI::BackgroundQueue>(*ai);
@@ -414,6 +420,7 @@ int startServer(const ServerLaunchOptions &launchOpts) {
     WindowMaterial::setManager(registry->windowMaterialManager());
     registry->setShortcutInhibitManager(std::make_unique<ShortcutInhibitManager>());
     ShortcutInhibitor::setManager(registry->shortcutInhibitManager());
+    registry->setInputSource(std::make_unique<InputSourceService>());
     registry->setFileChooserService(std::make_unique<FileChooserService>(nullptr));
     registry->setNewsService(std::make_unique<NewsService>(*registry->config()));
     registry->setTelemetry(std::make_unique<TelemetryService>(*registry->config()));
@@ -711,6 +718,16 @@ int startServer(const ServerLaunchOptions &launchOpts) {
   }
 
   QIcon::setFallbackSearchPaths(Environment::fallbackIconSearchPaths());
+
+#ifdef Q_OS_LINUX
+  // Qt caches icon themes and their GTK icon caches on first lookup. Setting the search paths again
+  // drops that cache, so icons of apps installed while we run (e.g. flatpaks) resolve.
+  auto refreshIconThemes = [] {
+    QIcon::setThemeSearchPaths(Environment::withXdgIconDirs(QIcon::themeSearchPaths()));
+  };
+  refreshIconThemes();
+  QObject::connect(ctx.services->appDb(), &AppService::appsChanged, qApp, refreshIconThemes);
+#endif
 
   QGuiApplication::setFont(resolveAppFont(cfgService->value().font));
 

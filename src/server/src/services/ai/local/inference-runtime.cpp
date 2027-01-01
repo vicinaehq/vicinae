@@ -28,17 +28,6 @@ QProcessEnvironment helperEnvironment() {
   return environment;
 }
 
-std::optional<inference_gen::Engine> toEngine(LocalEngine engine) {
-  switch (engine) {
-  case LocalEngine::Whisper:
-    return inference_gen::Engine::Whisper;
-  case LocalEngine::Parakeet:
-    return inference_gen::Engine::Parakeet;
-  default:
-    return std::nullopt;
-  }
-}
-
 } // namespace
 
 InferenceBus::InferenceBus(QIODevice *device) : m_device(device) {
@@ -100,14 +89,13 @@ void InferenceRuntime::setUseGpu(bool useGpu) {
   }
 }
 
-void InferenceRuntime::preload(LocalEngine engine, const std::filesystem::path &model) {
-  const auto wire = toEngine(engine);
-  if (!wire || !ensureRunning()) return;
+void InferenceRuntime::preload(const std::filesystem::path &model) {
+  if (!ensureRunning()) return;
 
   ++m_holds;
   requestStarted();
   m_client.inference()
-      ->load({.engine = *wire, .path = model.string()})
+      ->load({.path = model.string()})
       .then(this, [this](std::expected<void, std::string> result) {
         if (!result) qWarning() << "Failed to preload model:" << result.error();
         requestFinished();
@@ -115,22 +103,16 @@ void InferenceRuntime::preload(LocalEngine engine, const std::filesystem::path &
 }
 
 QFuture<TranscriptionResult> InferenceRuntime::transcribe(const Audio::Recording &recording,
-                                                          const Transcription &request) {
-  const auto wire = toEngine(request.engine);
-  if (!wire) {
-    return QtFuture::makeReadyValueFuture<TranscriptionResult>(
-        std::unexpected("Cannot run inference for this engine"));
-  }
+                                                          Transcription request) {
   if (!ensureRunning()) {
     return QtFuture::makeReadyValueFuture<TranscriptionResult>(
         std::unexpected("Local inference is unavailable"));
   }
 
   inference_gen::TranscribeRequest req{
-      .engine = *wire,
       .path = request.model.string(),
-      .language = request.language,
-      .initial_prompt = request.initialPrompt,
+      .language = std::move(request.language),
+      .vocabulary = std::move(request.vocabulary),
   };
   QElapsedTimer timer;
   timer.start();

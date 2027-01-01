@@ -5,7 +5,6 @@
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusReply>
-#include <QTimer>
 
 namespace Gnome {
 
@@ -28,6 +27,7 @@ signals:
   void statewindow(const WindowAddress &addr, const QString &state) const;
   void workspacechanged(const QString &workspaceId) const;
   void monitorlayoutchanged() const;
+  void extensionAvailable() const;
 
 public:
   EventListener();
@@ -35,6 +35,8 @@ public:
 
   bool start();
   bool isActive() const { return m_isActive; }
+  bool isExtensionAvailable() const { return m_extensionAvailable; }
+  bool testExtensionAvailability() const;
 
 private slots:
   void onOpenWindowSignal(const QString &windowAddress, const QString &workspaceName, const QString &wmClass,
@@ -45,20 +47,18 @@ private slots:
   void onStateWindowSignal(const QString &windowAddress, const QString &state);
   void onWorkspaceChangedSignal(const QString &workspaceId);
   void onMonitorLayoutChangedSignal();
-  void onReconnectTimer();
 
 private:
   bool m_isActive = false;
+  bool m_extensionAvailable = false;
   QString m_service = "org.gnome.Shell";
   QString m_path = "/org/gnome/Shell/Extensions/Windows";
   QString m_interface = "org.gnome.Shell.Extensions.Windows";
 
   QDBusConnection m_bus;
-  QTimer *m_reconnectTimer = nullptr;
 
   bool setupDBusConnection();
   void cleanupDBusConnection();
-  bool testExtensionAvailability() const;
 };
 
 } // namespace Gnome

@@ -19,6 +19,14 @@ Item {
         return listView.moveSectionDown();
     }
 
+    Connections {
+        target: root.host
+
+        function onSelectionRevealRequested() {
+            Qt.callLater(listView.revealCurrent);
+        }
+    }
+
     CommandListView {
         id: listView
         anchors.fill: parent

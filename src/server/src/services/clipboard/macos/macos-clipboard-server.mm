@@ -237,7 +237,8 @@ bool MacosClipboardServer::writeClipboard(QMimeData *data, const Clipboard::Copy
     }
 
     NSMutableArray<NSPasteboardType> *lazyTypes = [NSMutableArray array];
-    if (data->hasHtml()) { [lazyTypes addObject:NSPasteboardTypeRTF]; }
+    const bool isTextlessImage = hasImageBytes && ![item.types containsObject:NSPasteboardTypeString];
+    if (data->hasHtml() && !isTextlessImage) { [lazyTypes addObject:NSPasteboardTypeRTF]; }
 
     bool hasImageSource = hasImageBytes;
     if (!hasImageSource && data->hasImage() && !qvariant_cast<QImage>(data->imageData()).isNull()) {

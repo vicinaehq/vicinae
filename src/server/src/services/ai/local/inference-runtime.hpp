@@ -14,7 +14,6 @@
 #include "generated/inference-client.hpp"
 #include "services/ai/ai-provider.hpp"
 #include "services/audio/audio-recorder.hpp"
-#include "services/local-model-registry/local-model-catalogue.hpp"
 
 namespace AI {
 
@@ -44,10 +43,10 @@ class InferenceRuntime : public QObject {
 
 public:
   struct Transcription {
-    LocalEngine engine;
     std::filesystem::path model;
     std::optional<std::string> language;
-    std::optional<std::string> initialPrompt;
+    // most important terms first
+    std::vector<std::string> vocabulary;
   };
 
   explicit InferenceRuntime(QObject *parent = nullptr);
@@ -58,9 +57,9 @@ public:
   // Takes effect on the next helper start; a running helper is relaunched once idle.
   void setUseGpu(bool useGpu);
 
-  void preload(LocalEngine engine, const std::filesystem::path &model);
+  void preload(const std::filesystem::path &model);
   void cancelPreload();
-  QFuture<TranscriptionResult> transcribe(const Audio::Recording &recording, const Transcription &request);
+  QFuture<TranscriptionResult> transcribe(const Audio::Recording &recording, Transcription request);
   void release();
 
 private:

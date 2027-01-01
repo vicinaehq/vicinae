@@ -363,7 +363,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: "✓"
-                                        color: "#ffffff"
+                                        color: Theme.accentForeground
                                         font.pixelSize: 13
                                         font.bold: true
                                         visible: cmdDelegate.isEnabled

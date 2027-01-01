@@ -11,16 +11,17 @@ RUN pacman -Syu --needed --noconfirm \
   && pacman -Scc --noconfirm
 
 # Prebuilt so CI doesn't compile ggml's Vulkan shaders on every run. Same version as the one fetched
-# in src/server/CMakeLists.txt. The AUR package is too old and comes without parakeet.
-RUN git clone --depth 1 --branch v1.9.3 https://github.com/ggml-org/whisper.cpp /tmp/whisper \
-  && cmake -S /tmp/whisper -B /tmp/whisper/build -G Ninja \
+# in src/server/CMakeLists.txt.
+RUN git clone --depth 1 --branch v0.6.0 https://github.com/handy-computer/transcribe.cpp /tmp/transcribe \
+  && cmake -S /tmp/transcribe -B /tmp/transcribe/build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DGGML_NATIVE=OFF \
-    -DGGML_VULKAN=ON \
-    -DWHISPER_BUILD_TESTS=OFF \
-    -DWHISPER_BUILD_EXAMPLES=OFF \
-  && cmake --build /tmp/whisper/build --parallel $(nproc) \
-  && cmake --install /tmp/whisper/build \
-  && rm -rf /tmp/whisper
+    -DTRANSCRIBE_BUILD_SHARED=ON \
+    -DTRANSCRIBE_VULKAN=ON \
+    -DTRANSCRIBE_BUILD_TESTS=OFF \
+    -DTRANSCRIBE_BUILD_EXAMPLES=OFF \
+  && cmake --build /tmp/transcribe/build --parallel $(nproc) \
+  && cmake --install /tmp/transcribe/build \
+  && rm -rf /tmp/transcribe

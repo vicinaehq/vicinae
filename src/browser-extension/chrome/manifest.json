@@ -6,7 +6,8 @@
   "homepage_url": "https://vicinae.com",
   "permissions": [
     "nativeMessaging",
-    "tabs"
+    "tabs",
+    "storage"
   ],
   "optional_permissions": [
     "bookmarks",

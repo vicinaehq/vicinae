@@ -5,9 +5,7 @@
 #include <format>
 #include <iostream>
 #include <vector>
-#include <ggml-backend.h>
-#include "parakeet.h"
-#include "whisper.h"
+#include "transcribe.h"
 
 namespace inference {
 
@@ -37,11 +35,19 @@ private:
   std::chrono::steady_clock::time_point m_last = std::chrono::steady_clock::now();
 };
 
+bool supportsLanguage(const transcribe_model *model, std::string_view language) {
+  transcribe_capabilities caps;
+  transcribe_capabilities_init(&caps);
+  if (transcribe_model_get_capabilities(model, &caps) != TRANSCRIBE_OK) return false;
+  return std::ranges::contains(std::span(caps.languages, static_cast<std::size_t>(caps.n_languages)),
+                               language, [](const char *code) { return std::string_view{code}; });
+}
+
 } // namespace
 
-void InferenceService::WhisperDeleter::operator()(whisper_context *ctx) const { whisper_free(ctx); }
-
-void InferenceService::ParakeetDeleter::operator()(parakeet_context *ctx) const { parakeet_free(ctx); }
+void InferenceService::SessionDeleter::operator()(transcribe_session *session) const {
+  transcribe_session_free(session);
+}
 
 InferenceService::InferenceService(inference_gen::RpcTransport &transport, bool useGpu)
     : AbstractInference(transport), m_useGpu(useGpu), m_worker([this]() { run(); }) {}
@@ -64,7 +70,7 @@ void InferenceService::enqueue(Job job) {
 }
 
 void InferenceService::run() {
-  ggml_backend_load_all();
+  transcribe_init_backends_default();
 
   while (true) {
     Job job;
@@ -81,9 +87,7 @@ void InferenceService::run() {
 
 void InferenceService::load(inference_gen::LoadRequest req,
                             std::function<void(std::expected<void, std::string>)> reply) {
-  enqueue([this, req = std::move(req), reply = std::move(reply)]() {
-    reply(ensureLoaded(req.engine, req.path));
-  });
+  enqueue([this, req = std::move(req), reply = std::move(reply)]() { reply(ensureLoaded(req.path)); });
 }
 
 void InferenceService::transcribe(inference_gen::TranscribeRequest req, std::function<void(Response)> reply) {
@@ -110,21 +114,13 @@ void InferenceService::transcribe(inference_gen::TranscribeRequest req, std::fun
       return;
     }
 
-    if (auto loaded = ensureLoaded(req.engine, req.path); !loaded) {
+    if (auto loaded = ensureLoaded(req.path); !loaded) {
       reply(std::unexpected(loaded.error()));
       return;
     }
     const auto loadMs = watch.lapMs();
 
-    Response response;
-    switch (req.engine) {
-    case inference_gen::Engine::Whisper:
-      response = transcribeWhisper(req, pcm);
-      break;
-    case inference_gen::Engine::Parakeet:
-      response = transcribeParakeet(pcm);
-      break;
-    }
+    auto response = runModel(req, pcm);
     const auto inferMs = watch.lapMs();
 
     log(std::format(
@@ -142,86 +138,74 @@ VoiceActivityDetector *InferenceService::vad() {
   return m_vad ? &*m_vad : nullptr;
 }
 
-std::expected<void, std::string> InferenceService::ensureLoaded(inference_gen::Engine engine,
-                                                                const std::string &path) {
-  switch (engine) {
-  case inference_gen::Engine::Whisper:
-    return loadWhisper(path);
-  case inference_gen::Engine::Parakeet:
-    return loadParakeet(path);
-  }
-  return std::unexpected("Unknown engine");
-}
+std::expected<void, std::string> InferenceService::ensureLoaded(const std::string &path) {
+  if (m_session && m_loadedPath == path) return {};
+  m_session.reset();
 
-std::expected<void, std::string> InferenceService::loadWhisper(const std::string &path) {
-  if (m_whisper.holds(path)) return {};
-  m_whisper = {};
-
-  log(std::format("loading whisper model {}", path));
+  log(std::format("loading model {}", path));
 
   Stopwatch watch;
-  auto params = whisper_context_default_params();
-  params.use_gpu = m_useGpu;
-  auto *ctx = whisper_init_from_file_with_params(path.c_str(), params);
-  if (!ctx) return std::unexpected("Failed to load whisper model " + path);
-  log(std::format("loaded whisper model in {} ms", watch.lapMs()));
+  transcribe_model_load_params params;
+  transcribe_model_load_params_init(&params);
+  params.backend = m_useGpu ? TRANSCRIBE_BACKEND_AUTO : TRANSCRIBE_BACKEND_CPU_ACCEL;
 
-  m_whisper = {.ctx = std::unique_ptr<whisper_context, WhisperDeleter>(ctx), .path = path};
+  transcribe_session *session = nullptr;
+  if (const auto status = transcribe_open(path.c_str(), &params, nullptr, &session);
+      status != TRANSCRIBE_OK) {
+    return std::unexpected(
+        std::format("Failed to load model {}: {}", path, transcribe_status_string(status)));
+  }
+
+  m_session.reset(session);
+  m_loadedPath = path;
+  log(std::format("loaded model in {} ms on {}", watch.lapMs(),
+                  transcribe_model_backend(transcribe_get_model(session))));
   return {};
 }
 
-std::expected<void, std::string> InferenceService::loadParakeet(const std::string &path) {
-  if (m_parakeet.holds(path)) return {};
-  m_parakeet = {};
+InferenceService::Response InferenceService::runModel(const inference_gen::TranscribeRequest &req,
+                                                      std::span<const float> pcm) {
+  auto *session = m_session.get();
+  const auto *model = transcribe_get_model(session);
 
-  log(std::format("loading parakeet model {}", path));
+  transcribe_run_params params;
+  transcribe_run_params_init(&params);
 
-  Stopwatch watch;
-  auto params = parakeet_context_default_params();
-  params.use_gpu = m_useGpu;
-  auto *ctx = parakeet_init_from_file_with_params(path.c_str(), params);
-  if (!ctx) return std::unexpected("Failed to load parakeet model " + path);
-  log(std::format("loaded parakeet model in {} ms", watch.lapMs()));
-
-  m_parakeet = {.ctx = std::unique_ptr<parakeet_context, ParakeetDeleter>(ctx), .path = path};
-  return {};
-}
-
-InferenceService::Response InferenceService::transcribeWhisper(const inference_gen::TranscribeRequest &req,
-                                                               std::span<const float> pcm) {
-  auto *ctx = m_whisper.ctx.get();
-  whisper_full_params params =
-      whisper_full_default_params(whisper_sampling_strategy::WHISPER_SAMPLING_BEAM_SEARCH);
-  params.language = req.language ? req.language->c_str() : "auto";
-  params.initial_prompt = req.initial_prompt ? req.initial_prompt->c_str() : nullptr;
-
-  if (whisper_full(ctx, params, pcm.data(), static_cast<int>(pcm.size())) != 0) {
-    return std::unexpected("Failed to transcribe");
+  if (req.language) {
+    if (supportsLanguage(model, *req.language)) {
+      params.language = req.language->c_str();
+    } else {
+      log(std::format("model does not support language {}, detecting it instead", *req.language));
+    }
   }
 
-  inference_gen::TranscribeResponse response;
-  for (int i = 0, n = whisper_full_n_segments(ctx); i < n; ++i) {
-    response.text += whisper_full_get_segment_text(ctx, i);
-  }
-  if (const char *lang = whisper_lang_str(whisper_full_lang_id(ctx))) response.language = lang;
-
-  return response;
-}
-
-InferenceService::Response InferenceService::transcribeParakeet(std::span<const float> pcm) {
-  auto *ctx = m_parakeet.ctx.get();
-  parakeet_full_params params =
-      parakeet_full_default_params(parakeet_sampling_strategy::PARAKEET_SAMPLING_GREEDY);
-
-  if (parakeet_full(ctx, params, pcm.data(), static_cast<int>(pcm.size())) != 0) {
-    return std::unexpected("Failed to transcribe");
+  std::vector<const char *> vocabulary;
+  if (transcribe_model_supports(model, TRANSCRIBE_FEATURE_VOCABULARY)) {
+    vocabulary.reserve(req.vocabulary.size());
+    for (const auto &term : req.vocabulary) {
+      vocabulary.emplace_back(term.c_str());
+    }
+    params.vocabulary = vocabulary.data();
+    params.n_vocabulary = static_cast<std::int32_t>(vocabulary.size());
   }
 
-  inference_gen::TranscribeResponse response;
-  for (int i = 0, n = parakeet_full_n_segments(ctx); i < n; ++i) {
-    response.text += parakeet_full_get_segment_text(ctx, i);
+  if (transcribe_model_supports(model, TRANSCRIBE_FEATURE_TRANSCRIPT_STYLE)) {
+    params.transcript_style = TRANSCRIBE_TRANSCRIPT_STYLE_CLEAN;
   }
 
+  const auto status = transcribe_run(session, pcm.data(), static_cast<int>(pcm.size()), &params);
+  // the text up to the cut is still worth returning
+  const bool truncated =
+      status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED || status == TRANSCRIBE_ERR_OUTPUT_REPETITION;
+  if (status != TRANSCRIBE_OK && !truncated) {
+    return std::unexpected(std::format("Failed to transcribe: {}", transcribe_status_string(status)));
+  }
+  if (truncated) log(std::format("transcript was cut short: {}", transcribe_status_string(status)));
+
+  inference_gen::TranscribeResponse response{.text = transcribe_full_text(session)};
+  if (const std::string_view language = transcribe_detected_language(session); !language.empty()) {
+    response.language = language;
+  }
   return response;
 }
 

@@ -91,9 +91,11 @@ bool WaylandWindowManager::isActivatable() const {
   return Environment::isWaylandSession() && !Environment::isCosmicDesktop();
 }
 
-bool WaylandWindowManager::ping() const {
+bool WaylandWindowManager::hasToplevelManager() const {
   return m_manager && m_manager->isInitialized() && !m_manager->isFinished();
 }
+
+bool WaylandWindowManager::ping() const { return hasToplevelManager(); }
 
 void WaylandWindowManager::start() {
   auto *app = qApp->nativeInterface<QNativeInterface::QWaylandApplication>();

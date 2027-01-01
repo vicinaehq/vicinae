@@ -65,12 +65,12 @@ public:
 
   WindowList listWindowsSync() const override;
   std::shared_ptr<AbstractWindow> getFocusedWindowSync() const override;
-  bool supportsFocusTracking() const override { return true; }
-  bool supportsFocusHandoffDetection() const override { return true; }
+  bool supportsFocusTracking() const override { return m_eventListener->isExtensionAvailable(); }
+  bool supportsFocusHandoffDetection() const override { return m_eventListener->isExtensionAvailable(); }
   void focusWindowSync(const AbstractWindow &window) const override;
   bool closeWindow(const AbstractWindow &window) const override;
 
-  bool hasWorkspaces() const override { return true; }
+  bool hasWorkspaces() const override { return m_eventListener->isExtensionAvailable(); }
   WorkspaceList listWorkspaces() const override;
   std::shared_ptr<AbstractWorkspace> getActiveWorkspace() const override;
 

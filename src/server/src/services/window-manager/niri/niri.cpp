@@ -107,7 +107,20 @@ struct ToggleOverview {
   std::map<std::string_view, std::uint64_t> toggleOverview;
 };
 
-using Action = std::variant<FocusWindow, CloseWindow, FullscreenWindow, ToggleWindowFloating, ToggleOverview>;
+struct WorkspaceReferenceId {
+  WorkspaceHandle id = 0;
+};
+
+struct WorkspaceReferenceArg {
+  WorkspaceReferenceId reference;
+};
+
+struct FocusWorkspace {
+  WorkspaceReferenceArg focusWorkspace;
+};
+
+using Action = std::variant<FocusWindow, CloseWindow, FullscreenWindow, ToggleWindowFloating, ToggleOverview,
+                            FocusWorkspace>;
 
 struct ActionRequest {
   Action action;
@@ -127,6 +140,8 @@ template <> struct glz::meta<Niri::ipc::CloseWindow> : glz::pascal_case {};
 template <> struct glz::meta<Niri::ipc::FullscreenWindow> : glz::pascal_case {};
 template <> struct glz::meta<Niri::ipc::ToggleWindowFloating> : glz::pascal_case {};
 template <> struct glz::meta<Niri::ipc::ToggleOverview> : glz::pascal_case {};
+template <> struct glz::meta<Niri::ipc::WorkspaceReferenceId> : glz::pascal_case {};
+template <> struct glz::meta<Niri::ipc::FocusWorkspace> : glz::pascal_case {};
 template <> struct glz::meta<Niri::ipc::ActionRequest> : glz::pascal_case {};
 
 namespace Niri {
@@ -347,6 +362,15 @@ void WindowManager::focusWindowSync(const AbstractWindow &window) const {
   }
 
   emit windowsChanged();
+}
+
+void WindowManager::focusWorkspaceSync(const AbstractWorkspace &workspace) const {
+  auto niriWorkspace = dynamic_cast<const Workspace *>(&workspace);
+  if (!niriWorkspace) { return; }
+
+  if (!sendAction(ipc::FocusWorkspace{{{niriWorkspace->handle()}}})) {
+    qWarning() << "Niri::WindowManager: failed to focus workspace" << workspace.id();
+  }
 }
 
 bool WindowManager::closeWindow(const AbstractWindow &window) const {

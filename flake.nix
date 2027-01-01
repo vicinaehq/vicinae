@@ -9,7 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     numen = {
-      url = "github:vicinaehq/numen/v0.8.1";
+      url = "github:vicinaehq/numen/v0.10.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -71,6 +71,7 @@
       }
       // {
         default = vicinae;
+        transcribe-cpp = pkgs.callPackage ./nix/transcribe-cpp.nix {};
         with-local-ai = vicinae.override {withLocalAI = true;};
         nix-update-script = pkgs.writeShellScriptBin "nix-update-script" ''
           OLD_API_DEPS_HASH=$(${pkgs.lib.getExe pkgs.nix} eval --raw .#packages.x86_64-linux.default.apiDeps.hash)

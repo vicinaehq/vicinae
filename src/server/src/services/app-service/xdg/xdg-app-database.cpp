@@ -365,6 +365,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
   std::set<std::string> seen;
   std::vector<AppPtr> openers;
   std::queue<QString> mimeStack;
+  std::set<QString> queuedMimes{mimeName};
 
   mimeStack.emplace(mimeName);
 
@@ -373,7 +374,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
     mimeStack.pop();
 
     for (const auto &parent : m_mimeDb.mimeTypeForName(mime).parentMimeTypes()) {
-      mimeStack.emplace(parent);
+      if (queuedMimes.insert(parent).second) { mimeStack.emplace(parent); }
     }
 
     std::set<std::string> removed;
@@ -382,8 +383,7 @@ std::vector<AppPtr> XdgAppDatabase::findAssociations(const QString &mimeName) co
     for (const auto &list : m_mimeAppsLists) {
       for (const auto &appId : list.defaultAssociations(mime.toStdString())) {
         if (auto appIt = appMap.find(appId.c_str()); appIt != appMap.end() && isExecutable(*appIt->second)) {
-          seen.insert(appIt->second->id().toStdString());
-          openers.emplace_back(appIt->second);
+          if (seen.insert(appIt->second->id().toStdString()).second) { openers.emplace_back(appIt->second); }
           break;
         }
       }
@@ -462,6 +462,11 @@ xdgpp::DesktopEntry::TerminalExec XdgAppDatabase::getTermExec(const XdgApplicati
   return app.data().terminalExec().value_or(inferTermExec(app));
 }
 
+// GNOME shows a busy cursor until the token is used, or for 15 seconds if the app never does.
+static bool wantsLaunchToken(const XdgApplication &app) {
+  return !Environment::isGnomeEnvironment() || app.data().startupNotify();
+}
+
 bool XdgAppDatabase::launchTerminalCommand(const std::vector<QString> &cmdline,
                                            const LaunchTerminalCommandOptions &opts) const {
   if (cmdline.empty()) return false;
@@ -508,12 +513,13 @@ bool XdgAppDatabase::launchTerminalCommand(const std::vector<QString> &cmdline,
     argv << arg;
   }
 
-  return launchProcess(exec.front(), argv, xdgApp->data().workingDirectory(), opts.appId.value_or(QString()));
+  return launchProcess(exec.front(), argv, xdgApp->data().workingDirectory(), opts.appId.value_or(QString()),
+                       wantsLaunchToken(*xdgApp));
 }
 
 bool XdgAppDatabase::launchProcess(const QString &prog, const QStringList &args,
                                    const std::optional<std::filesystem::path> &workingDirectory,
-                                   const QString &appId) const {
+                                   const QString &appId, bool withLaunchToken) const {
   QProcess process;
   process.setProgram(prog);
   process.setArguments(args);
@@ -522,7 +528,9 @@ bool XdgAppDatabase::launchProcess(const QString &prog, const QStringList &args,
 
   if (workingDirectory) { process.setWorkingDirectory(workingDirectory->c_str()); }
 
-  if (auto token = Wayland::XdgActivation::requestLaunchToken(appId)) {
+  if (!withLaunchToken) {
+    qDebug() << "Launching without xdg activation token" << appId;
+  } else if (auto token = Wayland::XdgActivation::requestLaunchToken(appId)) {
     qDebug() << "Successfully minted xdg activation token for app" << appId;
     auto env = QProcessEnvironment::systemEnvironment();
     env.insert("XDG_ACTIVATION_TOKEN", *token);
@@ -581,7 +589,7 @@ bool XdgAppDatabase::launch(const AbstractApplication &app, const std::vector<QS
   auto argv = exec | std::views::drop(1) | std::ranges::to<QStringList>();
 
   return launchProcess(exec.front(), argv, xdgApp.data().workingDirectory(),
-                       xdgApp.windowClass().value_or(xdgApp.id()));
+                       xdgApp.windowClass().value_or(xdgApp.id()), wantsLaunchToken(xdgApp));
 }
 
 QString XdgAppDatabase::mimeNameForTarget(const QString &target) const {

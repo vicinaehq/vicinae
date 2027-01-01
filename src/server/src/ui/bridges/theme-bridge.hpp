@@ -26,6 +26,7 @@ private:
   Q_PROPERTY(QColor listItemSelectionBg READ listItemSelectionBg NOTIFY changed)
   Q_PROPERTY(QColor listItemHoverBg READ listItemHoverBg NOTIFY changed)
   Q_PROPERTY(QColor accent READ accent NOTIFY changed)
+  Q_PROPERTY(QColor accentForeground READ accentForeground NOTIFY changed)
   Q_PROPERTY(QColor statusBarBackground READ statusBarBackground NOTIFY changed)
   Q_PROPERTY(QColor mainWindowBorder READ mainWindowBorder NOTIFY changed)
   Q_PROPERTY(QColor mainWindowOuterBorder READ mainWindowOuterBorder NOTIFY changed)
@@ -58,6 +59,7 @@ private:
   Q_PROPERTY(QColor buttonPrimaryBg READ buttonPrimaryBg NOTIFY changed)
   Q_PROPERTY(QColor buttonPrimaryHoverBg READ buttonPrimaryHoverBg NOTIFY changed)
   Q_PROPERTY(QColor csdShadowColor READ csdShadowColor NOTIFY changed)
+  Q_PROPERTY(QColor backgroundDim READ backgroundDim NOTIFY changed)
   Q_PROPERTY(qreal surfaceOpacity READ surfaceOpacity CONSTANT)
   Q_PROPERTY(qreal regularFontSize READ regularFontSize NOTIFY changed)
   Q_PROPERTY(qreal smallerFontSize READ smallerFontSize NOTIFY changed)
@@ -88,6 +90,7 @@ public:
   }
   QColor listItemSecondaryHoverFg() const { return resolve(SemanticColor::ListItemSecondaryHoverForeground); }
   QColor accent() const { return resolve(SemanticColor::Accent); }
+  QColor accentForeground() const { return resolve(SemanticColor::AccentForeground); }
   QColor statusBarBackground() const { return resolve(SemanticColor::StatusBarBackground); }
   QColor mainWindowBorder() const { return resolve(SemanticColor::MainWindowBorder); }
   QColor mainWindowOuterBorder() const { return resolve(SemanticColor::MainWindowOuterBorder); }
@@ -117,6 +120,7 @@ public:
   QColor buttonPrimaryBg() const { return resolve(SemanticColor::ButtonPrimaryBackground); }
   QColor buttonPrimaryHoverBg() const { return resolve(SemanticColor::ButtonPrimaryHoverBackground); }
   QColor csdShadowColor() const { return resolve(SemanticColor::MainWindowShadowColor); }
+  QColor backgroundDim() const { return resolve(SemanticColor::MainWindowDim); }
 
   static constexpr qreal surfaceOpacity() { return 0.6; }
   qreal regularFontSize() const { return ThemeService::instance().pointSize(TextRegular); }

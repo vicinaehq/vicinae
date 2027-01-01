@@ -7,6 +7,7 @@
 #include <glaze/json.hpp>
 #include <QCoreApplication>
 #include <QFutureWatcher>
+#include "common/json.hpp"
 #include "generated/version.h"
 #include "services/ai/ai-tool.hpp"
 #include "services/ai/tool-registry.hpp"
@@ -115,7 +116,7 @@ constexpr int INVALID_PARAMS = -32602;
 
 template <typename T> std::string toJson(const T &value) {
   std::string out;
-  if (glz::write_json(value, out)) return "{}";
+  if (glz::write<JsonWriteOptions{}>(value, out)) return "{}";
   return out;
 }
 

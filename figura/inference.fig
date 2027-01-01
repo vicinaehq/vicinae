@@ -1,19 +1,16 @@
 // vicinae-inference (server) <-> main server (client)
 
-enum Engine { Whisper, Parakeet };
-
 struct LoadRequest {
-  engine: Engine;
   path: string;
 };
 
 struct TranscribeRequest {
-  engine: Engine;
   path: string;
   // 16 kHz mono PCM
   samples: double[];
   language?: string;
-  initial_prompt?: string;
+  // most important terms first
+  vocabulary: string[];
 };
 
 struct TranscribeResponse {

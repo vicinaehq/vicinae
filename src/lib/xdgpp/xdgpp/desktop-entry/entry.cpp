@@ -73,6 +73,8 @@ std::vector<std::string> DesktopEntry::parseExec(const std::vector<std::string> 
 
 std::optional<std::string> DesktopEntry::startupWMClass() const { return m_wmClass; }
 
+bool DesktopEntry::startupNotify() const { return m_startupNotify; }
+
 const std::vector<std::string> &DesktopEntry::mimes() const { return m_mimes; }
 
 const std::vector<std::string> &DesktopEntry::categories() const { return m_categories; }
@@ -188,6 +190,7 @@ DesktopEntry::DesktopEntry(std::string_view data, const ParseOptions &opts) {
   if (auto exec = group->key("Exec")) { m_exec = exec->asString(); }
   if (auto exec = group->key("TryExec")) { m_tryExec = exec->asString(); }
   if (auto wmClass = group->key("StartupWMClass")) { m_wmClass = wmClass->asString(); }
+  if (auto notify = group->key("StartupNotify")) { m_startupNotify = notify->asBoolean(); }
   if (auto mimes = group->key("MimeType")) { m_mimes = mimes->asStringList(); }
   if (auto mimes = group->key("Categories")) { m_categories = mimes->asStringList(); }
   if (auto kws = group->key("Keywords")) { m_keywords = kws->asStringList(); }

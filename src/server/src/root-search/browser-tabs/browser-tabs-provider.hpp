@@ -21,7 +21,9 @@ class BrowserTabRootItem : public RootItem {
 
   QString subtitle() const override { return m_tab.title.c_str(); }
 
-  std::vector<QString> keywords() const override { return {m_tab.url.c_str()}; }
+  std::vector<QString> keywords() const override {
+    return {m_tab.url.c_str(), QString::fromStdString(m_tab.browserLabel)};
+  }
 
   std::unique_ptr<ActionPanelState> newActionPanel(ApplicationContext *ctx,
                                                    const RootItemMetadata &metadata) const override {
@@ -29,7 +31,9 @@ class BrowserTabRootItem : public RootItem {
   }
 
   AccessoryList accessories() const override {
-    ListAccessory accessory{.text = tr("Tab")};
+    const auto text =
+        m_tab.showBrowserLabel ? tr("Tab · %1").arg(QString::fromStdString(m_tab.browserLabel)) : tr("Tab");
+    ListAccessory accessory{.text = text};
 
     if (m_tab.audible) { accessory.icon = ImageURL::emoji(m_tab.muted ? "🔇" : "🔊"); }
 

@@ -77,9 +77,7 @@ QString RootShortcutItem::title() const { return m_link->name(); }
 
 double RootShortcutItem::baseScoreWeight() const { return 1.4; }
 
-AccessoryList RootShortcutItem::accessories() const {
-  return {{.text = tr("Shortcut"), .color = SemanticColor::TextMuted}};
-}
+AccessoryList RootShortcutItem::accessories() const { return {{.text = tr("Shortcut")}}; }
 
 bool RootShortcutItem::isSuitableForFallback() const { return m_link->arguments().size() == 1; }
 

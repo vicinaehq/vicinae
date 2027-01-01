@@ -29,6 +29,14 @@ static const std::unordered_map<Keybind, KeybindInfo> &keybindInfos() {
 		.icon = BuiltinIcon::Cog,
 		.dflt = Keyboard::Shortcut(Qt::Key_Comma, Qt::ControlModifier)
 	}},
+	{Keybind::CaptureFrame, KeybindInfo{
+		.id = "capture-frame",
+		.name = QCoreApplication::translate("keybind-manager", "Capture launcher frame"),
+		.description = QCoreApplication::translate("keybind-manager", "Save the launcher window as a PNG image"),
+		.icon = BuiltinIcon::Screenshot,
+		.dflt = Keyboard::Shortcut(),
+		.hidden = true
+	}},
 	{Keybind::OpenAction, KeybindInfo{
 		.id = "action.open",
 		.name = QCoreApplication::translate("keybind-manager", "Generic Open Action"),

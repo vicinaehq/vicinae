@@ -1,6 +1,7 @@
 #include "clipboard-db.hpp"
 #include "utils/migration-manager/migration-manager.hpp"
 #include "vicinae.hpp"
+#include <ranges>
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -100,7 +101,8 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         s.total_count,
         s.keywords,
-        s.keywords_generated
+        s.keywords_generated,
+        (SELECT group_concat(mime_type, char(10)) FROM data_offer WHERE selection_id = s.id)
       FROM (
         SELECT id, pinned_at, updated_at, kind, preferred_mime_type, keywords, keywords_generated,
                COUNT(*) OVER() as total_count
@@ -129,7 +131,8 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
         o.encryption_type,
         COUNT(*) OVER() as count,
         selection.keywords,
-        selection.keywords_generated
+        selection.keywords_generated,
+        (SELECT group_concat(mime_type, char(10)) FROM data_offer WHERE selection_id = selection.id)
       FROM selection
       JOIN data_offer o
         ON o.selection_id = selection.id
@@ -175,6 +178,9 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
                               .encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(9))};
 
     if (!stmt.isNull(8)) { dto.urlHost = stmt.columnQString(8); }
+
+    dto.offerMimeTypes =
+        stmt.columnQString(13).split('\n', Qt::SkipEmptyParts) | std::ranges::to<std::vector>();
 
     response.totalCount = stmt.columnInt(10);
     response.data.push_back(dto);
@@ -285,7 +291,12 @@ std::optional<RemovedSelections> ClipboardDatabase::removeAll(bool preserveTagge
     removed.add(stmt.columnQString(0), stmt.columnQString(1));
   }
 
-  if (!m_db.exec(std::format("DELETE FROM selection WHERE {}", UNTAGGED_SELECTION))) return std::nullopt;
+  if (!m_db.exec(
+          std::format("DELETE FROM selection_fts WHERE selection_id IN (SELECT id FROM selection WHERE {0});"
+                      "DELETE FROM selection WHERE {0}",
+                      UNTAGGED_SELECTION))) {
+    return std::nullopt;
+  }
 
   tx.commit();
 
@@ -310,10 +321,13 @@ std::vector<QString> ClipboardDatabase::removeSelection(const QString &selection
     deletedOffers.emplace_back(offerStmt.columnQString(0));
   }
 
+  auto ftsStmt = m_db.prepare("DELETE FROM selection_fts WHERE selection_id = :selection_id");
+  ftsStmt.bind(":selection_id", selectionId);
+
   auto selStmt = m_db.prepare("DELETE FROM selection WHERE id = :selection_id");
   selStmt.bind(":selection_id", selectionId);
 
-  if (!selStmt.exec()) {
+  if (!ftsStmt.exec() || !selStmt.exec()) {
     qDebug() << "failed to execute selection deletion" << selStmt.lastError().c_str();
     tx.rollback();
     return {};
@@ -497,8 +511,9 @@ RemovedSelections ClipboardDatabase::evictOlderThan(std::chrono::seconds secs, b
 
     stmt.bind(":threshold", secs.count());
 
-    if (!stmt.exec()) {
-      qCritical() << "Failed to evict older selections" << stmt.lastError().c_str();
+    if (!stmt.exec() ||
+        !m_db.exec("DELETE FROM selection_fts WHERE selection_id NOT IN (SELECT id FROM selection)")) {
+      qCritical() << "Failed to evict older selections" << m_db.lastError().c_str();
       return {};
     }
   }

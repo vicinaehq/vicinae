@@ -74,7 +74,7 @@ EntrypointId CommandRootItem::uniqueId() const { return m_command->uniqueId(); }
 
 AccessoryList CommandRootItem::accessories() const {
   if (m_command->isInternal()) { return {{.text = tr("Internal Command"), .color = SemanticColor::Cyan}}; }
-  return {{.text = tr("Command"), .color = SemanticColor::TextMuted}};
+  return {{.text = tr("Command")}};
 }
 
 std::vector<std::shared_ptr<RootItem>> ExtensionRootProvider::loadItems() const {

@@ -6,8 +6,12 @@ const OPTIONAL_PERMISSIONS = ["bookmarks", "history"];
 const IGNORED_BOOKMARK_SCHEMES = ["place:", "javascript:"];
 // 2: vicinae calls into the extension through requests instead of notifications; required by vicinae
 const PROTOCOL_VERSION = 2;
-const browserId = crypto.randomUUID();
 const requestMap = new Map();
+
+let browserId;
+let browserName;
+let browserEngine;
+let profileName = "";
 
 let port = null;
 let connectionState = "disconnected"; // disconnected, connecting, connected, error
@@ -76,7 +80,12 @@ function replyToNative(id, result, error) {
 const REQUEST_HANDLERS = {
 	"browser/focus-tab": ({ tabId }) => focusTab(tabId),
 	"browser/close-tab": ({ tabId }) => closeTab(tabId),
+	"browser/set-pinned": ({ tabId, pinned }) => chromeCall((cb) => chrome.tabs.update(tabId, { pinned }, cb)),
+	"browser/set-muted": ({ tabId, muted }) => chromeCall((cb) => chrome.tabs.update(tabId, { muted }, cb)),
+	"browser/duplicate-tab": ({ tabId }) => chromeCall((cb) => chrome.tabs.duplicate(tabId, cb)).then(() => {}),
+	"browser/bookmark-tab": ({ title, url, folderId }) => bookmarkTab(title, url, folderId),
 	"browser/get-bookmarks": () => getBookmarks(),
+	"browser/get-bookmark-folders": () => getBookmarkFolders(),
 	"browser/remove-bookmark": ({ bookmarkId }) => removeBookmark(bookmarkId),
 	"browser/search-history": ({ query, maxResults }) => searchHistory(query, maxResults),
 	"browser/remove-history-url": ({ url }) => removeHistoryUrl(url),
@@ -126,6 +135,63 @@ function processNativeMessage(message) {
 	return handleResponse(message.id, message.result, message.error);
 }
 
+async function detectBrowser() {
+	if (typeof browser !== "undefined" && browser.runtime?.getBrowserInfo) {
+		try {
+			return {
+				name: (await browser.runtime.getBrowserInfo()).name,
+				engine: "gecko",
+			};
+		} catch (error) {
+			console.error("Could not identify browser:", error);
+		}
+	}
+
+	try {
+		if (await navigator.brave?.isBrave?.())
+			return { name: "Brave", engine: "chromium" };
+	} catch (error) {
+		console.error("Could not identify Brave:", error);
+	}
+	const brands = navigator.userAgentData?.brands?.map(({ brand }) => brand) ?? [];
+	if (brands.includes("Microsoft Edge") || /Edg\//.test(navigator.userAgent))
+		return { name: "Microsoft Edge", engine: "chromium" };
+	if (/OPR\//.test(navigator.userAgent))
+		return { name: "Opera", engine: "chromium" };
+	if (/Vivaldi\//.test(navigator.userAgent))
+		return { name: "Vivaldi", engine: "chromium" };
+	if (brands.includes("Google Chrome"))
+		return { name: "Google Chrome", engine: "chromium" };
+	if (/Firefox\//.test(navigator.userAgent))
+		return { name: "Firefox", engine: "gecko" };
+	return { name: "Chromium", engine: "chromium" };
+}
+
+function sendBrowserInit(onConnected = false) {
+	getGrantedPermissions().then((permissions) => {
+		requestToNative("browser/init", {
+			id: browserId,
+			name: profileName ? `${browserName} · ${profileName}` : browserName,
+			engine: browserEngine,
+			version: chrome.runtime.getManifest().version,
+			permissions,
+			optionalPermissions: OPTIONAL_PERMISSIONS,
+			protocolVersion: PROTOCOL_VERSION,
+		}, (_, error) => {
+			if (error) {
+				console.error("browserInit failed:", error);
+				if (onConnected) setConnectionState("error", String(error));
+				return;
+			}
+			if (onConnected) {
+				retryDelay = RETRY_INITIAL_MS;
+				setConnectionState("connected");
+			}
+			sendCurrentTabs();
+		});
+	});
+}
+
 // Connect to native host on startup
 function connectToNativeHost() {
 	console.log("Connecting to native host:", HOST_NAME);
@@ -138,23 +204,7 @@ function connectToNativeHost() {
 		requestMap.clear();
 		serial = 0;
 
-		Promise.all([getBrowserName(), getGrantedPermissions()]).then(([name, permissions]) => {
-			requestToNative("browser/init", {
-				id: browserId,
-				name,
-				engine: 'chromium',
-				version: chrome.runtime.getManifest().version,
-				permissions,
-				optionalPermissions: OPTIONAL_PERMISSIONS,
-				protocolVersion: PROTOCOL_VERSION,
-			}, (data, error) => {
-				if (!error) {
-					retryDelay = RETRY_INITIAL_MS;
-					setConnectionState("connected");
-					sendCurrentTabs();
-				}
-			});
-		});
+		sendBrowserInit(true);
 
 		// Handle messages from native host
 		port.onMessage.addListener((message) => {
@@ -199,7 +249,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 	} else if (message.type === "get_connection_state") {
 		sendResponse({ state: connectionState, manuallyDisconnected });
 	} else if (message.type === "retry_connection") {
-		if (connectionState !== "connected") {
+		if (connectionState !== "connected" && browserId) {
 			manuallyDisconnected = false;
 			retryDelay = RETRY_INITIAL_MS;
 			connectToNativeHost();
@@ -212,6 +262,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 			port = null;
 		}
 		setConnectionState("disconnected");
+	} else if (message.type === "profile_name_changed") {
+		if (typeof message.name !== "string") {
+			sendResponse({ success: false });
+		} else {
+			profileName = message.name.trim().slice(0, 60);
+			if (port) sendBrowserInit();
+			sendResponse({ success: Boolean(port) });
+		}
 	} else if (message.type === "get_extension_id") {
 		sendResponse({ extensionId: chrome.runtime.id });
 	}
@@ -240,7 +298,7 @@ function sendCurrentTabsDebounced() {
 	tabDebounceTimer = setTimeout(sendCurrentTabs, TAB_DEBOUNCE_MS);
 }
 
-// Incremental updates seem overkill in this scenario; so we only send a 
+// Incremental updates seem overkill in this scenario; so we only send a
 // fresh new list every time here.
 
 chrome.tabs.onCreated.addListener(() => sendCurrentTabsDebounced());
@@ -251,17 +309,6 @@ chrome.tabs.onActivated.addListener(() => sendCurrentTabsDebounced());
 chrome.tabs.onMoved.addListener((tabId, moveInfo) => {
 	// TODO: maybe handle this one day
 });
-
-function getBrowserName() {
-	if (globalThis.browser?.runtime?.getBrowserInfo) {
-		return browser.runtime.getBrowserInfo().then((info) => info.name);
-	}
-
-	const brands = navigator.userAgentData?.brands ?? [];
-	const brand = brands.find((b) => !/Not.?A.?Brand|Chromium/i.test(b.brand)) ?? brands.find((b) => b.brand === "Chromium");
-
-	return Promise.resolve(brand?.brand ?? navigator.userAgent);
-}
 
 function getGrantedPermissions() {
 	return new Promise((resolve) => {
@@ -324,6 +371,16 @@ async function closeTab(tabId) {
 	await chromeCall((cb) => chrome.tabs.remove(tabId, cb));
 }
 
+async function bookmarkTab(title, url, folderId) {
+	if (!(await hasPermission("bookmarks"))) {
+		await openPermissionPage("bookmarks");
+		throw new Error("Bookmarks permission not granted");
+	}
+	await chromeCall((cb) =>
+		chrome.bookmarks.create({ title, url, ...(folderId && { parentId: folderId }) }, cb),
+	);
+}
+
 async function getBookmarks() {
 	await requirePermission("bookmarks", "Bookmarks");
 
@@ -332,6 +389,22 @@ async function getBookmarks() {
 	const containers = tree.flatMap((root) => root.children ?? []);
 
 	return containers.reduce((out, container) => flattenBookmarks(container.children ?? [], [], out), []);
+}
+
+async function getBookmarkFolders() {
+	await requirePermission("bookmarks", "Bookmarks");
+	const tree = await chromeCall((cb) => chrome.bookmarks.getTree(cb));
+	const folders = [];
+	function collectFolders(nodes, path) {
+		for (const node of nodes) {
+			if (node.url) continue;
+			const nextPath = [...path, node.title ?? ""];
+			folders.push({ id: node.id, path: nextPath });
+			collectFolders(node.children ?? [], nextPath);
+		}
+	}
+	collectFolders(tree.flatMap((root) => root.children ?? []), []);
+	return folders;
 }
 
 async function removeBookmark(bookmarkId) {
@@ -374,6 +447,19 @@ async function openPermissionPage(permission) {
 	await chromeCall((cb) => chrome.windows.update(tab.windowId, { focused: true }, cb));
 }
 
+async function start() {
+	const storage = typeof browser === "undefined" ? chrome.storage.local : browser.storage.local;
+	const saved = await storage.get(["browserId", "profileName"]);
+	browserId = saved.browserId || crypto.randomUUID();
+	profileName = typeof saved.profileName === "string" ? saved.profileName : "";
+	if (!saved.browserId) await storage.set({ browserId });
+	({ name: browserName, engine: browserEngine } = await detectBrowser());
+	if (!manuallyDisconnected) connectToNativeHost();
+}
+
 console.log("background service loaded");
 setConnectionState("disconnected");
-connectToNativeHost();
+start().catch((error) => {
+	console.error("Could not initialize browser integration:", error);
+	setConnectionState("error", error.message);
+});

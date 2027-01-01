@@ -36,6 +36,7 @@ class SnippetService;
 class BrowserExtensionService;
 class WindowMaterialManager;
 class ShortcutInhibitManager;
+class InputSourceService;
 class FileChooserService;
 class NewsService;
 class PasteService;
@@ -107,6 +108,7 @@ public:
   NewsService *newsService() const;
   WindowMaterialManager *windowMaterialManager() const;
   ShortcutInhibitManager *shortcutInhibitManager() const;
+  InputSourceService *inputSource() const;
   TelemetryService *telemetry() const;
   UpdateService *updateService() const;
   AudioControlService *audioControl() const;
@@ -161,6 +163,7 @@ public:
   void setNewsService(std::unique_ptr<NewsService> service);
   void setWindowMaterialManager(std::unique_ptr<WindowMaterialManager> manager);
   void setShortcutInhibitManager(std::unique_ptr<ShortcutInhibitManager> manager);
+  void setInputSource(std::unique_ptr<InputSourceService> service);
   void setTelemetry(std::unique_ptr<TelemetryService> telemetry);
   void setUpdateService(std::unique_ptr<UpdateService> service);
   void setAudioControl(std::unique_ptr<AudioControlService> service);
@@ -214,6 +217,7 @@ private:
   std::unique_ptr<NewsService> m_newsService;
   std::unique_ptr<WindowMaterialManager> m_windowMaterialManager;
   std::unique_ptr<ShortcutInhibitManager> m_shortcutInhibitManager;
+  std::unique_ptr<InputSourceService> m_inputSource;
   std::unique_ptr<TelemetryService> m_telemetry;
   std::unique_ptr<UpdateService> m_updateService;
   std::unique_ptr<AudioControlService> m_audioControl;

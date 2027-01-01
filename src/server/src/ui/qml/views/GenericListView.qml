@@ -96,6 +96,14 @@ Item {
         return Math.abs(listView.contentY - previousContentY) > 0.5;
     }
 
+    function revealCurrent() {
+        if (listView.currentIndex < 0)
+            return;
+
+        listView.forceLayout();
+        viewport.revealIndex(sectionScrollTarget(listView.currentIndex, -1), ListView.Contain, listView.currentIndex);
+    }
+
     function moveDown() {
         const next = root.listModel.nextSelectableIndex(listView.currentIndex, 1);
         if (next !== listView.currentIndex) {

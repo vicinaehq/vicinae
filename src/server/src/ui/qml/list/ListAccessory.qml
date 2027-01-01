@@ -6,6 +6,7 @@ Rectangle {
     id: root
     required property string text
     property string accentColor: ""
+    property color defaultColor: Theme.textMuted
     property bool fill: false
     property string icon: ""
     property string tooltip: ""
@@ -15,7 +16,7 @@ Rectangle {
     implicitWidth: contentRow.implicitWidth + (fill ? 12 : 0)
     implicitHeight: contentRow.implicitHeight + (fill ? 6 : 0)
 
-    readonly property color _resolvedColor: accentColor !== "" ? accentColor : Theme.textMuted
+    readonly property color _resolvedColor: accentColor !== "" ? accentColor : defaultColor
 
     Row {
         id: contentRow
