@@ -99,6 +99,13 @@ void ClipboardHistoryViewHost::initialize() {
   m_section.setOnEntrySelected([this](const ClipboardHistoryEntry &e) { loadDetail(e); });
   m_model.addSource(&m_section);
 
+  // Reload the detail after the controller has fetched the updated entry.
+  connect(m_clipman, &ClipboardService::historyChanged, this, [this](const ClipboardHistoryChange &change) {
+    if (m_hasDetail && change.fields.testFlag(ClipboardHistoryChange::Field::Offers) &&
+        std::ranges::contains(change.selectionIds, m_detailEntryId)) {
+      m_detailStale = true;
+    }
+  });
   m_controller = new ClipboardHistoryController(m_clipman, this);
 
   const auto defaultAction = command()->preferences<ClipboardHistoryPreferences>().defaultAction;
@@ -131,11 +138,6 @@ void ClipboardHistoryViewHost::initialize() {
           });
 
   connect(m_controller, &ClipboardHistoryController::dataLoadingChanged, this, &BaseView::setLoading);
-
-  // the detail is reloaded once the list has the updated entry
-  connect(m_clipman, &ClipboardService::selectionContentChanged, this, [this](const QString &id) {
-    if (m_hasDetail && id == m_detailEntryId) m_detailStale = true;
-  });
 
   m_detailFileDebounce.setSingleShot(true);
   m_detailFileDebounce.setInterval(DETAIL_FILE_DEBOUNCE);

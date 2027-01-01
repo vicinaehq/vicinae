@@ -572,6 +572,7 @@ set(SRCS
 	src/log/message-handler.cpp
 
 	src/extension/extension-command-runtime.cpp
+	src/extension/api/clipboard-service.cpp
 	src/extension/api/ui-service.hpp
 	src/extension/api/wallpaper-service.hpp
 	src/extension/api/ai-service.hpp
@@ -1931,6 +1932,8 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 	set(TEST_TARGET ${TARGET}-tests)
 	find_package(Catch2 3 REQUIRED)
 	add_executable(${TEST_TARGET}
+		${CMAKE_SOURCE_DIR}/vendor/fuzzy-trigram/register.c
+		database/clipboard/migrations.qrc
 		src/internal/keyboard/keyboard.cpp
 		src/internal/keyboard/keybind-manager.cpp
 		src/services/builtin-icon/builtin-icon.hpp
@@ -1938,17 +1941,20 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/services/window-manager/cosmic/cosmic-toplevel-state.hpp
 		src/services/window-manager/cosmic/cosmic-toplevel-state.cpp
 		src/services/audio-control/pactl/pactl-audio-control.cpp
+		src/services/clipboard/clipboard-db.cpp
 		src/services/clipboard/clipboard-mime.cpp
 		src/services/extension-registry/extension-manifest.cpp
 		src/services/input-source/input-source-service.cpp
 		src/extension/render-tree.cpp
 		src/extension/views/deferred-actions-loader.hpp
 		src/extension/views/deferred-actions-loader.cpp
+		src/utils/migration-manager/migration-manager.cpp
 		src/utils/utils.cpp
 		src/builtins/file/directory-browser.cpp
 		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
+		tests/clipboard-db.cpp
 		tests/clipboard-mime.cpp
 		tests/extension-manifest.cpp
 		tests/preference.cpp
@@ -1958,7 +1964,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/input-source-service.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)
-	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui)
+	target_link_libraries(${TEST_TARGET} PRIVATE Catch2::Catch2WithMain Qt6::Core Qt6::Gui sqlcipher)
 	target_compile_features(${TEST_TARGET} PUBLIC cxx_std_23)
 endif()
 

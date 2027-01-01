@@ -2,6 +2,7 @@
 
 #include <QUrl>
 
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <variant>
@@ -40,6 +41,7 @@ struct ReadContent {
   QString text;
   std::optional<QString> html;
   std::vector<QUrl> urls;
+  std::optional<std::int64_t> observedAt;
 };
 
 } // namespace Clipboard

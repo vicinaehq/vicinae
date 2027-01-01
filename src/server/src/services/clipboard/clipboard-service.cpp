@@ -1,48 +1,44 @@
-#include <QClipboard>
-#include "clipboard-service.hpp"
 #include <algorithm>
 #include <cstddef>
+#include <exception>
 #include <filesystem>
-#include <numeric>
-#include <QGuiApplication>
-#include <qfuturewatcher.h>
-#include <qstandardpaths.h>
-#include <qtconcurrentrun.h>
-#include <qthreadpool.h>
-#include "common/clipboard-formats.hpp"
-#include "common/types.hpp"
-#ifdef Q_OS_LINUX
-#include "x11/x11-clipboard-server.hpp"
-#endif
-#include <qclipboard.h>
-#include <qimagereader.h>
-#include <qlogging.h>
-#include <qmimedata.h>
-#include <qnamespace.h>
-#include <qstringview.h>
-#include <QtConcurrent/QtConcurrent>
-#include <QFutureWatcher>
+#include <limits>
+#include <utility>
 #include <QBuffer>
+#include <QClipboard>
+#include <QCryptographicHash>
+#include <QDataStream>
+#include <QDateTime>
+#include <QFile>
+#include <QGuiApplication>
 #include <QImage>
+#include <QImageReader>
+#include <QPromise>
+#include <QSaveFile>
+#include <QScopeGuard>
+#include <QtConcurrent/QtConcurrentRun>
+#include <QUuid>
+#include "clipboard-service.hpp"
 #include "clipboard-server-factory.hpp"
-#include <quuid.h>
+#include "common/clipboard-formats.hpp"
+#include "common/enumerate.hpp"
+#include "common/types.hpp"
 #include "fuzzy/fuzzy-searchable.hpp"
 #include "services/ai/background-queue.hpp"
-#include "services/clipboard/clipboard-db.hpp"
-#include "services/clipboard/clipboard-image-labels.hpp"
-#include "vicinae.hpp"
-#include "services/app-service/app-service.hpp"
 #include "services/app-runtime/app-runtime.hpp"
-#include "services/clipboard/selection-mime-data.hpp"
+#include "services/app-service/app-service.hpp"
+#include "services/clipboard/clipboard-db.hpp"
 #include "services/clipboard/clipboard-encrypter.hpp"
+#include "services/clipboard/clipboard-image-labels.hpp"
 #include "services/clipboard/clipboard-mime.hpp"
 #include "services/clipboard/clipboard-server.hpp"
+#include "services/clipboard/selection-mime-data.hpp"
 #include "utils.hpp"
+#include "vicinae.hpp"
 #ifdef Q_OS_LINUX
-#ifdef Q_OS_LINUX
-#include "services/clipboard/gnome/gnome-clipboard-server.hpp"
 #include "data-control/data-control-clipboard-server.hpp"
-#endif
+#include "gnome/gnome-clipboard-server.hpp"
+#include "x11/x11-clipboard-server.hpp"
 #endif
 #ifdef Q_OS_MACOS
 #include "macos/macos-clipboard-server.hpp"
@@ -52,11 +48,19 @@
 #endif
 
 namespace fs = std::filesystem;
+using HistoryChange = ClipboardHistoryChange;
+
+static QString hashOfferData(const QByteArray &data) {
+  return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Md5).toHex());
+}
 
 bool ClipboardService::setPinned(const QString &id, bool pinned) {
+  const std::scoped_lock writeLock(m_historyWriteMutex);
   if (!openDatabase().setPinned(id, pinned)) { return false; }
 
-  emit selectionPinStatusChanged(id, pinned);
+  postHistoryChange({.operation = HistoryChange::Operation::Updated,
+                     .selectionIds = {id},
+                     .fields = HistoryChange::Field::Pin});
 
   return true;
 }
@@ -129,6 +133,8 @@ bool ClipboardService::copyUrls(const std::vector<QUrl> &urls, const Clipboard::
 }
 
 void ClipboardService::setEncryptionKey(std::optional<db::EncryptionKey> key) {
+  m_historyWritePool.waitForDone();
+
   if (key) {
     m_encrypter = std::make_unique<ClipboardEncrypter>(
         QByteArray(reinterpret_cast<const char *>(key->data()), key->size()));
@@ -173,10 +179,14 @@ void ClipboardService::armEvictionTimer(std::optional<int64_t> oldestTimestamp) 
 
   if (!m_evictionThreshold || !oldestTimestamp) return;
 
-  const auto now = duration_cast<seconds>(system_clock::now().time_since_epoch());
-  const auto delay = std::clamp(seconds(*oldestTimestamp) + *m_evictionThreshold - now + 1s, 1s, maxDelay);
-
-  m_historyEvictionTimer.start(duration_cast<milliseconds>(delay));
+  const auto now = QDateTime::currentSecsSinceEpoch();
+  const auto delay = std::clamp(static_cast<double>(*oldestTimestamp) - static_cast<double>(now) +
+                                    static_cast<double>(m_evictionThreshold->count()) + 1.0,
+                                1.0, static_cast<double>(maxDelay.count()));
+  const auto interval = duration_cast<milliseconds>(duration<double>(delay));
+  if (!m_historyEvictionTimer.isActive() || interval < m_historyEvictionTimer.remainingTimeAsDuration()) {
+    m_historyEvictionTimer.start(interval);
+  }
 }
 
 void ClipboardService::pauseEviction() { m_evictionPaused = true; }
@@ -195,32 +205,36 @@ void ClipboardService::runEvictionPass() {
   }
 
   // this can be expensive, so we run it in a separate thread
-  QThreadPool::globalInstance()->start(
-      [this, t = *m_evictionThreshold, preserve = m_preserveTaggedSelections]() {
-        auto db = openDatabase();
-        auto evicted = db.evictOlderThan(t, preserve);
-        const auto oldest = db.oldestEvictableTimestamp(preserve);
-        std::error_code ec{};
-        std::size_t evictedCount = 0;
+  m_historyWritePool.start([this, t = *m_evictionThreshold, preserve = m_preserveTaggedSelections]() {
+    const std::scoped_lock writeLock(m_historyWriteMutex);
+    auto db = openDatabase();
+    auto evicted = db.evictOlderThan(t, preserve);
+    const auto oldest = db.oldestEvictableTimestamp(preserve);
+    if (!evicted) {
+      qWarning() << "Failed to evict clipboard selections";
+      QMetaObject::invokeMethod(this, [this, oldest] { armEvictionTimer(oldest); }, Qt::QueuedConnection);
+      return;
+    }
 
-        for (const auto &offer : evicted.offers) {
-          fs::path path = m_dataDir / offer.toStdString();
-          if (fs::remove(path, ec)) {
-            ++evictedCount;
-          } else {
-            qWarning() << "failed to remove clipboard offer at" << path;
-          }
-        }
+    removeOfferFiles(evicted->offers);
+    if (!evicted->selections.empty())
+      qInfo() << "Evicted clipboard selections:" << evicted->selections.size();
 
-        if (evictedCount > 0) qInfo() << "evicted" << evictedCount << "clipboard offers";
-
-        QMetaObject::invokeMethod(this, [this, oldest, selections = std::move(evicted.selections)]() {
+    QMetaObject::invokeMethod(
+        this,
+        [this, oldest, selections = std::move(evicted->selections)]() mutable {
           for (const auto &id : selections) {
             removeExport(id);
           }
           armEvictionTimer(oldest);
-        });
-      });
+          if (!selections.empty()) {
+            emit historyChanged({.operation = HistoryChange::Operation::Removed,
+                                 .selectionIds = std::move(selections),
+                                 .origin = HistoryChange::Origin::Eviction});
+          }
+        },
+        Qt::QueuedConnection);
+  });
 }
 
 void ClipboardService::setMonitoring(bool value) {
@@ -248,6 +262,7 @@ void ClipboardService::setMonitoring(bool value) {
 
   if (!ok) return;
 
+  if (!value) m_selectionObservedAt.reset();
   m_monitoring = value;
   emit monitoringChanged(value);
 }
@@ -375,18 +390,22 @@ QString ClipboardService::getSelectionPreferredMimeType(const ClipboardSelection
   return {};
 }
 
-bool ClipboardService::removeSelection(const QString &selectionId) {
-  auto cdb = openDatabase();
-
-  for (const auto &offer : cdb.removeSelection(selectionId)) {
-    fs::remove(m_dataDir / offer.toStdString());
+std::expected<void, ClipboardRemovalError> ClipboardService::removeSelection(const QString &selectionId,
+                                                                             HistoryChange::Origin origin) {
+  const std::scoped_lock writeLock(m_historyWriteMutex);
+  auto deletedOffers = openDatabase().removeSelection(selectionId);
+  if (!deletedOffers) {
+    if (deletedOffers.error() == ClipboardRemovalError::DatabaseError) {
+      qWarning() << "Failed to delete clipboard selection" << selectionId;
+    }
+    return std::unexpected(deletedOffers.error());
   }
 
+  removeOfferFiles(*deletedOffers);
   removeExport(selectionId);
-
-  emit selectionRemoved(selectionId);
-
-  return true;
+  postHistoryChange(
+      {.operation = HistoryChange::Operation::Removed, .selectionIds = {selectionId}, .origin = origin});
+  return {};
 }
 
 std::expected<QByteArray, ClipboardService::OfferDecryptionError>
@@ -455,6 +474,7 @@ ClipboardService::exportMainOffer(const QString &selectionId, std::string_view f
 }
 
 bool ClipboardService::replaceMainOfferData(const QString &selectionId, QByteArray data) {
+  const std::scoped_lock writeLock(m_historyWriteMutex);
   auto cdb = openDatabase();
   const auto preferred = cdb.findPreferredOffer(selectionId);
 
@@ -462,32 +482,119 @@ bool ClipboardService::replaceMainOfferData(const QString &selectionId, QByteArr
 
   ClipboardDataOffer const offer{.mimeType = preferred->mimeType, .data = std::move(data)};
   std::vector<QString> staleOffers;
+  std::optional<InsertClipboardOfferPayload> stored;
 
   const bool ok = cdb.transaction([&](ClipboardDatabase *db) {
     auto removed = db->clearSelectionOffers(selectionId);
     if (!removed) return false;
     staleOffers = std::move(*removed);
 
-    const auto stored = storeOffer(*db, selectionId, offer, offer.mimeType);
+    stored = storeOffer(*db, selectionId, offer, offer.mimeType, hashOfferData(offer.data));
 
-    return stored && db->setSelectionHash(selectionId, stored->md5sum, 1);
+    if (!stored) return false;
+    const OfferFingerprint fingerprint{stored->mimeType, stored->md5sum, stored->size};
+    return db->setSelectionHash(selectionId, computeSelectionHash(std::span(&fingerprint, 1)), 1);
   });
 
   if (!ok) {
+    if (stored) removeOfferFiles(std::span(&stored->id, 1));
     qWarning() << "Failed to replace the content of selection" << selectionId;
     return false;
   }
 
-  std::error_code ec;
+  removeOfferFiles(staleOffers);
 
-  for (const auto &id : staleOffers) {
-    fs::remove(m_dataDir / id.toStdString(), ec);
-  }
-
-  emit selectionContentChanged(selectionId);
-  emit selectionUpdated();
+  postHistoryChange({.operation = HistoryChange::Operation::Updated,
+                     .selectionIds = {selectionId},
+                     .fields = HistoryChange::Field::Offers});
 
   return true;
+}
+
+bool ClipboardService::replaceSelectionOffers(const QString &selectionId,
+                                              std::vector<ClipboardDataOffer> offers) {
+  return updateSelection(selectionId, {.offers = std::move(offers)}).has_value();
+}
+
+std::expected<void, ClipboardService::SelectionUpdateError>
+ClipboardService::updateSelection(const QString &selectionId, ClipboardSelectionUpdate update,
+                                  HistoryChange::Origin origin) {
+  ClipboardSelection selection;
+  std::optional<PreparedSelection> prepared;
+  if (update.offers) {
+    selection.offers = std::move(*update.offers);
+    sanitizeSelection(selection);
+    auto result = prepareSelection(selection);
+    if (!result) return std::unexpected(SelectionUpdateError::InvalidOffers);
+    prepared = std::move(*result);
+  }
+
+  const std::scoped_lock writeLock(m_historyWriteMutex);
+  auto cdb = openDatabase();
+  std::vector<QString> writtenOffers;
+  writtenOffers.reserve(selection.offers.size());
+  auto cleanup = qScopeGuard([&] { removeOfferFiles(writtenOffers); });
+  std::vector<QString> staleOffers;
+  auto error = SelectionUpdateError::PersistenceError;
+  std::optional<std::int64_t> evictableAt;
+  HistoryChange::Fields fields;
+
+  const bool ok = cdb.transaction([&](ClipboardDatabase *db) {
+    const auto lookup = db->readSelectionRecord(selectionId);
+    if (!lookup) return false;
+    if (!*lookup) {
+      error = SelectionUpdateError::SelectionNotFound;
+      return false;
+    }
+    const auto &existing = **lookup;
+
+    if (prepared &&
+        !db->setSelectionOfferMetadata(selectionId, prepared->hash, static_cast<int>(selection.offers.size()),
+                                       prepared->preferredMimeType, prepared->kind)) {
+      return false;
+    }
+    if (update.keywords && !db->setKeywords(selectionId, *update.keywords)) return false;
+    if ((update.updatedAt || update.pinnedAt) &&
+        !db->updateSelectionTimestamps(selectionId, update.updatedAt, update.pinnedAt)) {
+      return false;
+    }
+    if (prepared) {
+      auto removed = db->clearSelectionOffers(selectionId);
+      if (!removed) return false;
+      staleOffers = std::move(*removed);
+      if (!storeSelectionOffers(*db, selectionId, selection, *prepared, writtenOffers)) return false;
+      fields |= HistoryChange::Field::Offers;
+      if (existing.keywordsGenerated) fields |= HistoryChange::Field::Keywords;
+    }
+
+    if (update.updatedAt || update.pinnedAt || update.keywords) {
+      const auto pinnedAt = update.pinnedAt.value_or(existing.pinnedAt);
+      const bool tagged = update.keywords ? !update.keywords->isEmpty()
+                                          : !existing.keywordsGenerated && !existing.keywords.isEmpty();
+      if (!m_preserveTaggedSelections || (!pinnedAt && !tagged)) {
+        evictableAt = update.updatedAt.value_or(existing.updatedAt);
+      }
+    }
+    return true;
+  });
+  if (!ok) return std::unexpected(error);
+  cleanup.dismiss();
+
+  if (prepared) {
+    removeOfferFiles(staleOffers);
+    removeExport(selectionId);
+  }
+  if (update.keywords) fields |= HistoryChange::Field::Keywords;
+  if (update.pinnedAt) fields |= HistoryChange::Field::Pin;
+  if (update.updatedAt) fields |= HistoryChange::Field::Recency;
+  if (fields) {
+    postHistoryChange({.operation = HistoryChange::Operation::Updated,
+                       .selectionIds = {selectionId},
+                       .origin = origin,
+                       .fields = fields});
+  }
+  armEvictionTimer(evictableAt);
+  return {};
 }
 
 void ClipboardService::watchExport(const QString &selectionId, const fs::path &path) {
@@ -539,19 +646,46 @@ void ClipboardService::syncChangedExports() {
   }
 }
 
-QByteArray ClipboardService::computeSelectionHash(const ClipboardSelection &selection) const {
-  QCryptographicHash hash(QCryptographicHash::Md5);
-
-  for (const auto &offer : selection.offers) {
-    hash.addData(QCryptographicHash::hash(offer.data, QCryptographicHash::Md5));
+QString ClipboardService::computeSelectionHash(std::span<const OfferFingerprint> fingerprints) {
+  QByteArray identity;
+  QDataStream stream(&identity, QIODevice::WriteOnly);
+  stream.setVersion(QDataStream::Qt_6_0);
+  for (const auto &offer : fingerprints) {
+    stream << offer.mimeType.toUtf8() << quint64(offer.size) << offer.md5sum.toLatin1();
   }
+  return hashOfferData(identity);
+}
 
-  return hash.result();
+QString ClipboardService::computeSelectionHash(const ClipboardSelectionRecord &record) {
+  std::vector<OfferFingerprint> fingerprints;
+  fingerprints.reserve(record.offers.size());
+  for (const auto &offer : record.offers) {
+    fingerprints.emplace_back(offer.mimeType, offer.md5sum, offer.size);
+  }
+  std::ranges::sort(fingerprints, {}, &OfferFingerprint::mimeType);
+  return computeSelectionHash(fingerprints);
+}
+
+template <typename Offer>
+ClipboardHistorySelectionWithOffers<Offer>
+ClipboardService::historySelectionFromRecord(ClipboardSelectionRecord &record) {
+  return {
+      .id = std::move(record.id),
+      .createdAt = record.createdAt,
+      .updatedAt = record.updatedAt,
+      .pinnedAt = record.pinnedAt,
+      .sourceApp = std::move(record.source),
+      .preferredMimeType = std::move(record.preferredMimeType),
+      .textPreview = std::move(record.textPreview),
+      .kind = record.kind,
+      .keywords = std::move(record.keywords),
+      .keywordsGenerated = record.keywordsGenerated,
+      .md5sum = computeSelectionHash(record),
+  };
 }
 
 bool ClipboardService::isClearSelection(const ClipboardSelection &selection) const {
-  return std::accumulate(selection.offers.begin(), selection.offers.end(), 0,
-                         [](size_t acc, auto &&item) { return acc + item.data.size(); }) == 0;
+  return std::ranges::all_of(selection.offers, [](const auto &offer) { return offer.data.isEmpty(); });
 }
 
 std::optional<QSize> ClipboardService::readImageSize(const ClipboardDataOffer &offer) {
@@ -607,18 +741,25 @@ std::optional<QString> ClipboardService::retrieveKeywords(const QString &id) {
 }
 
 bool ClipboardService::setKeywords(const QString &id, const QString &keywords) {
+  const std::scoped_lock writeLock(m_historyWriteMutex);
   if (!openDatabase().setKeywords(id, keywords)) return false;
 
-  emit selectionKeywordsChanged(id, keywords);
+  postHistoryChange({.operation = HistoryChange::Operation::Updated,
+                     .selectionIds = {id},
+                     .fields = HistoryChange::Field::Keywords});
 
   return true;
 }
 
 bool ClipboardService::applyGeneratedMetadata(const QString &id, const QString &title,
                                               const QString &keywords) {
-  if (!openDatabase().applyGeneratedMetadata(id, title, keywords)) return false;
+  const std::scoped_lock writeLock(m_historyWriteMutex);
+  const auto keywordsUpdated = openDatabase().applyGeneratedMetadata(id, title, keywords);
+  if (!keywordsUpdated) return false;
 
-  emit selectionMetadataGenerated(id);
+  HistoryChange::Fields fields = HistoryChange::Field::GeneratedMetadata;
+  if (*keywordsUpdated) fields |= HistoryChange::Field::Keywords;
+  postHistoryChange({.operation = HistoryChange::Operation::Updated, .selectionIds = {id}, .fields = fields});
 
   return true;
 }
@@ -628,15 +769,13 @@ void ClipboardService::setImageTaggingModel(std::optional<std::string> model) {
   if (!m_imageTaggingModel) m_aiQueue.cancel(this);
 }
 
-void ClipboardService::tagInsertedImage(const ClipboardHistoryEntry &entry) {
-  // a selection that was already in the history comes back without an id
-  if (!m_imageTaggingModel || entry.id.isEmpty() || !entry.mimeType.startsWith(QLatin1String("image/")))
-    return;
+void ClipboardService::tagInsertedImage(const QString &id) {
+  if (!m_imageTaggingModel) return;
 
-  auto image = getMainOfferData(entry.id);
+  auto image = getMainOfferData(id);
   if (!image) return;
 
-  const auto applyLabels = [this, id = entry.id](const AI::Result<QString> &response) {
+  const auto applyLabels = [this, id](const AI::Result<QString> &response) {
     if (!response) {
       qWarning() << "Failed to tag clipboard image:" << response.error().c_str();
       return;
@@ -661,7 +800,7 @@ void ClipboardService::tagInsertedImage(const ClipboardHistoryEntry &entry) {
 
 ClipboardSelection &ClipboardService::sanitizeSelection(ClipboardSelection &selection) {
   {
-    std::ranges::sort(selection.offers, [](auto &&a, auto &&b) {
+    std::ranges::stable_sort(selection.offers, [](auto &&a, auto &&b) {
       return std::ranges::lexicographical_compare(a.mimeType, b.mimeType);
     });
     const auto [first, last] =
@@ -682,9 +821,11 @@ ClipboardSelection &ClipboardService::sanitizeSelection(ClipboardSelection &sele
   return selection;
 }
 
-std::optional<ClipboardService::StoredOffer>
-ClipboardService::storeOffer(ClipboardDatabase &db, const QString &selectionId,
-                             const ClipboardDataOffer &offer, const QString &preferredMimeType) const {
+std::optional<InsertClipboardOfferPayload> ClipboardService::storeOffer(ClipboardDatabase &db,
+                                                                        const QString &selectionId,
+                                                                        const ClipboardDataOffer &offer,
+                                                                        const QString &preferredMimeType,
+                                                                        const QString &md5sum) const {
   ClipboardOfferKind const kind = getKind(offer);
   bool const isIndexableText = kind == ClipboardOfferKind::Text || kind == ClipboardOfferKind::Link;
   QString const textPreview = getOfferTextPreview(offer);
@@ -712,19 +853,18 @@ ClipboardService::storeOffer(ClipboardDatabase &db, const QString &selectionId,
     }
   }
 
-  auto md5sum = QCryptographicHash::hash(offer.data, QCryptographicHash::Md5).toHex();
-  auto offerId = QUuid::createUuid().toString(QUuid::WithoutBraces);
   ClipboardEncryptionType encryption = ClipboardEncryptionType::None;
 
   if (m_encrypter) encryption = ClipboardEncryptionType::Local;
 
   InsertClipboardOfferPayload dto{
-      .id = offerId,
+      .id = QUuid::createUuid().toString(QUuid::WithoutBraces),
       .selectionId = selectionId,
       .mimeType = offer.mimeType,
       .textPreview = textPreview,
       .md5sum = md5sum,
       .encryption = encryption,
+      .kind = kind,
       .size = static_cast<quint64>(offer.data.size()),
   };
 
@@ -738,24 +878,53 @@ ClipboardService::storeOffer(ClipboardDatabase &db, const QString &selectionId,
     return std::nullopt;
   }
 
-  StoredOffer stored{.md5sum = md5sum, .textPreview = textPreview};
-  fs::path const targetPath = m_dataDir / offerId.toStdString();
-  QFile targetFile(targetPath);
-
-  if (!targetFile.open(QIODevice::WriteOnly)) { return stored; }
+  auto data = offer.data;
 
   if (m_encrypter) {
-    if (auto encrypted = m_encrypter->encrypt(offer.data)) {
-      targetFile.write(encrypted.value());
-    } else {
+    auto encrypted = m_encrypter->encrypt(data);
+    if (!encrypted) {
       qWarning() << "Failed to encrypt clipboard selection";
       return std::nullopt;
     }
-  } else {
-    targetFile.write(offer.data);
+    data = std::move(*encrypted);
   }
 
-  return stored;
+  fs::path const targetPath = m_dataDir / dto.id.toStdString();
+  QSaveFile targetFile(QString::fromStdString(targetPath.string()));
+  if (!targetFile.open(QIODevice::WriteOnly) || targetFile.write(data) != data.size() ||
+      !targetFile.commit()) {
+    qWarning() << "Failed to store clipboard offer at" << targetPath << targetFile.errorString();
+    return std::nullopt;
+  }
+
+  return dto;
+}
+
+bool ClipboardService::storeSelectionOffers(ClipboardDatabase &db, const QString &id,
+                                            const ClipboardSelection &selection,
+                                            const PreparedSelection &prepared,
+                                            std::vector<QString> &writtenOffers) const {
+  for (const auto &[index, offer] : vicinae::enumerate(selection.offers)) {
+    auto stored = storeOffer(db, id, offer, prepared.preferredMimeType, prepared.fingerprints[index].md5sum);
+    if (!stored) return false;
+
+    writtenOffers.emplace_back(std::move(stored->id));
+  }
+  return true;
+}
+
+void ClipboardService::removeOfferFiles(std::span<const QString> ids) const {
+  for (const auto &id : ids) {
+    const auto path = m_dataDir / id.toStdString();
+    std::error_code error;
+    fs::remove(path, error);
+    if (error) qWarning() << "Failed to remove clipboard offer at" << path << error.message().c_str();
+  }
+}
+
+void ClipboardService::postHistoryChange(ClipboardHistoryChange change) {
+  QMetaObject::invokeMethod(
+      this, [this, change = std::move(change)] { emit historyChanged(change); }, Qt::QueuedConnection);
 }
 
 void ClipboardService::saveSelection(ClipboardSelection selection) {
@@ -783,112 +952,303 @@ void ClipboardService::saveSelection(ClipboardSelection selection) {
     return;
   }
 
-  if (isClearSelection(selection)) {
-    qInfo() << "Ignored clipboard clear selection";
-    return;
+  enqueueSelection(std::move(selection), SelectionOrigin::Capture);
+}
+
+QFuture<ClipboardService::InsertSelectionResult>
+ClipboardService::insertSelection(ClipboardSelection selection) {
+  sanitizeSelection(selection);
+  return enqueueSelection(std::move(selection), SelectionOrigin::Import);
+}
+
+QFuture<ClipboardService::InsertSelectionResult>
+ClipboardService::insertSelection(ClipboardSelection selection, ClipboardImportOptions options) {
+  sanitizeSelection(selection);
+  return enqueueSelection(std::move(selection), SelectionOrigin::Import, std::move(options));
+}
+
+QFuture<ClipboardService::InsertSelectionResult>
+ClipboardService::enqueueSelection(ClipboardSelection selection, SelectionOrigin origin,
+                                   std::optional<ClipboardImportOptions> options) {
+  QPromise<InsertSelectionResult> promise;
+  auto future = promise.future();
+  promise.start();
+  m_historyWritePool.start([this, selection = std::move(selection), origin, options = std::move(options),
+                            promise = std::move(promise)]() mutable {
+    try {
+      if (!promise.isCanceled()) {
+        auto result = persistSelection(selection, origin, options);
+        if (!result && origin == SelectionOrigin::Capture) {
+          qInfo() << "Could not save clipboard selection:" << result.error().message;
+        }
+        promise.addResult(std::move(result));
+      }
+    } catch (...) { promise.setException(std::current_exception()); }
+    promise.finish();
+  });
+  return future;
+}
+
+std::expected<ClipboardService::PreparedSelection, QString>
+ClipboardService::prepareSelection(const ClipboardSelection &selection) const {
+  if (isClearSelection(selection)) { return std::unexpected(QStringLiteral("Clipboard selection is empty")); }
+
+  const auto preferredMimeType = getSelectionPreferredMimeType(selection);
+  const auto preferredOffer =
+      std::ranges::find(selection.offers, preferredMimeType, &ClipboardDataOffer::mimeType);
+
+  if (preferredOffer == selection.offers.end()) {
+    return std::unexpected(QStringLiteral("Clipboard selection has no preferred offer"));
   }
 
-  QString preferredMimeType = getSelectionPreferredMimeType(selection);
-  auto preferredOfferIt =
-      std::ranges::find_if(selection.offers, [&](auto &&o) { return o.mimeType == preferredMimeType; });
-
-  if (preferredOfferIt == selection.offers.end()) {
-    qCritical() << "preferredOfferIt is invalid, this should not be possible!";
-    return;
-  }
-
-  auto preferredKind = getKind(*preferredOfferIt);
+  const auto preferredKind = getKind(*preferredOffer);
 
   if (preferredKind == ClipboardOfferKind::Unknown) {
-    qWarning() << "Ignoring selection with primary offer of unknown kind" << preferredMimeType;
-    return;
+    return std::unexpected(
+        QStringLiteral("Unsupported preferred clipboard format %1").arg(preferredMimeType));
   }
 
-  auto selectionHash = QCryptographicHash::hash(preferredOfferIt->data, QCryptographicHash::Md5).toHex();
-
-  if (preferredKind == ClipboardOfferKind::Text && preferredOfferIt->data.trimmed().isEmpty()) {
-    qInfo() << "Ignored text selection with empty text";
-    return;
+  if (preferredKind == ClipboardOfferKind::Text && preferredOffer->data.trimmed().isEmpty()) {
+    return std::unexpected(QStringLiteral("Clipboard text is empty"));
   }
 
-  // we wait synchronously instead of queuing, in practice this will almost never happen,
-  // so adding queuing infrastructure seems unnecessary here.
-  if (m_indexingSelection.isRunning()) m_indexingSelection.waitForFinished();
+  PreparedSelection prepared{.preferredMimeType = preferredMimeType, .kind = preferredKind};
+  prepared.fingerprints.reserve(selection.offers.size());
+  for (const auto &offer : selection.offers) {
+    prepared.fingerprints.emplace_back(offer.mimeType, hashOfferData(offer.data),
+                                       static_cast<std::uint64_t>(offer.data.size()));
+    if (offer.mimeType == preferredMimeType) prepared.preferredHash = prepared.fingerprints.back().md5sum;
+  }
+  prepared.hash = computeSelectionHash(prepared.fingerprints);
+  return prepared;
+}
 
-  m_indexingSelection.setFuture(
-      QtConcurrent::run([this, selection = std::move(selection), selectionHash, preferredKind,
-                         preferredMimeType]() -> std::expected<ClipboardHistoryEntry, QString> {
-        ClipboardHistoryEntry insertedEntry;
-        auto cdb = openDatabase();
-        const bool ok = cdb.transaction([&](ClipboardDatabase *db) {
-          if (db->tryBubbleUpSelection(selectionHash)) {
-            qInfo() << "A similar clipboard selection is already indexed: moving it on top of the history";
-            return true;
-          }
+std::expected<std::optional<QString>, QString>
+ClipboardService::findMatchingSelection(ClipboardDatabase &db, const PreparedSelection &prepared,
+                                        bool matchAllOffers) const {
+  auto candidates = db.findSelectionIdsByOfferHash(
+      prepared.preferredHash, matchAllOffers ? std::optional(prepared.preferredMimeType) : std::nullopt,
+      matchAllOffers ? -1 : 1);
+  if (!candidates) return std::unexpected(std::move(candidates.error()));
 
-          QString const selectionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  for (const auto &id : *candidates) {
+    if (!matchAllOffers) return id;
 
-          if (!db->insertSelection({.id = selectionId,
-                                    .offerCount = static_cast<int>(selection.offers.size()),
-                                    .hash = selectionHash,
-                                    .preferredMimeType = preferredMimeType,
-                                    .kind = preferredKind,
-                                    .source = selection.sourceApp})) {
-            qWarning() << "failed to insert selection";
-            return false;
-          }
+    // Older rows only stored a preferred-offer hash. Their per-offer hashes still describe the full
+    // selection.
+    auto record = db.readSelectionRecord(id);
+    if (!record) return std::unexpected(std::move(record.error()));
+    if (*record && (*record)->offers.size() == prepared.fingerprints.size() &&
+        computeSelectionHash(**record) == prepared.hash) {
+      return id;
+    }
+  }
+  return std::nullopt;
+}
 
-          // Index all offers, including empty ones
-          for (const auto &offer : selection.offers) {
-            auto stored = storeOffer(*db, selectionId, offer, preferredMimeType);
+ClipboardService::InsertSelectionResult
+ClipboardService::persistSelection(const ClipboardSelection &selection, SelectionOrigin origin,
+                                   const std::optional<ClipboardImportOptions> &options) {
+  auto prepared = prepareSelection(selection);
+  if (!prepared) {
+    return std::unexpected(
+        SelectionInsertionError{SelectionInsertionError::Code::InvalidOffers, std::move(prepared.error())});
+  }
 
-            if (!stored) return false;
+  const std::scoped_lock writeLock(m_historyWriteMutex);
+  auto cdb = openDatabase();
+  QString id;
+  bool inserted = false;
+  std::vector<QString> writtenOffers;
+  writtenOffers.reserve(selection.offers.size());
+  auto cleanup = qScopeGuard([&] { removeOfferFiles(writtenOffers); });
 
-            // Set the insertedEntry for the preferred offer
-            if (offer.mimeType == preferredMimeType) {
-              insertedEntry.id = selectionId;
-              insertedEntry.pinnedAt = 0;
-              insertedEntry.updatedAt = {};
-              insertedEntry.mimeType = offer.mimeType;
-              insertedEntry.md5sum = stored->md5sum;
-              insertedEntry.textPreview = stored->textPreview;
+  const bool ok = cdb.transaction([&](ClipboardDatabase *db) {
+    auto existing = findMatchingSelection(*db, *prepared, origin == SelectionOrigin::Import);
+    if (!existing) {
+      qWarning() << "Failed to look up clipboard selection:" << existing.error();
+      return false;
+    }
+    if (*existing) {
+      id = std::move(**existing);
+      return origin == SelectionOrigin::Import || db->tryBubbleUpSelection(id);
+    }
+
+    const auto now = QDateTime::currentSecsSinceEpoch();
+    const auto timestamps = options.value_or(ClipboardImportOptions{.createdAt = now, .updatedAt = now});
+    id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (!db->insertSelection({.id = id,
+                              .offerCount = static_cast<int>(selection.offers.size()),
+                              .hash = prepared->hash,
+                              .preferredMimeType = prepared->preferredMimeType,
+                              .kind = prepared->kind,
+                              .source = selection.sourceApp,
+                              .createdAt = timestamps.createdAt,
+                              .updatedAt = timestamps.updatedAt,
+                              .pinnedAt = timestamps.pinnedAt})) {
+      return false;
+    }
+
+    if (!storeSelectionOffers(*db, id, selection, *prepared, writtenOffers)) return false;
+    if (!timestamps.keywords.isEmpty() && !db->setKeywords(id, timestamps.keywords)) return false;
+
+    inserted = true;
+    return true;
+  });
+
+  if (!ok) {
+    return std::unexpected(SelectionInsertionError{SelectionInsertionError::Code::PersistenceError,
+                                                   QStringLiteral("Failed to insert clipboard selection")});
+  }
+  cleanup.dismiss();
+
+  const bool captured = origin == SelectionOrigin::Capture;
+  if (inserted || captured) {
+    postHistoryChange(
+        {.operation = inserted ? HistoryChange::Operation::Inserted : HistoryChange::Operation::Updated,
+         .selectionIds = {id},
+         .origin = captured ? HistoryChange::Origin::Capture : HistoryChange::Origin::Import,
+         .fields = inserted ? HistoryChange::Fields{} : HistoryChange::Field::Recency});
+    const bool tagImage =
+        inserted && captured && prepared->preferredMimeType.startsWith(QLatin1String("image/"));
+    QMetaObject::invokeMethod(
+        this,
+        [this, id, tagImage, options] {
+          if (tagImage) tagInsertedImage(id);
+          if (options) {
+            if (!m_preserveTaggedSelections || (!options->pinnedAt && options->keywords.isEmpty())) {
+              armEvictionTimer(options->updatedAt);
             }
+          } else if (m_evictionThreshold && !m_historyEvictionTimer.isActive()) {
+            armEvictionTimer(QDateTime::currentSecsSinceEpoch());
           }
+        },
+        Qt::QueuedConnection);
+  }
+  return SelectionInsertion{.id = std::move(id), .inserted = inserted};
+}
 
-          return true;
-        });
+std::expected<ClipboardHistorySelection, ClipboardService::SelectionReadError>
+ClipboardService::readCompleteSelection(const QString &id) const {
+  return readSelectionOffers(id, {});
+}
 
-        if (!ok) return std::unexpected(QStringLiteral("Failed to insert selection"));
+std::expected<ClipboardHistorySelection, ClipboardService::SelectionReadError>
+ClipboardService::readSelectionOffers(const QString &id, std::span<const QString> mimeTypes) const {
+  using Code = SelectionReadError::Code;
+  auto lookup = openDatabase().readSelectionRecord(id);
+  if (!lookup) {
+    qWarning() << "Failed to read clipboard selection:" << lookup.error();
+    return std::unexpected(SelectionReadError{Code::DatabaseError});
+  }
+  if (!*lookup) return std::unexpected(SelectionReadError{Code::SelectionNotFound});
+  auto &record = **lookup;
 
-        return insertedEntry;
-      }));
+  if (record.offers.empty() || (record.offerCount && *record.offerCount != record.offers.size())) {
+    return std::unexpected(SelectionReadError{Code::DataUnavailable});
+  }
+  for (const auto &mimeType : mimeTypes) {
+    if (!std::ranges::contains(record.offers, mimeType, &ClipboardSelectionOfferRecord::mimeType)) {
+      return std::unexpected(SelectionReadError{Code::OfferNotFound, mimeType});
+    }
+  }
+
+  auto selection = historySelectionFromRecord<ClipboardHistoryOffer>(record);
+  selection.offers.reserve(mimeTypes.empty() ? record.offers.size() : mimeTypes.size());
+  for (const auto &offer : record.offers) {
+    if (!mimeTypes.empty() && !std::ranges::contains(mimeTypes, offer.mimeType)) continue;
+    auto data = readHistoryOffer(offer);
+    if (!data) return std::unexpected(std::move(data.error()));
+    selection.offers.emplace_back(std::move(*data));
+  }
+
+  return selection;
+}
+
+QFuture<std::expected<ClipboardHistorySelection, ClipboardService::SelectionReadError>>
+ClipboardService::readSelectionOffersAsync(QString id, std::vector<QString> mimeTypes) {
+  return QtConcurrent::run(&m_historyWritePool, [this, id = std::move(id), mimeTypes = std::move(mimeTypes)] {
+    const std::scoped_lock writeLock(m_historyWriteMutex);
+    return readSelectionOffers(id, mimeTypes);
+  });
+}
+
+QFuture<std::expected<ClipboardHistoryPage, QString>> ClipboardService::listHistorySelections(QString afterId,
+                                                                                              int limit) {
+  return QtConcurrent::run(
+      &m_historyWritePool,
+      [this, afterId = std::move(afterId), limit] -> std::expected<ClipboardHistoryPage, QString> {
+        if (limit <= 0 || limit == std::numeric_limits<int>::max()) {
+          return std::unexpected(QStringLiteral("Invalid clipboard history page size"));
+        }
+        auto records = openDatabase().listSelectionRecords(afterId, limit + 1);
+        if (!records) return std::unexpected(std::move(records.error()));
+
+        ClipboardHistoryPage page;
+        if (std::cmp_greater(records->size(), limit)) {
+          records->pop_back();
+          page.nextCursor = records->back().id;
+        }
+        page.entries.reserve(records->size());
+        for (auto &record : *records) {
+          auto summary = historySelectionFromRecord<ClipboardHistoryOfferSummary>(record);
+          summary.offers.reserve(record.offers.size());
+          for (auto &offer : record.offers) {
+            summary.offers.emplace_back(std::move(offer.mimeType), offer.size, std::move(offer.md5sum));
+          }
+          page.entries.emplace_back(std::move(summary));
+        }
+        return page;
+      });
+}
+
+std::expected<ClipboardHistoryOffer, ClipboardService::SelectionReadError>
+ClipboardService::readHistoryOffer(const ClipboardSelectionOfferRecord &offer) const {
+  using Code = SelectionReadError::Code;
+  QFile file(m_dataDir / offer.id.toStdString());
+  if (!file.open(QIODevice::ReadOnly)) {
+    return std::unexpected(SelectionReadError{Code::DataUnavailable, offer.mimeType});
+  }
+  const auto bytes = file.readAll();
+  if (file.error() != QFileDevice::NoError) {
+    return std::unexpected(SelectionReadError{Code::DataUnavailable, offer.mimeType});
+  }
+
+  auto data = decryptOffer(bytes, offer.encryption);
+  if (!data) {
+    auto code = Code::DataUnavailable;
+    switch (data.error()) {
+    case OfferDecryptionError::DecryptionRequired:
+      code = Code::DecryptionRequired;
+      break;
+    case OfferDecryptionError::DecryptionFailed:
+      code = Code::DecryptionFailed;
+      break;
+    case OfferDecryptionError::DataUnavailable:
+      break;
+    }
+    return std::unexpected(SelectionReadError{code, offer.mimeType});
+  }
+  if (std::cmp_not_equal(data->size(), offer.size) || hashOfferData(*data) != offer.md5sum) {
+    return std::unexpected(SelectionReadError{Code::DataCorrupted, offer.mimeType});
+  }
+  return ClipboardHistoryOffer{.mimeType = offer.mimeType, .data = std::move(*data), .md5sum = offer.md5sum};
+}
+
+static ClipboardSelection selectionForClipboard(ClipboardHistorySelection selection) {
+  ClipboardSelection populatedSelection{.sourceApp = std::move(selection.sourceApp)};
+  populatedSelection.offers.reserve(selection.offers.size());
+  for (auto &offer : selection.offers) {
+    populatedSelection.offers.emplace_back(std::move(offer.mimeType), std::move(offer.data));
+  }
+  return populatedSelection;
 }
 
 std::optional<ClipboardSelection> ClipboardService::retrieveSelectionById(const QString &id) {
-  auto cdb = openDatabase();
-  ClipboardSelection populatedSelection;
-  const auto selection = cdb.findSelection(id);
-
+  auto selection = readCompleteSelection(id);
   if (!selection) return std::nullopt;
 
-  for (const auto &offer : selection->offers) {
-    ClipboardDataOffer populatedOffer;
-    fs::path const path = m_dataDir / offer.id.toStdString();
-    QFile file(path);
-
-    if (!file.open(QIODevice::ReadOnly)) { continue; }
-
-    auto data = decryptOffer(file.readAll(), offer.encryption);
-
-    if (!data) return {};
-
-    populatedOffer.data = data.value();
-    populatedOffer.mimeType = offer.mimeType;
-    populatedSelection.offers.emplace_back(populatedOffer);
-  }
-
-  populatedSelection.sourceApp = selection->source;
-  return populatedSelection;
+  return selectionForClipboard(*std::move(selection));
 }
 
 bool ClipboardService::copyQMimeData(QMimeData *data, const Clipboard::CopyOptions &options) {
@@ -940,14 +1300,21 @@ bool ClipboardService::copySelectionRecord(const QString &id, const Clipboard::C
   return copySelection(*std::move(selection), options);
 }
 
+bool ClipboardService::copyHistorySelection(ClipboardHistorySelection selection) {
+  return copySelection(selectionForClipboard(std::move(selection)),
+                       {.concealed = true, .requireConcealment = true});
+}
+
 bool ClipboardService::bubbleUpSelection(const QString &id) {
+  const std::scoped_lock writeLock(m_historyWriteMutex);
   if (!openDatabase().tryBubbleUpSelection(id)) {
     qWarning() << "Failed to bubble up selection with id" << id;
     return false;
   }
 
-  // we don't want subscribers to block before the actual copy happens
-  QMetaObject::invokeMethod(this, [this] { emit selectionUpdated(); }, Qt::QueuedConnection);
+  postHistoryChange({.operation = HistoryChange::Operation::Updated,
+                     .selectionIds = {id},
+                     .fields = HistoryChange::Field::Recency});
   return true;
 }
 
@@ -958,9 +1325,9 @@ std::optional<QString> ClipboardService::selectionPlainText(const QString &id) {
 
 QString ClipboardService::readText() { return QGuiApplication::clipboard()->text(); }
 
-Clipboard::ReadContent ClipboardService::readContent() {
-  Clipboard::ReadContent content;
+Clipboard::ReadContent ClipboardService::readContent() const {
   const QMimeData *mimeData = QGuiApplication::clipboard()->mimeData();
+  Clipboard::ReadContent content{.observedAt = m_selectionObservedAt};
 
   if (!mimeData) return content;
 
@@ -975,9 +1342,15 @@ Clipboard::ReadContent ClipboardService::readContent() {
   return content;
 }
 
+void ClipboardService::recordClipboardObservation() {
+  m_selectionObservedAt = QDateTime::currentSecsSinceEpoch();
+}
+
 bool ClipboardService::removeAllSelections() {
+  m_historyWritePool.waitForDone();
+  const std::scoped_lock writeLock(m_historyWriteMutex);
   auto db = openDatabase();
-  const auto removed = db.removeAll(m_preserveTaggedSelections);
+  auto removed = db.removeAll(m_preserveTaggedSelections);
 
   if (!removed) {
     qWarning() << "Failed to remove all clipboard selections";
@@ -985,11 +1358,7 @@ bool ClipboardService::removeAllSelections() {
   }
 
   if (m_preserveTaggedSelections) {
-    std::error_code ec{};
-
-    for (const auto &id : removed->offers) {
-      fs::remove(m_dataDir / id.toStdString(), ec);
-    }
+    removeOfferFiles(removed->offers);
 
     for (const auto &id : removed->selections) {
       removeExport(id);
@@ -997,17 +1366,23 @@ bool ClipboardService::removeAllSelections() {
   } else {
     std::error_code ec{};
 
-    fs::remove_all(m_dataDir);
-    fs::create_directories(m_dataDir);
+    fs::remove_all(m_dataDir, ec);
+    if (ec) qWarning() << "Failed to remove clipboard data directory" << ec.message().c_str();
+    fs::create_directories(m_dataDir, ec);
+    if (ec) qWarning() << "Failed to recreate clipboard data directory" << ec.message().c_str();
 
     if (const auto paths = m_exportWatcher.files() + m_exportWatcher.directories(); !paths.isEmpty()) {
       m_exportWatcher.removePaths(paths);
     }
     m_exports.clear();
     fs::remove_all(m_exportDir, ec);
+    if (ec) qWarning() << "Failed to remove clipboard export directory" << ec.message().c_str();
   }
 
-  emit allSelectionsRemoved();
+  if (!removed->selections.empty()) {
+    postHistoryChange(
+        {.operation = HistoryChange::Operation::Removed, .selectionIds = std::move(removed->selections)});
+  }
 
   return true;
 }
@@ -1017,7 +1392,9 @@ AbstractClipboardServer *ClipboardService::clipboardServer() const { return m_cl
 ClipboardService::ClipboardService(const std::filesystem::path &path, AppService &appService,
                                    AppRuntime &appRuntime, AI::BackgroundQueue &aiQueue,
                                    std::optional<db::EncryptionKey> key)
-    : m_appService(appService), m_appRuntime(appRuntime), m_aiQueue(aiQueue), m_dbKey(key) {
+    : m_dbPath(path), m_appService(appService), m_appRuntime(appRuntime), m_aiQueue(aiQueue), m_dbKey(key) {
+  qRegisterMetaType<ClipboardHistoryChange>();
+  m_historyWritePool.setMaxThreadCount(1);
   m_dataDir = path.parent_path() / "clipboard-data";
   m_exportDir = Omnicast::runtimeDir() / "clipboard-open";
 
@@ -1046,15 +1423,20 @@ ClipboardService::ClipboardService(const std::filesystem::path &path, AppService
 
   fs::create_directories(m_dataDir);
   openDatabase().runMigrations();
-  m_readDb = std::make_shared<ClipboardDatabase>(m_dbKey);
+  m_readDb = std::make_shared<ClipboardDatabase>(m_dbPath, m_dbKey);
 
   connect(m_clipboardServer.get(), &AbstractClipboardServer::selectionAdded, this,
           [this](const ClipboardSelection &selection) {
+            recordClipboardObservation();
             emit selectionObserved();
             saveSelection(selection);
           });
-  connect(m_clipboardServer.get(), &AbstractClipboardServer::selectionWritten, this,
-          &ClipboardService::selectionObserved);
+  connect(m_clipboardServer.get(), &AbstractClipboardServer::selectionWritten, this, [this] {
+    recordClipboardObservation();
+    emit selectionObserved();
+  });
+  connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this,
+          &ClipboardService::recordClipboardObservation);
   connect(m_clipboardServer.get(), &AbstractClipboardServer::primarySelectionChanged, this,
           &ClipboardService::primarySelectionChanged);
   m_exportDebounce.setSingleShot(true);
@@ -1067,17 +1449,4 @@ ClipboardService::ClipboardService(const std::filesystem::path &path, AppService
   m_historyEvictionTimer.setSingleShot(true);
   m_historyEvictionTimer.setTimerType(Qt::VeryCoarseTimer);
   connect(&m_historyEvictionTimer, &QTimer::timeout, this, &ClipboardService::runEvictionPass);
-  connect(&m_indexingSelection, &decltype(m_indexingSelection)::finished, this, [this]() {
-    if (m_indexingSelection.isCanceled()) return;
-    if (auto result = m_indexingSelection.result()) {
-      emit itemInserted(*result);
-      tagInsertedImage(*result);
-    }
-
-    if (m_evictionThreshold && !m_historyEvictionTimer.isActive()) {
-      const auto now = std::chrono::duration_cast<std::chrono::seconds>(
-          std::chrono::system_clock::now().time_since_epoch());
-      armEvictionTimer(now.count());
-    }
-  });
 }

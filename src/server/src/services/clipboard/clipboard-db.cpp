@@ -1,13 +1,14 @@
-#include "clipboard-db.hpp"
-#include "utils/migration-manager/migration-manager.hpp"
-#include "vicinae.hpp"
-#include <ranges>
 #include <chrono>
 #include <filesystem>
 #include <format>
-#include <qlogging.h>
-#include <sstream>
+#include <ranges>
 #include <string_view>
+#include <utility>
+#include <QDateTime>
+#include <QLoggingCategory>
+#include <QScopeGuard>
+#include "clipboard-db.hpp"
+#include "utils/migration-manager/migration-manager.hpp"
 
 extern "C" int vicinaeFuzzyTrigramInit(sqlite3 *, char **, const void *);
 
@@ -36,33 +37,125 @@ static constexpr const char *CLIPBOARD_PRAGMAS[] = {
     "PRAGMA journal_mode = WAL", "PRAGMA synchronous = normal", "PRAGMA journal_size_limit = 6144000",
     "PRAGMA foreign_keys = ON"};
 
+static constexpr std::string_view SELECTION_COLUMNS = R"(
+    SELECT s.source, o.id, o.mime_type, o.encryption_type, s.kind, s.offer_count, o.size,
+           o.content_hash_md5, s.preferred_mime_type, s.created_at, s.updated_at, s.pinned_at,
+           s.keywords, s.keywords_generated, o.text_preview, s.id
+)";
+
+static ClipboardSelectionRecord selectionFromRow(const db::Statement &stmt, QString id) {
+  ClipboardSelectionRecord selection{
+      .id = std::move(id),
+      .kind = static_cast<ClipboardOfferKind>(stmt.columnInt(4)),
+      .preferredMimeType = stmt.columnQString(8),
+      .createdAt = stmt.columnInt64(9),
+      .updatedAt = stmt.columnInt64(10),
+      .keywords = stmt.columnQString(12),
+      .keywordsGenerated = stmt.columnInt(13) != 0,
+  };
+  if (!stmt.isNull(0)) selection.source = stmt.columnQString(0);
+  if (!stmt.isNull(5)) selection.offerCount = stmt.columnUInt64(5);
+  if (!stmt.isNull(11)) selection.pinnedAt = stmt.columnInt64(11);
+  selection.offers.reserve(4);
+  return selection;
+}
+
+static void appendSelectionOffer(ClipboardSelectionRecord &selection, const db::Statement &stmt) {
+  if (stmt.isNull(1)) return;
+  auto mimeType = stmt.columnQString(2);
+  if (mimeType == selection.preferredMimeType) selection.textPreview = stmt.columnQString(14);
+  selection.offers.emplace_back(ClipboardSelectionOfferRecord{
+      .id = stmt.columnQString(1),
+      .mimeType = std::move(mimeType),
+      .encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(3)),
+      .size = stmt.columnUInt64(6),
+      .md5sum = stmt.columnQString(7),
+  });
+}
+
 std::optional<ClipboardSelectionRecord> ClipboardDatabase::findSelection(const QString &id) {
-  auto stmt = m_db.prepare(R"(
-    SELECT s.source, o.id, o.mime_type, o.encryption_type, s.kind
+  auto result = readSelectionRecord(id);
+  return result ? std::move(*result) : std::nullopt;
+}
+
+std::expected<std::optional<ClipboardSelectionRecord>, QString>
+ClipboardDatabase::readSelectionRecord(const QString &id) {
+  auto stmt = m_db.prepare(std::format("{}{}", SELECTION_COLUMNS, R"(
     FROM selection s
     LEFT JOIN data_offer o ON o.selection_id = s.id
     WHERE s.id = :id
-  )");
+  )"));
+  if (!stmt) return std::unexpected(QString::fromStdString(m_db.lastError()));
   stmt.bind(":id", id);
 
   std::optional<ClipboardSelectionRecord> selection;
 
   while (stmt.step()) {
-    if (!selection) {
-      selection.emplace();
-      if (!stmt.isNull(0)) { selection->source = stmt.columnQString(0); }
-      selection->kind = static_cast<ClipboardOfferKind>(stmt.columnInt(4));
-    }
-    if (stmt.isNull(1)) continue;
-
-    ClipboardSelectionOfferRecord record;
-    record.id = stmt.columnQString(1);
-    record.mimeType = stmt.columnQString(2);
-    record.encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(3));
-    selection->offers.emplace_back(record);
+    if (!selection) selection.emplace(selectionFromRow(stmt, id));
+    appendSelectionOffer(*selection, stmt);
   }
 
+  if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) {
+    return std::unexpected(QString::fromStdString(m_db.lastError()));
+  }
   return selection;
+}
+
+std::expected<std::vector<ClipboardSelectionRecord>, QString>
+ClipboardDatabase::listSelectionRecords(const QString &afterId, int limit) {
+  auto stmt = m_db.prepare(std::format(R"(
+    WITH page AS (
+      SELECT * FROM selection WHERE id > :after_id ORDER BY id LIMIT :limit
+    )
+    {}
+    FROM page s
+    LEFT JOIN data_offer o ON o.selection_id = s.id
+    ORDER BY s.id
+  )",
+                                       SELECTION_COLUMNS));
+  if (!stmt) return std::unexpected(QString::fromStdString(m_db.lastError()));
+  stmt.bind(":after_id", afterId);
+  stmt.bind(":limit", limit);
+
+  std::vector<ClipboardSelectionRecord> selections;
+  selections.reserve(limit);
+  while (stmt.step()) {
+    auto id = stmt.columnQString(15);
+    if (selections.empty() || selections.back().id != id) {
+      selections.emplace_back(selectionFromRow(stmt, std::move(id)));
+    }
+    appendSelectionOffer(selections.back(), stmt);
+  }
+  if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) {
+    return std::unexpected(QString::fromStdString(m_db.lastError()));
+  }
+  return selections;
+}
+
+std::expected<std::vector<QString>, QString>
+ClipboardDatabase::findSelectionIdsByOfferHash(const QString &hash, const std::optional<QString> &mimeType,
+                                               int limit) {
+  auto stmt = m_db.prepare(R"(
+    SELECT s.id FROM selection s
+    WHERE EXISTS (
+      SELECT 1 FROM data_offer o
+      WHERE o.selection_id = s.id AND o.mime_type = coalesce(:mime_type, s.preferred_mime_type)
+        AND o.content_hash_md5 = :hash
+    )
+    ORDER BY s.updated_at DESC, s.id LIMIT :limit
+  )");
+  if (!stmt) return std::unexpected(QString::fromStdString(m_db.lastError()));
+  stmt.bind(":hash", hash);
+  stmt.bind(":mime_type", mimeType);
+  stmt.bind(":limit", limit);
+
+  std::vector<QString> ids;
+  while (stmt.step())
+    ids.emplace_back(stmt.columnQString(0));
+  if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) {
+    return std::unexpected(QString::fromStdString(m_db.lastError()));
+  }
+  return ids;
 }
 
 PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int offset,
@@ -168,11 +261,11 @@ PaginatedResponse<ClipboardHistoryEntry> ClipboardDatabase::query(int limit, int
     ClipboardHistoryEntry dto{.id = stmt.columnQString(0),
                               .mimeType = stmt.columnQString(1),
                               .textPreview = stmt.columnQString(2),
-                              .pinnedAt = stmt.columnUInt64(3),
+                              .pinnedAt = stmt.isNull(3) ? std::nullopt : std::optional(stmt.columnInt64(3)),
                               .keywords = stmt.columnQString(11),
                               .keywordsGenerated = stmt.columnInt(12) != 0,
                               .md5sum = stmt.columnQString(4),
-                              .updatedAt = stmt.columnUInt64(5),
+                              .updatedAt = stmt.columnInt64(5),
                               .size = stmt.columnUInt64(6),
                               .kind = static_cast<ClipboardOfferKind>(stmt.columnInt(7)),
                               .encryption = static_cast<ClipboardEncryptionType>(stmt.columnInt(9))};
@@ -206,24 +299,23 @@ std::optional<QString> ClipboardDatabase::retrieveKeywords(const QString &id) {
 }
 
 bool ClipboardDatabase::setKeywords(const QString &id, const QString &keywords) {
-  return transaction([&](auto *) {
-    auto stmt =
-        m_db.prepare("UPDATE selection SET keywords = :keywords, keywords_generated = 0 WHERE id = :id");
-    stmt.bind(":id", id);
-    stmt.bind(":keywords", keywords);
+  auto stmt =
+      m_db.prepare("UPDATE selection SET keywords = :keywords, keywords_generated = 0 WHERE id = :id");
+  stmt.bind(":id", id);
+  stmt.bind(":keywords", keywords);
 
-    if (!stmt.exec()) {
-      qWarning() << "Failed to set keywords for id" << id << stmt.lastError().c_str();
-      return false;
-    }
+  if (!stmt.exec()) {
+    qWarning() << "Failed to set keywords for id" << id << m_db.lastError().c_str();
+    return false;
+  }
 
-    return true;
-  });
+  return m_db.changes() == 1;
 }
 
-bool ClipboardDatabase::applyGeneratedMetadata(const QString &id, const QString &title,
-                                               const QString &keywords) {
-  return transaction([&](auto *) {
+std::optional<bool> ClipboardDatabase::applyGeneratedMetadata(const QString &id, const QString &title,
+                                                              const QString &keywords) {
+  bool keywordsUpdated = false;
+  const bool committed = transaction([&](auto *) {
     auto offer = m_db.prepare(R"(
       SELECT o.id, o.text_preview
       FROM data_offer o
@@ -258,83 +350,105 @@ bool ClipboardDatabase::applyGeneratedMetadata(const QString &id, const QString 
       return false;
     }
 
+    keywordsUpdated = m_db.changes() == 1;
     return true;
   });
+  if (!committed) return std::nullopt;
+  return keywordsUpdated;
 }
 
 std::optional<RemovedSelections> ClipboardDatabase::removeAll(bool preserveTagged) {
-  auto tx = m_db.transaction();
+  return removeSelections(preserveTagged, std::nullopt);
+}
 
-  if (!preserveTagged) {
-    const bool ok = m_db.exec("DELETE FROM selection_fts") && m_db.exec("DELETE FROM data_offer") &&
-                    m_db.exec("DELETE FROM selection");
-
-    if (!ok) return std::nullopt;
-
-    tx.commit();
-
-    return RemovedSelections{};
-  }
-
+std::optional<RemovedSelections>
+ClipboardDatabase::removeSelections(bool preserveTagged, std::optional<std::chrono::seconds> maxAge) {
   RemovedSelections removed;
+  removed.selections.reserve(16);
+  removed.offers.reserve(16);
 
-  auto stmt = m_db.prepare(std::format(R"(
-    SELECT o.selection_id, o.id
-    FROM data_offer o
-    JOIN selection s ON s.id = o.selection_id
-    WHERE {}
-    ORDER BY o.selection_id
-  )",
-                                       UNTAGGED_SELECTION));
+  const bool committed = transaction([&](auto *) {
+    std::string condition;
+    if (maxAge) {
+      condition =
+          std::format(" WHERE {} - updated_at > {}", QDateTime::currentSecsSinceEpoch(), maxAge->count());
+    }
+    if (preserveTagged) {
+      condition += condition.empty() ? " WHERE " : " AND ";
+      condition += UNTAGGED_SELECTION;
+    }
 
-  while (stmt.step()) {
-    removed.add(stmt.columnQString(0), stmt.columnQString(1));
-  }
+    const bool clearEntireHistory = condition.empty();
+    const auto candidates = clearEntireHistory
+                                ? std::string{"SELECT id, NULL FROM selection"}
+                                : std::format("SELECT s.id, o.id FROM selection s LEFT JOIN data_offer o "
+                                              "ON o.selection_id = s.id{} ORDER BY s.id",
+                                              condition);
+    {
+      auto stmt = m_db.prepare(candidates);
+      if (!stmt) return false;
+      while (stmt.step()) {
+        auto id = stmt.columnQString(0);
+        if (removed.selections.empty() || removed.selections.back() != id) {
+          removed.selections.emplace_back(std::move(id));
+        }
+        if (!stmt.isNull(1)) removed.offers.emplace_back(stmt.columnQString(1));
+      }
+      if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) return false;
+    }
 
-  if (!m_db.exec(
-          std::format("DELETE FROM selection_fts WHERE selection_id IN (SELECT id FROM selection WHERE {0});"
-                      "DELETE FROM selection WHERE {0}",
-                      UNTAGGED_SELECTION))) {
-    return std::nullopt;
-  }
+    if (clearEntireHistory) {
+      if (!m_db.exec("DELETE FROM selection_fts") || !m_db.exec("DELETE FROM data_offer")) return false;
+    } else if (!maxAge && !m_db.exec(std::format("DELETE FROM selection_fts WHERE selection_id IN "
+                                                 "(SELECT id FROM selection{})",
+                                                 condition))) {
+      return false;
+    }
 
-  tx.commit();
-
+    if (!m_db.exec("DELETE FROM selection" + condition) ||
+        !std::cmp_equal(m_db.changes(), removed.selections.size())) {
+      return false;
+    }
+    return !maxAge || removed.selections.empty() ||
+           m_db.exec("DELETE FROM selection_fts WHERE selection_id NOT IN (SELECT id FROM selection)");
+  });
+  if (!committed) return std::nullopt;
   return removed;
 }
 
-std::vector<QString> ClipboardDatabase::removeSelection(const QString &selectionId) {
-  auto tx = m_db.transaction();
-
-  auto offerStmt = m_db.prepare(R"(
-    DELETE FROM
-      data_offer
-    WHERE
-      selection_id = :selection_id
-    RETURNING id
-  )");
-  offerStmt.bind(":selection_id", selectionId);
-
+std::expected<std::vector<QString>, ClipboardRemovalError>
+ClipboardDatabase::removeSelection(const QString &selectionId) {
+  bool found = false;
   std::vector<QString> deletedOffers;
+  deletedOffers.reserve(1);
 
-  while (offerStmt.step()) {
-    deletedOffers.emplace_back(offerStmt.columnQString(0));
-  }
+  const bool committed = transaction([&](ClipboardDatabase *) {
+    auto offers = m_db.prepare(R"(
+      SELECT o.id FROM selection s
+      LEFT JOIN data_offer o ON o.selection_id = s.id
+      WHERE s.id = :id
+    )");
+    if (!offers) return false;
+    offers.bind(":id", selectionId);
 
-  auto ftsStmt = m_db.prepare("DELETE FROM selection_fts WHERE selection_id = :selection_id");
-  ftsStmt.bind(":selection_id", selectionId);
+    while (offers.step()) {
+      found = true;
+      if (!offers.isNull(0)) deletedOffers.emplace_back(offers.columnQString(0));
+    }
+    if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) return false;
+    if (!found) return true;
 
-  auto selStmt = m_db.prepare("DELETE FROM selection WHERE id = :selection_id");
-  selStmt.bind(":selection_id", selectionId);
+    auto selection = m_db.prepare("DELETE FROM selection WHERE id = :id");
+    selection.bind(":id", selectionId);
+    if (!selection.exec() || m_db.changes() != 1) return false;
 
-  if (!ftsStmt.exec() || !selStmt.exec()) {
-    qDebug() << "failed to execute selection deletion" << selStmt.lastError().c_str();
-    tx.rollback();
-    return {};
-  }
+    auto index = m_db.prepare("DELETE FROM selection_fts WHERE selection_id = :id");
+    index.bind(":id", selectionId);
+    return index.exec();
+  });
 
-  tx.commit();
-
+  if (!committed) return std::unexpected(ClipboardRemovalError::DatabaseError);
+  if (!found) return std::unexpected(ClipboardRemovalError::SelectionNotFound);
   return deletedOffers;
 }
 
@@ -360,6 +474,7 @@ ClipboardDatabase::findPreferredOffer(const QString &selectionId) {
 
 std::optional<std::vector<QString>> ClipboardDatabase::clearSelectionOffers(const QString &selectionId) {
   auto offerStmt = m_db.prepare("DELETE FROM data_offer WHERE selection_id = :selection_id RETURNING id");
+  if (!offerStmt) return std::nullopt;
   offerStmt.bind(":selection_id", selectionId);
 
   std::vector<QString> deletedOffers;
@@ -367,17 +482,18 @@ std::optional<std::vector<QString>> ClipboardDatabase::clearSelectionOffers(cons
   while (offerStmt.step()) {
     deletedOffers.emplace_back(offerStmt.columnQString(0));
   }
+  if (sqlite3_errcode(m_db.handle()) != SQLITE_DONE) return std::nullopt;
 
-  auto ftsStmt = m_db.prepare(R"(
-    DELETE FROM selection_fts
-    WHERE selection_id = :selection_id
-    AND content != (SELECT keywords FROM selection WHERE id = :selection_id)
+  auto unindex = m_db.prepare("DELETE FROM selection_fts WHERE selection_id = :id");
+  unindex.bind(":id", selectionId);
+  auto reindexKeywords = m_db.prepare(R"(
+    INSERT INTO selection_fts (selection_id, content)
+    SELECT id, keywords FROM selection WHERE id = :id AND keywords != ''
   )");
-  ftsStmt.bind(":selection_id", selectionId);
+  reindexKeywords.bind(":id", selectionId);
 
-  if (!ftsStmt.exec()) {
-    qWarning() << "Failed to clear indexed content for selection" << selectionId
-               << ftsStmt.lastError().c_str();
+  if (!unindex.exec() || !reindexKeywords.exec()) {
+    qWarning() << "Failed to clear indexed content for selection" << selectionId << m_db.lastError().c_str();
     return std::nullopt;
   }
 
@@ -394,35 +510,48 @@ bool ClipboardDatabase::setSelectionHash(const QString &selectionId, const QStri
   return stmt.exec();
 }
 
-bool ClipboardDatabase::setPinned(const QString &id, bool pinned) {
-  if (pinned) {
-    auto stmt = m_db.prepare("UPDATE selection SET pinned_at = :epoch WHERE id = :id");
-    stmt.bind(":id", id);
-    stmt.bind(":epoch", static_cast<int64_t>(QDateTime::currentSecsSinceEpoch()));
-    return stmt.exec();
-  }
-
-  auto stmt = m_db.prepare("UPDATE selection SET pinned_at = NULL WHERE id = :id");
+bool ClipboardDatabase::setSelectionOfferMetadata(const QString &id, const QString &hash, int offerCount,
+                                                  const QString &preferredMimeType, ClipboardOfferKind kind) {
+  auto stmt = m_db.prepare(R"(
+    UPDATE selection SET hash_md5 = :hash, offer_count = :offer_count,
+      preferred_mime_type = :mime_type, kind = :kind,
+      keywords = CASE WHEN keywords_generated THEN '' ELSE keywords END, keywords_generated = 0
+    WHERE id = :id
+  )");
   stmt.bind(":id", id);
-  return stmt.exec();
+  stmt.bind(":hash", hash);
+  stmt.bind(":offer_count", offerCount);
+  stmt.bind(":mime_type", preferredMimeType);
+  stmt.bind(":kind", static_cast<int>(kind));
+  return stmt.exec() && m_db.changes() == 1;
+}
+
+bool ClipboardDatabase::setPinned(const QString &id, bool pinned) {
+  std::optional<std::int64_t> pinnedAt;
+  if (pinned) pinnedAt = QDateTime::currentSecsSinceEpoch();
+  return updateSelectionTimestamps(id, std::nullopt,
+                                   std::optional<std::optional<std::int64_t>>{std::in_place, pinnedAt});
 }
 
 bool ClipboardDatabase::insertSelection(const InsertSelectionPayload &payload) {
   auto stmt = m_db.prepare(R"(
-    INSERT INTO selection (id, kind, offer_count, hash_md5, preferred_mime_type, source, created_at, updated_at)
-    VALUES (:id, :kind, :offer_count, :hash_md5, :preferred_mime_type, :source, :epoch, :epoch)
-    RETURNING id, created_at;
+    INSERT INTO selection (id, kind, offer_count, hash_md5, preferred_mime_type, source,
+                           created_at, updated_at, pinned_at)
+    VALUES (:id, :kind, :offer_count, :hash_md5, :preferred_mime_type, :source,
+            :created_at, :updated_at, :pinned_at)
   )");
   stmt.bind(":id", payload.id);
   stmt.bind(":kind", static_cast<int>(payload.kind));
   stmt.bind(":offer_count", payload.offerCount);
   stmt.bind(":hash_md5", payload.hash);
   stmt.bind(":preferred_mime_type", payload.preferredMimeType);
-  stmt.bind(":epoch", static_cast<int64_t>(QDateTime::currentSecsSinceEpoch()));
   stmt.bind(":source", payload.source);
+  stmt.bind(":created_at", payload.createdAt);
+  stmt.bind(":updated_at", payload.updatedAt);
+  stmt.bind(":pinned_at", payload.pinnedAt);
 
   if (!stmt.exec()) {
-    qCritical() << "Failed to insert selection" << stmt.lastError().c_str();
+    qCritical() << "Failed to insert selection" << m_db.lastError().c_str();
     return false;
   }
 
@@ -430,22 +559,40 @@ bool ClipboardDatabase::insertSelection(const InsertSelectionPayload &payload) {
 }
 
 bool ClipboardDatabase::transaction(const TxHandle &handle) {
-  auto tx = m_db.transaction();
+  if (!m_db.exec("BEGIN IMMEDIATE")) return false;
+  auto rollback = qScopeGuard([this] { m_db.exec("ROLLBACK"); });
 
-  if (handle(this)) { return tx.commit(); }
-
-  tx.rollback();
-  return false;
+  if (!handle(this) || !m_db.exec("COMMIT")) return false;
+  rollback.dismiss();
+  return true;
 }
 
 bool ClipboardDatabase::tryBubbleUpSelection(const QString &idLike) {
-  auto stmt = m_db.prepare("UPDATE selection SET updated_at = :updated_at WHERE hash_md5 = :id OR id = :id");
+  auto stmt = m_db.prepare("UPDATE selection SET updated_at = :updated_at WHERE id = :id");
   stmt.bind(":id", idLike);
   stmt.bind(":updated_at", static_cast<int64_t>(QDateTime::currentSecsSinceEpoch()));
 
-  if (!stmt.exec()) { qCritical() << "Failed to execute clipboard update"; }
+  if (!stmt.exec()) {
+    qCritical() << "Failed to execute clipboard update";
+    return false;
+  }
 
   return m_db.changes() > 0;
+}
+
+bool ClipboardDatabase::updateSelectionTimestamps(
+    const QString &id, std::optional<std::int64_t> updatedAt,
+    const std::optional<std::optional<std::int64_t>> &pinnedAt) {
+  auto stmt = m_db.prepare(R"(
+    UPDATE selection SET updated_at = COALESCE(:updated_at, updated_at),
+        pinned_at = CASE WHEN :set_pin THEN :pinned_at ELSE pinned_at END
+    WHERE id = :id
+  )");
+  stmt.bind(":id", id);
+  stmt.bind(":updated_at", updatedAt);
+  stmt.bind(":set_pin", pinnedAt.has_value());
+  stmt.bind(":pinned_at", pinnedAt.value_or(std::nullopt));
+  return stmt.exec() && m_db.changes() == 1;
 }
 
 bool ClipboardDatabase::indexSelectionContent(const QString &selectionId, const QString &content) {
@@ -469,58 +616,9 @@ void ClipboardDatabase::runMigrations() {
   manager.runMigrations();
 }
 
-RemovedSelections ClipboardDatabase::evictOlderThan(std::chrono::seconds secs, bool preserveTagged) {
-  RemovedSelections evicted{};
-
-  evicted.offers.reserve(0xF);
-
-  auto tx = m_db.transaction();
-
-  {
-    std::ostringstream oss{};
-    oss << R"(
-  	SELECT o.selection_id, o.id
-	FROM data_offer o
-	JOIN selection s ON s.id = o.selection_id
-	WHERE unixepoch() - s.updated_at > :threshold
-  )";
-
-    if (preserveTagged) { oss << " AND " << UNTAGGED_SELECTION; }
-
-    oss << " ORDER BY o.selection_id";
-
-    auto stmt = m_db.prepare(oss.str());
-
-    stmt.bind(":threshold", secs.count());
-
-    while (stmt.step()) {
-      evicted.add(stmt.columnQString(0), stmt.columnQString(1));
-    }
-  }
-
-  if (evicted.offers.empty()) return evicted;
-
-  {
-    std::ostringstream oss{};
-
-    oss << "DELETE FROM selection WHERE unixepoch() - updated_at > :threshold";
-
-    if (preserveTagged) { oss << " AND " << UNTAGGED_SELECTION; }
-
-    auto stmt = m_db.prepare(oss.str());
-
-    stmt.bind(":threshold", secs.count());
-
-    if (!stmt.exec() ||
-        !m_db.exec("DELETE FROM selection_fts WHERE selection_id NOT IN (SELECT id FROM selection)")) {
-      qCritical() << "Failed to evict older selections" << m_db.lastError().c_str();
-      return {};
-    }
-  }
-
-  tx.commit();
-
-  return evicted;
+std::optional<RemovedSelections> ClipboardDatabase::evictOlderThan(std::chrono::seconds secs,
+                                                                   bool preserveTagged) {
+  return removeSelections(preserveTagged, secs);
 }
 
 std::optional<int64_t> ClipboardDatabase::oldestEvictableTimestamp(bool preserveTagged) {
@@ -558,8 +656,9 @@ bool ClipboardDatabase::insertOffer(const InsertClipboardOfferPayload &payload) 
   return true;
 }
 
-ClipboardDatabase::ClipboardDatabase(std::optional<db::EncryptionKey> key) {
-  auto result = db::Database::open(Omnicast::dataDir() / "clipboard.db");
+ClipboardDatabase::ClipboardDatabase(const std::filesystem::path &path,
+                                     std::optional<db::EncryptionKey> key) {
+  auto result = db::Database::open(path);
 
   if (!result) {
     qCritical() << "Failed to open clipboard database:" << result.error().c_str();
