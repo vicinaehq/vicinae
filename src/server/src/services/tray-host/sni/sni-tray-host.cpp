@@ -10,6 +10,7 @@
 #include <QPromise>
 #include <QtEndian>
 #include <unistd.h>
+#include "utils/environment.hpp"
 
 namespace {
 
@@ -114,6 +115,9 @@ TrayMenuItem toMenuItem(const DBusMenuLayout &layout) {
 
 SniTrayHost::SniTrayHost() : m_watcher(WATCHER_SERVICE, QDBusConnection::sessionBus()) {
   registerSniMetaTypes();
+
+  // COSMIC starts its watcher with the status area. Taking the name first can duplicate tray icons.
+  if (!Environment::isCosmicDesktop()) m_ownWatcher.emplace();
 
   connect(&m_watcher, &QDBusServiceWatcher::serviceOwnerChanged, this,
           [this](const QString &, const QString &, const QString &newOwner) {

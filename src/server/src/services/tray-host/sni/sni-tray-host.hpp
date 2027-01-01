@@ -2,6 +2,7 @@
 #include <QDBusMessage>
 #include <QDBusServiceWatcher>
 #include <map>
+#include <optional>
 #include <set>
 #include "services/tray-host/abstract-tray-host.hpp"
 #include "services/tray-host/sni/sni-types.hpp"
@@ -63,7 +64,7 @@ private:
   static constexpr const char *PROPERTIES_IFACE = "org.freedesktop.DBus.Properties";
 
   QDBusServiceWatcher m_watcher;
-  SniWatcher m_ownWatcher;
+  std::optional<SniWatcher> m_ownWatcher;
   QString m_hostName;
   bool m_available = false;
   std::map<QString, TrayItem> m_items;
