@@ -1,5 +1,6 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <qstring.h>
+#include <algorithm>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -52,13 +53,17 @@ std::wstring exclusionTerms(const std::vector<std::filesystem::path> &directorie
   return terms;
 }
 
-// only plain extensions, other patterns are applied to the results
+const QRegularExpression &plainExtensionPattern() {
+  static QRegularExpression const pattern{QStringLiteral("^\\*\\.(\\w+)$")};
+  return pattern;
+}
+
+// other patterns are applied to the results
 std::wstring extensionFilter(const std::vector<QString> &patterns) {
-  static QRegularExpression const extensionPattern{QStringLiteral("^\\*\\.(\\w+)$")};
   QStringList extensions;
 
   for (const auto &pattern : patterns) {
-    if (auto const match = extensionPattern.match(pattern); match.hasMatch()) {
+    if (auto const match = plainExtensionPattern().match(pattern); match.hasMatch()) {
       extensions.emplace_back(match.captured(1));
     }
   }
@@ -101,11 +106,14 @@ EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &p
 
   if (search.text.empty() || params.scope.isUnrestricted()) { return search; }
 
-  // regex searches take no other term and most patterns have no equivalent: fetch more results as those out
-  // of scope are dropped afterwards
-  if (search.regex || !params.scope.excludedPatterns.empty()) {
-    search.maxResults *= SCOPED_LIMIT_MULTIPLIER;
-  }
+  // regex searches take no other term and only plain extensions are excluded by Everything itself: fetch more
+  // results as those out of scope are dropped afterwards
+  bool const hasOtherPatterns =
+      std::ranges::any_of(params.scope.excludedPatterns, [](const QString &pattern) {
+        return !plainExtensionPattern().match(pattern).hasMatch();
+      });
+
+  if (search.regex || hasOtherPatterns) { search.maxResults *= SCOPED_LIMIT_MULTIPLIER; }
 
   if (search.regex) { return search; }
 
@@ -131,7 +139,11 @@ bool EverythingFileIndexer::ensureClient() const {
 }
 
 bool EverythingFileIndexer::isAvailable() const {
-  std::scoped_lock lock(m_mutex);
+  std::unique_lock lock(m_mutex, std::try_to_lock);
+
+  // called from the UI thread for every keystroke: a search in progress must not block it
+  if (!lock) { return true; }
+
   return ensureClient();
 }
 
@@ -144,35 +156,37 @@ void EverythingFileIndexer::setInstanceName(std::wstring name) {
   m_client.reset();
 }
 
-std::vector<IndexerFileResult> EverythingFileIndexer::runQuery(const std::string &query,
-                                                               const IndexerQueryParams &params) {
-  if (params.limit <= 0) { return {}; }
-
+void EverythingFileIndexer::runQuery(QPromise<std::vector<IndexerFileResult>> &promise,
+                                     const std::string &query, const IndexerQueryParams &params) {
   EverythingSearch const search = buildSearch(query, params);
 
-  if (search.text.empty()) { return {}; }
+  if (params.limit <= 0 || search.text.empty()) {
+    promise.addResult(std::vector<IndexerFileResult>{});
+    return;
+  }
 
-  std::vector<WinFileCandidate> candidates;
+  std::optional<std::vector<WinFileCandidate>> candidates;
 
   {
     std::scoped_lock lock(m_mutex);
 
-    if (!ensureClient()) { return {}; }
+    // superseded by a newer query while waiting for its turn
+    if (promise.isCanceled()) { return; }
 
-    auto found = m_client->search(search);
-
-    if (!found) {
-      m_client.reset();
-      return {};
+    if (ensureClient()) {
+      candidates = m_client->search(search);
+      if (!candidates) { m_client.reset(); }
     }
-
-    candidates = std::move(*found);
   }
 
-  return orderedWinFileResults(std::move(candidates), params);
+  promise.addResult(
+      orderedWinFileResults(std::move(candidates).value_or(std::vector<WinFileCandidate>{}), params));
 }
 
 QFuture<std::vector<IndexerFileResult>> EverythingFileIndexer::queryAsync(std::string_view query,
                                                                           const IndexerQueryParams &params) {
-  return QtConcurrent::run([this, params, q = std::string(query)]() { return runQuery(q, params); });
+  return QtConcurrent::run(
+      [this, params, q = std::string(query)](QPromise<std::vector<IndexerFileResult>> &promise) {
+        runQuery(promise, q, params);
+      });
 }

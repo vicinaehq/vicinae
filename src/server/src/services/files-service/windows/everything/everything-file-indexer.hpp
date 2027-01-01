@@ -1,4 +1,5 @@
 #pragma once
+#include <QPromise>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -20,7 +21,8 @@ public:
 
 private:
   bool ensureClient() const;
-  std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQueryParams &params);
+  void runQuery(QPromise<std::vector<IndexerFileResult>> &promise, const std::string &query,
+                const IndexerQueryParams &params);
 
   mutable std::mutex m_mutex;
   mutable std::unique_ptr<EverythingClient> m_client;
