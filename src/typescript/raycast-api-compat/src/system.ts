@@ -43,7 +43,11 @@ const resolveAppId = async (
 	application?: RaycastApplication | string,
 ): Promise<string | undefined> => {
 	if (!application) return undefined;
-	if (typeof application !== "string") return application.bundleId;
+	if (typeof application !== "string") {
+		// bundleId is optional in Raycast, so fall back to the path or name
+		if (application.bundleId) return application.bundleId;
+		application = application.path || application.name;
+	}
 
 	const apps = await vicinae.getApplications();
 	const app = apps.find(
