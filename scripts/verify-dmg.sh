@@ -112,6 +112,14 @@ for plugin in qicns qwebp qtiff qmacheif qgif qico qjpeg qsvg; do
   fi
 done
 
+echo "==> openssl tls backend"
+for f in PlugIns/tls/libqopensslbackend.dylib Frameworks/libssl.3.dylib Frameworks/libcrypto.3.dylib; do
+  if [[ ! -f "$APP/Contents/$f" ]]; then
+    echo "verify-dmg.sh: missing $f, Qt will fall back to SecureTransport" >&2
+    exit 1
+  fi
+done
+
 echo "==> launch check"
 xattr -dr com.apple.quarantine "$APP"
 "$APP/Contents/MacOS/Vicinae" &
