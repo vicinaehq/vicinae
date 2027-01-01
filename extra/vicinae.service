@@ -4,6 +4,8 @@ Documentation=https://docs.vicinae.com
 After=graphical-session.target
 Requires=dbus.socket
 PartOf=graphical-session.target
+ConditionEnvironment=|WAYLAND_DISPLAY
+ConditionEnvironment=|DISPLAY
 
 [Service]
 Type=simple
