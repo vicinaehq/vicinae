@@ -71,7 +71,8 @@ public:
 
   WindowList listWindowsSync() const override;
   WindowPtr getFocusedWindowSync() const override;
-  bool supportsFocusTracking() const override { return true; }
+  bool supportsFocusTracking() const override { return m_list && m_infoSupportsToplevels; }
+  bool supportsFocusHandoffDetection() const override { return supportsFocusTracking(); }
   void focusWindowSync(const AbstractWindow &window) const override;
   bool closeWindow(const AbstractWindow &window) const override;
 
