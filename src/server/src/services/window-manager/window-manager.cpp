@@ -148,9 +148,25 @@ AbstractWindowManager::WindowList WindowManager::findAppWindows(const AbstractAp
          std::ranges::to<std::vector>();
 }
 
+void WindowManager::recordPreviousBounds(const QString &windowId,
+                                         const AbstractWindowManager::WindowBounds &bounds) {
+  m_previousBounds.insert_or_assign(windowId, bounds);
+}
+
+std::optional<AbstractWindowManager::WindowBounds>
+WindowManager::previousBounds(const QString &windowId) const {
+  auto it = m_previousBounds.find(windowId);
+  if (it == m_previousBounds.end()) return std::nullopt;
+  return it->second;
+}
+
+void WindowManager::clearPreviousBounds(const QString &windowId) { m_previousBounds.erase(windowId); }
+
 void WindowManager::updateWindowCache() {
   m_windows = m_provider->listWindowsSync();
   m_workspaces.reset();
+  std::erase_if(m_previousBounds,
+                [this](const auto &entry) { return findWindowById(entry.first) == nullptr; });
 }
 
 bool WindowManager::isCapable() const { return m_provider->id() != "dummy"; }

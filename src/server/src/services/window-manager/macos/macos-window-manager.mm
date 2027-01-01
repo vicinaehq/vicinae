@@ -402,15 +402,21 @@ std::vector<AbstractWindowManager::Screen> MacosWindowManager::listScreensSync(Q
   @autoreleasepool {
     auto activeDisplay = windowDisplayId(activeWindow);
     NSArray<NSScreen *> *nsScreens = [NSScreen screens];
+    const CGFloat primaryHeight = nsScreens.count > 0 ? nsScreens[0].frame.size.height : 0;
     screens.reserve(nsScreens.count);
 
     for (NSScreen *nsScreen in nsScreens) {
       auto display = screenDisplayId(nsScreen);
       const CGRect bounds = CGDisplayBounds(display);
       const QSize logicalSize(qRound(bounds.size.width), qRound(bounds.size.height));
+      const NSRect visible = nsScreen.visibleFrame;
+      const QRect availableBounds(qRound(visible.origin.x),
+                                  qRound(primaryHeight - (visible.origin.y + visible.size.height)),
+                                  qRound(visible.size.width), qRound(visible.size.height));
 
       Screen screen{.name = QString::fromNSString(nsScreen.localizedName),
                     .bounds = QRect(QPoint(qRound(bounds.origin.x), qRound(bounds.origin.y)), logicalSize),
+                    .availableBounds = availableBounds,
                     .physicalResolution =
                         displayScanoutSize(display).value_or(logicalSize * nsScreen.backingScaleFactor)};
       screen.active = activeDisplay == display;
@@ -487,25 +493,43 @@ bool MacosWindowManager::closeWindow(const AbstractWindow &window) const {
   return err == kAXErrorSuccess;
 }
 
+std::optional<AbstractWindowManager::WindowBounds>
+MacosWindowManager::getWindowBounds(const AbstractWindow &window) const {
+  const MacosWindow *macWindow = asMacosWindow(window);
+  if (!macWindow) return std::nullopt;
+  return axCopyBounds(macWindow->element());
+}
+
 bool MacosWindowManager::setWindowBounds(const AbstractWindow &window, const WindowBounds &bounds) const {
   const MacosWindow *macWindow = asMacosWindow(window);
   if (!macWindow) return false;
 
   AXUIElementRef element = macWindow->element();
 
+  const bool canResize = axIsSettable(element, kAXSizeAttribute);
   CGPoint position{.x = static_cast<CGFloat>(bounds.x), .y = static_cast<CGFloat>(bounds.y)};
-  CGSize size{.width = static_cast<CGFloat>(bounds.width), .height = static_cast<CGFloat>(bounds.height)};
-
   AXValueRef positionValue = AXValueCreate(kAXValueTypeCGPoint, &position);
+  if (!positionValue) return false;
+
+  if (!canResize) {
+    bool posOk =
+        AXUIElementSetAttributeValue(element, kAXPositionAttribute, positionValue) == kAXErrorSuccess;
+    CFRelease(positionValue);
+    if (posOk) scheduleRebuild();
+    return posOk;
+  }
+
+  CGSize size{.width = static_cast<CGFloat>(bounds.width), .height = static_cast<CGFloat>(bounds.height)};
   AXValueRef sizeValue = AXValueCreate(kAXValueTypeCGSize, &size);
-  if (!positionValue || !sizeValue) {
-    if (positionValue) CFRelease(positionValue);
-    if (sizeValue) CFRelease(sizeValue);
+  if (!sizeValue) {
+    CFRelease(positionValue);
     return false;
   }
 
+  // Set position -> size -> position so macOS does not clamp coordinates when resizing or crossing displays.
   bool posOk = AXUIElementSetAttributeValue(element, kAXPositionAttribute, positionValue) == kAXErrorSuccess;
   bool sizeOk = AXUIElementSetAttributeValue(element, kAXSizeAttribute, sizeValue) == kAXErrorSuccess;
+  if (posOk && sizeOk) { AXUIElementSetAttributeValue(element, kAXPositionAttribute, positionValue); }
 
   CFRelease(positionValue);
   CFRelease(sizeValue);

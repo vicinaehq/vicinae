@@ -378,6 +378,8 @@ set(SRCS
 	src/builtins/clipboard/history/clipboard-history-controller.cpp
 	src/builtins/browser/browser-extension.cpp
 
+	src/builtins/wm/window-layout.hpp
+	src/builtins/wm/window-layout.cpp
 	src/builtins/wm/wm-extension.hpp
 	src/builtins/wm/wm-extension.cpp
 
@@ -1999,4 +2001,13 @@ if(BUILD_TESTS)
 	)
 	target_link_libraries(vicinae-document-tests PRIVATE JKQTMathText6 Qt6::Quick Qt6::Svg Qt6::Test glaze::glaze)
 	target_compile_features(vicinae-document-tests PRIVATE cxx_std_23)
+	qt_add_executable(vicinae-window-layout-tests
+		tests/window-layout.cpp
+		src/builtins/wm/window-layout.hpp
+		src/builtins/wm/window-layout.cpp
+		src/services/window-manager/abstract-window-manager.hpp
+	)
+	target_include_directories(vicinae-window-layout-tests PRIVATE src)
+	target_link_libraries(vicinae-window-layout-tests PRIVATE Qt6::Gui Qt6::Test)
+	target_compile_features(vicinae-window-layout-tests PRIVATE cxx_std_23)
 endif()

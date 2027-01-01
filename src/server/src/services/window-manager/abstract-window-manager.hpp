@@ -35,7 +35,8 @@ public:
     Minimize = 1 << 1,
     ToggleFloating = 1 << 2,
     ToggleOverview = 1 << 3,
-    SetSticky = 1 << 4
+    SetSticky = 1 << 4,
+    SetBounds = 1 << 5
   };
 
   /**
@@ -47,6 +48,8 @@ public:
     int32_t y = 0;
     int32_t width = 0;
     int32_t height = 0;
+
+    bool operator==(const WindowBounds &) const = default;
   };
 
   struct Screen {
@@ -57,6 +60,12 @@ public:
      * affected by display scaling: use `physicalResolution` to get the real pixel size of the screen.
      */
     QRect bounds;
+
+    /**
+     * Usable screen geometry in Qt logical coordinates, excluding system panels such as the menu bar,
+     * dock, or taskbar. Falls back to `bounds` if empty.
+     */
+    QRect availableBounds;
 
     /**
      * The real pixel size of the screen, unaffected by any kind of scaling.
@@ -144,6 +153,7 @@ public:
     auto tr = [&](const QScreen *qtScreen) -> Screen {
       Screen sc{.name = qtScreen->name(),
                 .bounds = qtScreen->geometry(),
+                .availableBounds = qtScreen->availableGeometry(),
                 .physicalResolution = qtScreen->size() * qtScreen->devicePixelRatio(),
                 .manufacturer = qtScreen->manufacturer(),
                 .model = qtScreen->model()};
@@ -241,6 +251,10 @@ public:
 
   virtual bool supportsSetSticky() const { return false; }
   virtual bool setSticky(const AbstractWindow &window, bool sticky) const { return false; }
+
+  virtual std::optional<WindowBounds> getWindowBounds(const AbstractWindow &window) const {
+    return window.bounds();
+  }
 
   virtual bool setWindowBounds(const AbstractWindow &window, const WindowBounds &bounds) const {
     return false;

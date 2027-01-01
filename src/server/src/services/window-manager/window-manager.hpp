@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+#include <unordered_map>
 #include "abstract-window-manager.hpp"
 #include "services/app-service/abstract-app-db.hpp"
 
@@ -27,6 +29,10 @@ public:
 
   bool isOnActiveWorkspace(const AbstractWindowManager::AbstractWindow &window) const;
 
+  void recordPreviousBounds(const QString &windowId, const AbstractWindowManager::WindowBounds &bounds);
+  std::optional<AbstractWindowManager::WindowBounds> previousBounds(const QString &windowId) const;
+  void clearPreviousBounds(const QString &windowId);
+
   explicit WindowManager(const AppService &appService);
 
 private:
@@ -43,6 +49,8 @@ private:
 
   // fetched on first lookup, invalidated on windowsChanged; some backends list workspaces over IPC
   std::optional<AbstractWindowManager::WorkspaceList> m_workspaces;
+
+  std::unordered_map<QString, AbstractWindowManager::WindowBounds> m_previousBounds;
 
   std::unique_ptr<AbstractWindowManager> m_provider;
   const AppService &m_appService;

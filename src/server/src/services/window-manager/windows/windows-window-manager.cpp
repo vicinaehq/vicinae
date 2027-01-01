@@ -321,6 +321,21 @@ bool WindowManager::closeWindow(const AbstractWindow &window) const {
   return PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0;
 }
 
+std::optional<AbstractWindowManager::WindowBounds>
+WindowManager::getWindowBounds(const AbstractWindow &window) const {
+  const auto *win = dynamic_cast<const Window *>(&window);
+  if (!win) return std::nullopt;
+  HWND hwnd = win->hwnd();
+  if (IsIconic(hwnd)) return std::nullopt;
+
+  RECT frame{};
+  if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &frame, sizeof(frame))) ||
+      GetWindowRect(hwnd, &frame)) {
+    return nativeToLogical(frame);
+  }
+  return std::nullopt;
+}
+
 bool WindowManager::setWindowBounds(const AbstractWindow &window, const WindowBounds &bounds) const {
   HWND hwnd = static_cast<const Window &>(window).hwnd();
 
