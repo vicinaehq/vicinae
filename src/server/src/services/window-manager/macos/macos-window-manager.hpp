@@ -33,6 +33,8 @@ public:
   std::shared_ptr<AbstractWindow> getFocusedWindowSync() const override;
   bool supportsFocusTracking() const override { return true; }
   void focusWindowSync(const AbstractWindow &window) const override;
+  QFlags<Capability> capabilities() const override { return {Capability::SetBounds}; }
+  std::optional<WindowBounds> getWindowBounds(const AbstractWindow &window) const override;
   bool closeWindow(const AbstractWindow &window) const override;
   bool setWindowBounds(const AbstractWindow &window, const WindowBounds &bounds) const override;
   void refresh() const override;

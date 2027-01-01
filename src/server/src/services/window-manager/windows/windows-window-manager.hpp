@@ -33,11 +33,14 @@ public:
   bool supportsFocusTracking() const override { return true; }
   bool supportsFocusHandoffDetection() const override { return true; }
   void focusWindowSync(const AbstractWindow &window) const override;
+  std::optional<WindowBounds> getWindowBounds(const AbstractWindow &window) const override;
   bool closeWindow(const AbstractWindow &window) const override;
   bool setWindowBounds(const AbstractWindow &window, const WindowBounds &bounds) const override;
   void refresh() const override { scheduleRebuild(); }
 
-  QFlags<Capability> capabilities() const override { return {Capability::ToggleOverview}; }
+  QFlags<Capability> capabilities() const override {
+    return {Capability::ToggleOverview, Capability::SetBounds};
+  }
   bool toggleOverview() override;
 
   bool hasWorkspaces() const override { return m_desktops && m_desktops->available(); }
