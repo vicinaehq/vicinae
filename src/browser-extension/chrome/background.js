@@ -278,7 +278,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 
 function sendCurrentTabs() {
-	chrome.tabs.query({}, (tabs) => {
+	chrome.windows.getAll({ populate: true }, (windows) => {
+		// installed web apps are already listed as windows
+		const tabs = windows.filter(({ type }) => type !== "app").flatMap(({ tabs }) => tabs);
+
 		notifyNative('browser/tabs-changed', tabs.map(tab => ({
 			id: tab.id,
 			title: tab.title,
