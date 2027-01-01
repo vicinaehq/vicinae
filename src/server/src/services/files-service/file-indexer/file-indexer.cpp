@@ -107,6 +107,9 @@ static vicinae::FileCategory toFileCategory(file_indexer_gen::FileCategory categ
   return vicinae::FileCategory::Other;
 }
 
+// the index knows nothing about excluded patterns: fetch more results as matching ones are dropped afterwards
+static constexpr int PATTERN_LIMIT_MULTIPLIER = 10;
+
 FileIndexer::FileIndexer() : m_bus(&m_process), m_rpc(m_bus), m_client(m_rpc) {
   connect(&m_process, &QProcess::readyReadStandardError, this, &FileIndexer::handleStderr);
   connect(&m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
@@ -253,17 +256,22 @@ QFuture<std::vector<IndexerFileResult>> FileIndexer::queryAsync(std::string_view
                                                                 const IndexerQueryParams &params) {
   if (!isRunning()) { return QtFuture::makeReadyValueFuture(std::vector<IndexerFileResult>{}); }
 
-  file_indexer_gen::QueryRequest req{.text = std::string{view}, .limit = params.limit};
+  bool const hasPatterns = !params.scope.excludedPatterns.empty();
+  int const limit = hasPatterns ? params.limit * PATTERN_LIMIT_MULTIPLIER : params.limit;
+  file_indexer_gen::QueryRequest req{.text = std::string{view}, .limit = limit};
   if (params.category) { req.category = toFileCategory(*params.category); }
 
   return m_client.fileindexer()->query(req).then(
-      [](std::expected<file_indexer_gen::QueryResponse, std::string> result) {
+      [params, hasPatterns](std::expected<file_indexer_gen::QueryResponse, std::string> result) {
         std::vector<IndexerFileResult> results;
         if (!result) { return results; }
 
         results.reserve(result->matches.size());
 
         for (const auto &match : result->matches) {
+          if (std::cmp_greater_equal(results.size(), params.limit)) break;
+          if (hasPatterns && !params.scope.contains(match.path)) continue;
+
           results.emplace_back(IndexerFileResult{.path = std::filesystem::path(match.path),
                                                  .rank = match.rank,
                                                  .category = toFileCategory(match.category),

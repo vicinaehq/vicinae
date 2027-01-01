@@ -119,6 +119,13 @@ public:
       .kind = PreferenceMeta::Kind::Directories,
   };
 #endif
+  PreferenceMeta excludedPatterns{
+      .title = tr("Patterns to exclude"),
+      .description = tr("Skip files and directories with these names, even in included directories. Separate "
+                        "patterns with commas and use * as a wildcard."),
+      .placeholder = QStringLiteral("*.cmake, *.tmp, node_modules"),
+      .required = false,
+  };
 };
 
 class FileExtension : public TypedCommandRepository<FilePreferences> {

@@ -1,6 +1,5 @@
 #include "services/files-service/search-scope.hpp"
 #include "services/files-service/file-preferences.hpp"
-#include <QString>
 #include <algorithm>
 #include <iterator>
 
@@ -50,24 +49,52 @@ std::vector<fs::path> toPaths(const std::vector<std::string> &values) {
 
 } // namespace
 
-FileSearchScope FileSearchScope::fromPreferences([[maybe_unused]] const FilePreferences &preferences) {
+FileSearchScope FileSearchScope::fromPreferences(const FilePreferences &preferences) {
+  FileSearchScope scope;
+
 #if defined(Q_OS_LINUX)
-  FileSearchScope scope{.included = toPaths(preferences.indexingPaths),
-                        .excluded = toPaths(preferences.excludedIndexingPaths)};
+  scope.included = toPaths(preferences.indexingPaths);
   // the indexer only crawls the included directories, but recent files may come from anywhere
   scope.included.emplace_back("/");
-  return scope;
+  scope.excluded = toPaths(preferences.excludedIndexingPaths);
 #elif defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-  return {.included = toPaths(preferences.includedPaths), .excluded = toPaths(preferences.excludedPaths)};
-#else
-  return {};
+  scope.included = toPaths(preferences.includedPaths);
+  scope.excluded = toPaths(preferences.excludedPaths);
 #endif
+  scope.setExcludedPatterns(QString::fromStdString(preferences.excludedPatterns));
+
+  return scope;
+}
+
+void FileSearchScope::setExcludedPatterns(QStringView commaSeparated) {
+  QStringList expressions;
+  excludedPatterns.clear();
+
+  for (QStringView part : commaSeparated.tokenize(u',')) {
+    auto pattern = part.trimmed().toString().replace(u'\\', u'/');
+    while (pattern.endsWith(u'/'))
+      pattern.chop(1);
+    if (pattern.isEmpty()) continue;
+
+    // ".pdf" is understood as "*.pdf"
+    if (pattern.startsWith(u'.') && !pattern.contains(u'*')) pattern.prepend(u'*');
+
+    expressions.emplace_back(
+        QRegularExpression::wildcardToRegularExpression(QString(pattern).replace(u'[', QStringLiteral("[[]")),
+                                                        QRegularExpression::UnanchoredWildcardConversion));
+    excludedPatterns.emplace_back(std::move(pattern));
+  }
+
+  m_excludedNames = QRegularExpression(QStringLiteral("(?:^|/)(?:%1)/").arg(expressions.join(u'|')),
+                                       QRegularExpression::CaseInsensitiveOption);
 }
 
 bool FileSearchScope::contains(const fs::path &path) const {
   if (isUnrestricted()) return true;
 
   auto const target = comparablePath(path);
+  if (!excludedPatterns.empty() && m_excludedNames.match(target).hasMatch()) return false;
+
   auto const includedLength = closestParentLength(target, included);
   auto const excludedLength = closestParentLength(target, excluded);
 

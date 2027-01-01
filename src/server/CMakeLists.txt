@@ -1949,6 +1949,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
 		src/builtins/file/directory-browser.cpp
+		src/services/files-service/search-scope.cpp
 		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
@@ -1958,6 +1959,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 		tests/directory-browser.cpp
+		tests/search-scope.cpp
 		tests/input-source-service.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)

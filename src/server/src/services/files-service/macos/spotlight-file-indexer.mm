@@ -133,8 +133,25 @@ std::string buildPredicate(std::string_view query) {
   return predicate;
 }
 
+std::string excludedNamesPredicate(const std::vector<QString> &patterns) {
+  std::string predicate;
+
+  for (const auto &pattern : patterns) {
+    // left to the filtering of results
+    if (pattern.contains(u'?') || pattern.contains(u'"')) continue;
+    predicate += " && !(kMDItemFSName == \"" + pattern.toStdString() + "\"cd)";
+  }
+
+  return predicate;
+}
+
 std::string buildPredicate(std::string_view query, const IndexerQueryParams &params) {
   std::string predicate = buildPredicate(query);
+
+  if (auto const excluded = excludedNamesPredicate(params.scope.excludedPatterns);
+      !predicate.empty() && !excluded.empty()) {
+    predicate = "(" + predicate + ")" + excluded;
+  }
 
   if (predicate.empty() || !params.category) { return predicate; }
 
@@ -169,9 +186,9 @@ std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQ
     CFRelease(scope);
   }
 
+  bool const dropsResults = !params.scope.excluded.empty() || !params.scope.excludedPatterns.empty();
   // Spotlight cannot exclude directories: fetch more candidates as excluded ones are dropped afterwards
-  MDQuerySetMaxCount(mdQuery, params.scope.excluded.empty() ? candidateLimit
-                                                            : candidateLimit * EXCLUSION_LIMIT_MULTIPLIER);
+  MDQuerySetMaxCount(mdQuery, dropsResults ? candidateLimit * EXCLUSION_LIMIT_MULTIPLIER : candidateLimit);
 
   if (!MDQueryExecute(mdQuery, kMDQuerySynchronous)) {
     CFRelease(mdQuery);

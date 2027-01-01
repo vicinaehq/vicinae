@@ -106,6 +106,20 @@ std::wstring searchablePredicate(std::wstring predicate, const std::vector<std::
   return predicate;
 }
 
+std::wstring patternPredicate(const std::vector<QString> &patterns) {
+  std::wstring predicate;
+
+  for (const auto &pattern : patterns) {
+    predicate += L" AND NOT System.FileName LIKE '";
+    for (QChar const c : pattern) {
+      predicate += c == u'*' ? L"%" : c == u'?' ? L"_" : escapeLikeTerm(QStringView{&c, 1});
+    }
+    predicate += L"'";
+  }
+
+  return predicate;
+}
+
 std::wstring scopePredicate(const FileSearchScope &scope) {
   if (scope.included.empty()) { return searchablePredicate(L"SCOPE='file:'", scope.excluded); }
 
@@ -137,12 +151,15 @@ QuerySql buildQuerySql(const std::string &query, const IndexerQueryParams &param
       params.category ? categoryPredicate(*params.category) : std::nullopt;
   std::wstring const columns = L" System.ItemPathDisplay, System.MIMEType, System.FileAttributes"
                                L" FROM SystemIndex WHERE " +
-                               scopePredicate(params.scope) + L" AND ";
+                               scopePredicate(params.scope) +
+                               patternPredicate(params.scope.excludedPatterns) + L" AND ";
 
   if (predicate.empty()) {
     if (!categoryFilter) { return {}; }
 
-    return {.text = L"SELECT TOP " + std::to_wstring(params.limit) + columns + *categoryFilter +
+    int const limit = params.scope.excludedPatterns.empty() ? params.limit : candidateLimit(params.limit);
+
+    return {.text = L"SELECT TOP " + std::to_wstring(limit) + columns + *categoryFilter +
                     L" ORDER BY System.DateModified DESC",
             .listing = true};
   }

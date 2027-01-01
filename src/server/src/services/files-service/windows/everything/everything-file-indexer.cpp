@@ -52,8 +52,23 @@ std::wstring exclusionTerms(const std::vector<std::filesystem::path> &directorie
   return terms;
 }
 
+// only plain extensions, other patterns are applied to the results
+std::wstring extensionFilter(const std::vector<QString> &patterns) {
+  static QRegularExpression const extensionPattern{QStringLiteral("^\\*\\.(\\w+)$")};
+  QStringList extensions;
+
+  for (const auto &pattern : patterns) {
+    if (auto const match = extensionPattern.match(pattern); match.hasMatch()) {
+      extensions.emplace_back(match.captured(1));
+    }
+  }
+
+  return extensions.isEmpty() ? std::wstring{} : L"!ext:" + extensions.join(u';').toStdWString() + L" ";
+}
+
 std::wstring scopeFilter(const FileSearchScope &scope) {
-  if (scope.included.empty()) { return exclusionTerms(scope.excluded); }
+  auto const extensions = extensionFilter(scope.excludedPatterns);
+  if (scope.included.empty()) { return extensions + exclusionTerms(scope.excluded); }
 
   std::wstring filter;
 
@@ -62,7 +77,7 @@ std::wstring scopeFilter(const FileSearchScope &scope) {
     filter += L"<" + exclusionTerms(scope.excludedInside(directory)) + folderTerm(directory) + L">";
   }
 
-  return filter + L"> ";
+  return extensions + filter + L"> ";
 }
 
 EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &params) {
@@ -86,11 +101,13 @@ EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &p
 
   if (search.text.empty() || params.scope.isUnrestricted()) { return search; }
 
-  if (search.regex) {
-    // a regex search takes no other term: fetch more results as those out of scope are dropped afterwards
+  // regex searches take no other term and most patterns have no equivalent: fetch more results as those out
+  // of scope are dropped afterwards
+  if (search.regex || !params.scope.excludedPatterns.empty()) {
     search.maxResults *= SCOPED_LIMIT_MULTIPLIER;
-    return search;
   }
+
+  if (search.regex) { return search; }
 
   // prefixed so that an unfinished query (open quote, trailing operator) cannot swallow the scope
   search.text = scopeFilter(params.scope) + search.text;

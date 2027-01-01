@@ -1,4 +1,6 @@
 #pragma once
+#include <QRegularExpression>
+#include <QString>
 #include <filesystem>
 #include <vector>
 
@@ -12,9 +14,16 @@ struct FileSearchScope {
   std::vector<std::filesystem::path> included;
   std::vector<std::filesystem::path> excluded;
 
+  // names to skip at any depth, * and ? being wildcards. Set through setExcludedPatterns.
+  std::vector<QString> excludedPatterns;
+
   static FileSearchScope fromPreferences(const FilePreferences &preferences);
 
-  bool isUnrestricted() const { return included.empty() && excluded.empty(); }
+  void setExcludedPatterns(QStringView commaSeparated);
+  bool isUnrestricted() const { return included.empty() && excluded.empty() && excludedPatterns.empty(); }
   bool contains(const std::filesystem::path &path) const;
   std::vector<std::filesystem::path> excludedInside(const std::filesystem::path &directory) const;
+
+private:
+  QRegularExpression m_excludedNames;
 };

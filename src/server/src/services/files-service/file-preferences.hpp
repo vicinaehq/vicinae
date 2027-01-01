@@ -30,4 +30,5 @@ struct FilePreferences {
   std::vector<std::string> includedPaths;
   std::vector<std::string> excludedPaths;
 #endif
+  std::string excludedPatterns;
 };
