@@ -105,6 +105,23 @@ Item {
         }
     }
 
+    ExtensionDeleteDialog {
+        id: deleteDialog
+        property bool _uninstalled: false
+
+        // Navigating destroys this page, so wait for the exit transition to finish.
+        onClosed: {
+            if (_uninstalled)
+                Settings.currentPage = "general";
+            _uninstalled = false;
+        }
+
+        onConfirmed: {
+            if (root.extModel.uninstallSelected())
+                _uninstalled = true;
+        }
+    }
+
     Loader {
         anchors.fill: parent
         active: root.showingSubpage
@@ -515,7 +532,37 @@ Item {
             }
 
             Item {
+                visible: !root.extModel.selectedIsDeletable
                 Layout.preferredHeight: 24
+            }
+
+            ColumnLayout {
+                visible: root.extModel.selectedIsDeletable
+                Layout.fillWidth: true
+                Layout.leftMargin: root.sideMargin
+                Layout.rightMargin: root.sideMargin
+                Layout.topMargin: 24
+                Layout.bottomMargin: 24
+                spacing: 0
+
+                SettingsSectionLabel {
+                    text: qsTr("Danger Zone")
+                    Layout.bottomMargin: 10
+                }
+
+                SettingsGroup {
+                    Layout.fillWidth: true
+
+                    ViciButton {
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        variant: "tinted"
+                        bordered: true
+                        foreground: Theme.danger
+                        text: qsTr("Delete extension")
+                        onClicked: deleteDialog.openFor(root.extModel.selectedTitle)
+                    }
+                }
             }
         }
     }

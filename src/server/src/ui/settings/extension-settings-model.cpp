@@ -7,7 +7,9 @@
 #include "service-registry.hpp"
 #include "services/ai/ai-preferences.hpp"
 #include "services/ai/tool-registry.hpp"
+#include "services/extension-registry/extension-registry.hpp"
 #include "services/root-item-manager/root-item-manager.hpp"
+#include "services/toast/toast-service.hpp"
 #include <algorithm>
 #include <array>
 #include <unordered_set>
@@ -118,8 +120,8 @@ void ExtensionSettingsModel::setFilter(const QString &text) {
 }
 
 void ExtensionSettingsModel::select(int row) {
-  if (row == m_selectedRow) return;
   if (row < 0 || std::cmp_greater_equal(row, m_visibleIndices.size())) row = -1;
+  if (row == m_selectedRow && hasSelection()) return;
   m_selectedRow = row;
 
   if (hasSelection()) {
@@ -249,6 +251,9 @@ void ExtensionSettingsModel::activate() {
 }
 
 void ExtensionSettingsModel::rebuild(const QString &filter) {
+  const QString prevProviderId = selectedProviderId();
+  const int prevRow = m_selectedRow;
+
   beginResetModel();
   m_allEntries.clear();
   m_visibleIndices.clear();
@@ -337,21 +342,19 @@ void ExtensionSettingsModel::rebuild(const QString &filter) {
 
   endResetModel();
 
-  int newRow = !filter.isEmpty() ? 0 : m_selectedRow;
-  if (std::cmp_greater_equal(newRow, m_visibleIndices.size())) newRow = m_visibleIndices.empty() ? -1 : 0;
-
-  bool const sameProvider = newRow >= 0 && newRow == m_selectedRow &&
-                            std::cmp_less(newRow, m_visibleIndices.size()) &&
-                            m_allEntries[m_visibleIndices[newRow]].providerId == selectedProviderId();
+  // itemsChanged() also fires for unrelated providers, so a selection that survived is only re-pointed:
+  // reloading its models would reset the form the user may be typing in.
+  const auto it = std::ranges::find_if(m_visibleIndices, [&](int idx) {
+    return m_allEntries[idx].isProvider && m_allEntries[idx].providerId == prevProviderId;
+  });
+  if (it != m_visibleIndices.end()) {
+    m_selectedRow = static_cast<int>(std::distance(m_visibleIndices.begin(), it));
+    if (m_selectedRow != prevRow) emit selectedChanged();
+    return;
+  }
 
   m_selectedRow = -1;
-  if (sameProvider) {
-    m_selectedRow = newRow;
-  } else if (newRow == -1) {
-    emit selectedChanged();
-  } else {
-    select(newRow);
-  }
+  select(0);
 }
 
 void ExtensionSettingsModel::rebuildVisible() {
@@ -376,6 +379,40 @@ QString ExtensionSettingsModel::selectedProviderId() const {
 QString ExtensionSettingsModel::selectedProvenance() const {
   if (!hasSelection()) return {};
   return m_allEntries[m_visibleIndices[m_selectedRow]].provenance;
+}
+
+bool ExtensionSettingsModel::selectedIsDeletable() const {
+  if (!hasSelection()) return false;
+  auto *provider =
+      ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
+  auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
+  if (!ext || ext->isBuiltin()) return false;
+  return dynamic_cast<const Extension *>(ext->repository().get()) != nullptr;
+}
+
+// ExtensionRegistry keys installations by the directory name (manifest id), not by the
+// provider id (e.g. "@author/name").
+QString ExtensionSettingsModel::selectedExtensionId() const {
+  if (!hasSelection()) return {};
+  auto *provider =
+      ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
+  auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
+  if (!ext) return {};
+  auto *extension = dynamic_cast<const Extension *>(ext->repository().get());
+  return extension ? extension->manifest().id : QString();
+}
+
+bool ExtensionSettingsModel::uninstallSelected() {
+  if (!selectedIsDeletable()) return false;
+  auto *registry = ServiceRegistry::instance()->extensionRegistry();
+  auto *toast = ServiceRegistry::instance()->toastService();
+  if (registry->uninstall(selectedExtensionId())) {
+    toast->success(tr("Extension uninstalled"));
+    // extensionsChanged() rebuilds the list and drops the selection.
+    return true;
+  }
+  toast->failure(tr("Failed to uninstall extension"));
+  return false;
 }
 
 QString ExtensionSettingsModel::provenanceForProvider(RootProvider *provider) {

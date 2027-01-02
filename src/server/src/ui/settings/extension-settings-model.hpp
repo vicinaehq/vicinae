@@ -32,6 +32,8 @@ class ExtensionSettingsModel : public QAbstractListModel {
   Q_PROPERTY(int selectedRow READ selectedRow NOTIFY selectedChanged)
   Q_PROPERTY(QString selectedProviderId READ selectedProviderId NOTIFY selectedChanged)
   Q_PROPERTY(QString selectedProvenance READ selectedProvenance NOTIFY selectedChanged)
+  Q_PROPERTY(bool selectedIsDeletable READ selectedIsDeletable NOTIFY selectedChanged)
+  Q_PROPERTY(QString selectedExtensionId READ selectedExtensionId NOTIFY selectedChanged)
   Q_PROPERTY(ProviderCommandModel *commandModel READ commandModel CONSTANT)
   Q_PROPERTY(QVariantList settingsPages READ settingsPages NOTIFY selectedChanged)
   Q_PROPERTY(QVariantList tools READ tools NOTIFY toolsChanged)
@@ -79,6 +81,8 @@ public:
   PreferenceFormModel *toolPreferenceModel() const { return m_toolPrefModel; }
   QString selectedProviderId() const;
   QString selectedProvenance() const;
+  bool selectedIsDeletable() const;
+  QString selectedExtensionId() const;
   ProviderCommandModel *commandModel() const { return m_commandModel; }
   QVariantList settingsPages() const;
   QVariantList tools() const;
@@ -101,6 +105,7 @@ public:
   Q_INVOKABLE void loadCommandPreferences(const QString &entrypointId);
   Q_INVOKABLE void loadToolPreferences(const QString &toolId);
   Q_INVOKABLE void setToolPolicy(const QString &toolId, const QString &policy);
+  Q_INVOKABLE bool uninstallSelected();
 
 private:
   struct Entry {
