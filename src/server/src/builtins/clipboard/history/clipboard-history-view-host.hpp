@@ -51,6 +51,8 @@ public:
   void onReactivated() override;
   void beforePop() override;
 
+  bool inputFilter(QKeyEvent *event) override;
+  Q_INVOKABLE void selectEntry(int row, Qt::KeyboardModifiers modifiers);
   Q_INVOKABLE void toggleMonitoring();
   Q_INVOKABLE void setKindFilter(int kind);
 

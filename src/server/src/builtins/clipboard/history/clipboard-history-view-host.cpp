@@ -3,6 +3,7 @@
 #include "builtins/clipboard/history/clipboard-history-controller.hpp"
 #include "ui/views/view-utils.hpp"
 #include "service-registry.hpp"
+#include "navigation-controller.hpp"
 #include "services/clipboard/clipboard-service.hpp"
 #include "services/paste/paste-service.hpp"
 #include "utils/utils.hpp"
@@ -12,6 +13,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QKeyEvent>
 #include <QUrl>
 
 static QString kindLabel(ClipboardOfferKind kind) {
@@ -98,6 +100,12 @@ void ClipboardHistoryViewHost::initialize() {
 
   m_section.setOnEntrySelected([this](const ClipboardHistoryEntry &e) { loadDetail(e); });
   m_model.addSource(&m_section);
+  connect(
+      context()->navigation.get(), &NavigationController::windowVisiblityChanged, this,
+      [this](bool visible) {
+        if (!visible) m_section.clearSelection();
+      },
+      Qt::QueuedConnection);
 
   m_controller = new ClipboardHistoryController(m_clipman, this);
 
@@ -157,7 +165,25 @@ void ClipboardHistoryViewHost::loadInitialData() {
   updateSearchTerms(searchText());
 }
 
+bool ClipboardHistoryViewHost::inputFilter(QKeyEvent *event) {
+  if (event->type() == QEvent::KeyPress && event->key() == Qt::Key_M &&
+      event->modifiers() == Qt::ControlModifier) {
+    if (!event->isAutoRepeat()) selectEntry(m_model.selectedIndex(), event->modifiers());
+    return true;
+  }
+  return ViewHostBase::inputFilter(event);
+}
+
+void ClipboardHistoryViewHost::selectEntry(int row, Qt::KeyboardModifiers modifiers) {
+  if (modifiers & (Qt::ControlModifier | Qt::ShiftModifier)) {
+    m_section.select(m_model.selectedIndex(), row, modifiers);
+  } else {
+    m_section.clearSelection();
+  }
+}
+
 void ClipboardHistoryViewHost::textChanged(const QString &text) {
+  m_section.clearSelection();
   m_model.setSelectFirstOnReset(true);
   m_controller->setFilter(text);
   updateSearchTerms(text);
@@ -180,6 +206,7 @@ void ClipboardHistoryViewHost::toggleMonitoring() {
 
 void ClipboardHistoryViewHost::setKindFilter(int kind) {
   if (m_currentKindFilter == kind) return;
+  m_section.clearSelection();
   m_currentKindFilter = kind;
   emit currentKindFilterChanged();
 

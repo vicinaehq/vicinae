@@ -46,7 +46,7 @@ LauncherWindowBase {
     readonly property rect launcherRect: Qt.rect(frameOrigin.x + shadowPadding, frameOrigin.y + shadowPadding, _w, Launcher.compacted ? _contentH : _h)
     property bool sceneDragGuides: false
     property bool popupsCanLeave: false
-    property int dragModifier: Qt.ControlModifier
+    property int dragModifier: Launcher.commandViewHost instanceof ClipboardHistoryViewHost ? Qt.NoModifier : Qt.ControlModifier
 
     width: root._w + 2 * shadowPadding
     height: expandedHeight

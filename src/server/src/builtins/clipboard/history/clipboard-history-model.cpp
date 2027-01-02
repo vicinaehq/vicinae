@@ -59,7 +59,32 @@ static SaveAsAction *saveFileAction(std::filesystem::path path) {
 
 void ClipboardHistorySection::setEntries(const PaginatedResponse<ClipboardHistoryEntry> &page) {
   m_entries = page.data;
+  m_selection.reconcile(visibleIds());
   notifyChanged();
+}
+
+QStringList ClipboardHistorySection::visibleIds() const {
+  QStringList ids;
+  ids.reserve(m_entries.size());
+  for (const auto &entry : m_entries)
+    ids.append(entry.id);
+  return ids;
+}
+
+void ClipboardHistorySection::clearSelection() {
+  const bool refresh = !m_selection.ids().isEmpty();
+  m_selection = {};
+  if (refresh) notifyItemsRefreshed();
+}
+
+void ClipboardHistorySection::select(int current, int target, Qt::KeyboardModifiers modifiers) {
+  if (target < 0 || target >= count()) return;
+  if (modifiers.testFlag(Qt::ShiftModifier)) {
+    m_selection.range(visibleIds(), current, target);
+  } else {
+    m_selection.toggle(itemId(target));
+  }
+  notifyItemsRefreshed();
 }
 
 QString ClipboardHistorySection::itemId(int i) const { return m_entries[i].id; }
@@ -101,11 +126,94 @@ std::unique_ptr<QMimeData> ClipboardHistorySection::dragMimeData(int idx) const 
   return clipman->dragMimeDataForSelection(*std::move(selection));
 }
 
+struct SelectedClip {
+  QString id;
+  ClipboardOfferKind kind;
+  std::string fileName;
+};
+
+static std::optional<Clipboard::Content> combinedContent(ClipboardService &service,
+                                                         std::span<const SelectedClip> clips) {
+  if (clips.size() == 1) return Clipboard::SelectionRecordHandle{clips.front().id};
+
+  QStringList lines;
+  Clipboard::Urls files;
+  files.values.reserve(clips.size());
+  for (const auto &clip : clips) {
+    if (clip.kind == ClipboardOfferKind::Image) {
+      auto path = service.exportMainOffer(clip.id, clip.fileName, ClipboardService::ExportMode::Snapshot);
+      if (!path) return std::nullopt;
+      files.values.emplace_back(QUrl::fromLocalFile(QString::fromStdString(path->string())));
+    } else if (clip.kind == ClipboardOfferKind::File) {
+      auto selection = service.retrieveSelectionById(clip.id);
+      if (!selection) return std::nullopt;
+      const auto urls = Clipboard::mimeDataForSelection(*selection)->urls();
+      if (urls.isEmpty()) return std::nullopt;
+      files.values.insert(files.values.end(), urls.begin(), urls.end());
+    } else {
+      auto text = service.selectionPlainText(clip.id);
+      if (!text) return std::nullopt;
+      lines.append(std::move(*text));
+    }
+  }
+  if (lines.isEmpty()) return files;
+  if (!files.values.empty()) return std::nullopt;
+  return Clipboard::Text{lines.join(u'\n')};
+}
+
 std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) const {
   const auto &entry = m_entries[i];
   auto panel = std::make_unique<ListActionPanelState>();
   auto clipman = scope().services()->clipman();
   auto mainSection = panel->createSection();
+  if (!m_selection.ids().isEmpty()) {
+    std::vector<SelectedClip> clips;
+    clips.reserve(m_selection.ids().size());
+    for (const auto &id : m_selection.ids()) {
+      const auto it = std::ranges::find(m_entries, id, &ClipboardHistoryEntry::id);
+      if (it == m_entries.end()) return panel;
+      clips.emplace_back(id, it->kind, "paste-" + id.toStdString() + "-" + suggestedFileName(*it));
+    }
+
+    const auto run = [clips = std::move(clips)](ApplicationContext *ctx, bool paste) {
+      auto service = ctx->services->clipman();
+      auto data = combinedContent(*service, clips);
+      if (!data) {
+        ctx->services->toastService()->failure(QCoreApplication::translate(
+            "ClipboardHistorySection",
+            "Cannot combine these items. Select only text or only images and files."));
+        return;
+      }
+      if (paste) {
+        if (!ctx->services->pasteService()->pasteContent(*data, {.concealed = true})) {
+          ctx->services->toastService()->failure(
+              QCoreApplication::translate("ClipboardHistorySection", "Failed to paste selection"));
+          return;
+        }
+        ctx->navigation->closeWindow();
+      } else if (service->copyContent(std::move(*data), {.concealed = true})) {
+        ctx->navigation->showHud(
+            QCoreApplication::translate("ClipboardHistorySection", "Selection copied to clipboard"));
+      } else {
+        ctx->services->toastService()->failure(
+            QCoreApplication::translate("ClipboardHistorySection", "Failed to copy to clipboard"));
+      }
+    };
+    const auto size = static_cast<int>(m_selection.ids().size());
+    if (scope().services()->pasteService()->supportsPaste()) {
+      auto paste = new StaticAction(
+          QCoreApplication::translate("ClipboardHistorySection", "Paste %n selected item(s)", nullptr, size),
+          BuiltinIcon::CopyClipboard, [run](ApplicationContext *ctx) { run(ctx, true); });
+      paste->addShortcut(Keybind::PasteAction);
+      mainSection->addAction(paste);
+    }
+    auto copy = new StaticAction(
+        QCoreApplication::translate("ClipboardHistorySection", "Copy %n selected item(s)", nullptr, size),
+        BuiltinIcon::CopyClipboard, [run](ApplicationContext *ctx) { run(ctx, false); });
+    copy->addShortcut(Keybind::CopyAction);
+    mainSection->addAction(copy);
+    return panel;
+  }
   auto appDb = scope().services()->appDb();
   bool const isCopyable = entry.encryption == ClipboardEncryptionType::None || clipman->isEncryptionReady();
 

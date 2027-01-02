@@ -2,12 +2,15 @@
 #include "common/paginated.hpp"
 #include "ui/views/section-source.hpp"
 #include "services/clipboard/clipboard-db.hpp"
+#include "builtins/clipboard/history/clipboard-selection.hpp"
 #include <functional>
 #include <span>
 
 class ClipboardHistorySection : public SectionSource {
 public:
-  enum ExtraRole { IsPinned = 100, IsTagged };
+  enum ExtraRole { IsPinned = 100, IsTagged, SelectionOrder };
+  void select(int current, int target, Qt::KeyboardModifiers modifiers);
+  void clearSelection();
   enum class DefaultAction { Copy, Paste };
 
   void setEntries(const PaginatedResponse<ClipboardHistoryEntry> &page);
@@ -30,13 +33,14 @@ public:
   }
 
   QVariant customData(int i, int role) const override {
+    if (role == SelectionOrder) return static_cast<int>(m_selection.ids().indexOf(itemId(i)) + 1);
     if (role == IsPinned) return m_entries[i].pinnedAt != 0;
     if (role == IsTagged) return !m_entries[i].keywords.isEmpty() && !m_entries[i].keywordsGenerated;
     return {};
   }
 
   QHash<int, QByteArray> customRoleNames() const override {
-    return {{IsPinned, "isPinned"}, {IsTagged, "isTagged"}};
+    return {{IsPinned, "isPinned"}, {IsTagged, "isTagged"}, {SelectionOrder, "selectionOrder"}};
   }
 
 protected:
@@ -51,6 +55,8 @@ protected:
 private:
   ImageURL iconForEntry(const ClipboardHistoryEntry &entry) const;
 
+  QStringList visibleIds() const;
+  ClipboardHistorySelection m_selection;
   std::vector<ClipboardHistoryEntry> m_entries;
   DefaultAction m_defaultAction = DefaultAction::Copy;
   std::function<void(const ClipboardHistoryEntry &)> m_onEntrySelected;

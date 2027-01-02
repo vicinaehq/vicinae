@@ -103,6 +103,7 @@ Item {
                 required property string subtitle
                 required property string iconSource
                 required property var itemAccessory
+                required property int selectionOrder
                 required property bool isPinned
                 required property bool isTagged
                 required property bool isDraggable
@@ -125,7 +126,11 @@ Item {
                         height: 50
                         quickAccessIndex: delegateLoader.quickAccessIndex
                         selected: listView.currentIndex === delegateLoader.index
-                        onClicked: listView.currentIndex = delegateLoader.index
+                        multiSelectable: true
+                        onSelectionRequested: function (modifiers) {
+                            root.host.selectEntry(delegateLoader.index, modifiers);
+                            listView.currentIndex = delegateLoader.index;
+                        }
                         onActivated: listView.itemActivated(delegateLoader.index)
                         draggable: delegateLoader.isDraggable
                         onDragRequested: function (source) {
@@ -138,6 +143,13 @@ Item {
                             anchors.leftMargin: 16
                             anchors.rightMargin: 16
                             spacing: 10
+
+                            Text {
+                                visible: delegateLoader.selectionOrder > 0
+                                text: delegateLoader.selectionOrder
+                                color: Theme.accent
+                                font.bold: true
+                            }
 
                             ViciImage {
                                 visible: delegateLoader.iconSource !== ""
