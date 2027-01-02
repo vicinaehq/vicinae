@@ -3,6 +3,7 @@
 #include <QJSEngine>
 #include "file-chooser.hpp"
 #include <QDir>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <utility>
 
@@ -16,7 +17,7 @@ bool FileChooserService::openDialog(bool canChooseFiles, bool canChooseDirectori
   opts.canChooseDirectories = canChooseDirectories;
   opts.allowMultipleSelection = multiple;
 
-  auto *chooser = createPlatformFileChooser(this);
+  auto *chooser = createPlatformFileChooser(this, opts);
 
   if (!chooser || !chooser->isAvailable()) {
     if (chooser) chooser->deleteLater();
@@ -35,7 +36,7 @@ bool FileChooserService::openDialog(bool canChooseFiles, bool canChooseDirectori
           [this](const std::vector<std::filesystem::path> &paths) {
             QStringList result;
             for (const auto &p : paths) {
-              result.append(QString::fromStdString(p.string()));
+              result.append(QDir::toNativeSeparators(QFileInfo(p).filePath()));
             }
             finish(&result);
           });

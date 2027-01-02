@@ -1094,6 +1094,8 @@ elseif (WIN32)
 		src/services/selection/windows-selection-service.cpp
 		src/services/snippet/windows-snippet-server.hpp
 		src/services/snippet/windows-snippet-server.cpp
+		src/services/file-chooser/windows/win-folder-chooser.hpp
+		src/services/file-chooser/windows/win-folder-chooser.cpp
 		src/services/files-service/windows/win-file-candidates.hpp
 		src/services/files-service/windows/win-file-candidates.cpp
 		src/services/files-service/windows/wsearch/win-file-indexer.hpp
