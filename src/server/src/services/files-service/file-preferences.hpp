@@ -25,4 +25,9 @@ struct FilePreferences {
   FileSearchBackend searchBackend = FileSearchBackend::Auto;
   std::string everythingInstance;
 #endif
+#ifndef Q_OS_LINUX
+  std::vector<std::string> includedPaths;
+  std::vector<std::string> excludedPaths;
+#endif
+  std::string excludedPatterns;
 };

@@ -32,13 +32,7 @@ IncrementalScan FileSystemWatcher::incrementalScan(ScanMode mode) const {
 }
 
 bool FileSystemWatcher::shouldScanPath(const fs::path &path) const {
-  auto const normalized = file_indexer::normalizePath(path);
-
-  auto containsPath = [&](const std::vector<fs::path> &roots) {
-    return file_indexer::isCoveredByAny(normalized, roots);
-  };
-
-  return containsPath(m_entrypoints) && !containsPath(m_excludedPaths);
+  return file_indexer::isSearchable(file_indexer::normalizePath(path), m_entrypoints, m_excludedPaths);
 }
 
 void FileSystemWatcher::timerLoop() {

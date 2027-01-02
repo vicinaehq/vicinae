@@ -1,4 +1,5 @@
 #include "spotlight-recent-files-provider.hpp"
+#include "spotlight-scope.hpp"
 #include <CoreServices/CoreServices.h>
 #include <QtConcurrent/QtConcurrentRun>
 #include <climits>
@@ -26,6 +27,8 @@ std::string predicateFor(const RecentFilesParams &params) {
 }
 
 CFArrayRef scopeFor(const RecentFilesParams &params) {
+  if (CFArrayRef scope = createSpotlightScope(params.scope.included)) return scope;
+
   if (params.category == vicinae::FileCategory::Application) {
     CFStringRef scopes[] = {kMDQueryScopeHome, CFSTR("/Applications")};
     return CFArrayCreate(kCFAllocatorDefault, (const void **)scopes, 2, &kCFTypeArrayCallBacks);
@@ -86,7 +89,7 @@ std::vector<fs::path> listRecent(const RecentFilesParams &params) {
     char buf[PATH_MAX];
     if (CFStringGetCString(pathRef, buf, sizeof(buf), kCFStringEncodingUTF8)) {
       fs::path path(buf);
-      if (matchesCategory(path, params)) result.emplace_back(std::move(path));
+      if (params.scope.contains(path) && matchesCategory(path, params)) result.emplace_back(std::move(path));
     }
     CFRelease(pathRef);
   }

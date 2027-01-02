@@ -1,5 +1,6 @@
 #pragma once
 #include <common/file-category.hpp>
+#include "services/files-service/search-scope.hpp"
 #include "services/files-service/file-preferences.hpp"
 #include <qfuture.h>
 #include <qobject.h>
@@ -20,6 +21,7 @@ struct IndexerFileResult {
 struct IndexerQueryParams {
   int limit = 100;
   std::optional<vicinae::FileCategory> category;
+  FileSearchScope scope;
 };
 
 class AbstractFileIndexer : public QObject {

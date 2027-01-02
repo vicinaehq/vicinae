@@ -1,5 +1,6 @@
 #pragma once
 #include <common/file-category.hpp>
+#include "services/files-service/search-scope.hpp"
 #include <qfuture.h>
 #include <filesystem>
 #include <optional>
@@ -8,6 +9,7 @@
 struct RecentFilesParams {
   int limit = 50;
   std::optional<vicinae::FileCategory> category;
+  FileSearchScope scope;
 };
 
 class AbstractRecentFilesProvider {

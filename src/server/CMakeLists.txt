@@ -529,6 +529,8 @@ set(SRCS
 	src/services/files-service/dummy-file-indexer.hpp
 	src/services/files-service/abstract-recent-files-provider.hpp
 	src/services/files-service/dummy-recent-files-provider.hpp
+	src/services/files-service/search-scope.hpp
+	src/services/files-service/search-scope.cpp
 	src/services/files-service/file-service.hpp
 	src/services/files-service/file-service.cpp
 
@@ -989,6 +991,7 @@ if (APPLE)
 		src/internal/keyboard/keyboard-macos.hpp
 		src/internal/keyboard/keyboard-macos.cpp
 		src/services/files-service/macos/spotlight-file-indexer.hpp
+		src/services/files-service/macos/spotlight-scope.hpp
 		src/services/screenshots/macos/macos-screenshot-provider.hpp
 		src/services/screenshots/macos/macos-screenshot-provider.mm
 		src/services/files-service/macos/spotlight-file-indexer.mm
@@ -1091,6 +1094,8 @@ elseif (WIN32)
 		src/services/selection/windows-selection-service.cpp
 		src/services/snippet/windows-snippet-server.hpp
 		src/services/snippet/windows-snippet-server.cpp
+		src/services/file-chooser/windows/win-folder-chooser.hpp
+		src/services/file-chooser/windows/win-folder-chooser.cpp
 		src/services/files-service/windows/win-file-candidates.hpp
 		src/services/files-service/windows/win-file-candidates.cpp
 		src/services/files-service/windows/wsearch/win-file-indexer.hpp
@@ -1946,6 +1951,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		src/extension/views/deferred-actions-loader.cpp
 		src/utils/utils.cpp
 		src/builtins/file/directory-browser.cpp
+		src/services/files-service/search-scope.cpp
 		src/services/ai/fish-audio/fish-audio-transcript.cpp
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
@@ -1955,6 +1961,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/render-tree.cpp
 		tests/deferred-actions-loader.cpp
 		tests/directory-browser.cpp
+		tests/search-scope.cpp
 		tests/input-source-service.cpp
 	)
 	target_link_libraries(${TEST_TARGET} PRIVATE vicinae::common vicinae::fuzzy Qt6::Concurrent glaze::glaze)

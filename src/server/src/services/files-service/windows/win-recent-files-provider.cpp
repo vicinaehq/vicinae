@@ -86,7 +86,7 @@ std::vector<fs::path> listRecent(const RecentFilesParams &params) {
     if (std::ssize(result) >= params.limit) break;
 
     auto target = shortcutTarget(entry.lnk);
-    if (!target || !fs::exists(*target, ec)) continue;
+    if (!target || !params.scope.contains(*target) || !fs::exists(*target, ec)) continue;
     if (!seen.insert(caseFoldedKey(*target)).second) continue;
     if (!matchesCategory(*target, params)) continue;
 

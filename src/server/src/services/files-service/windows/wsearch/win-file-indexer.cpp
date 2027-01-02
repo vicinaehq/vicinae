@@ -87,6 +87,41 @@ std::optional<std::wstring> categoryPredicate(vicinae::FileCategory category) {
   return L"(" + predicate + L")";
 }
 
+std::wstring folderPredicate(QString directory) {
+  return L"SCOPE='file:" + directory.replace(u'\'', QStringLiteral("''")).toStdWString() + L"'";
+}
+
+std::wstring searchablePredicate(std::wstring predicate, const std::vector<QString> &excluded) {
+  for (const auto &directory : excluded) {
+    predicate += L" AND NOT " + folderPredicate(directory);
+  }
+  return predicate;
+}
+
+std::wstring patternPredicate(const std::vector<QString> &patterns) {
+  std::wstring predicate;
+  for (const auto &pattern : patterns) {
+    predicate += L" AND NOT System.FileName LIKE '" + escapeLikeTerm(pattern) + L"'";
+  }
+  std::ranges::replace(predicate, L'*', L'%');
+  std::ranges::replace(predicate, L'?', L'_');
+  return predicate;
+}
+
+std::wstring scopePredicate(const FileSearchScope &scope) {
+  if (scope.included.empty()) { return searchablePredicate(L"SCOPE='file:'", scope.excluded); }
+
+  std::wstring predicate;
+
+  for (const auto &directory : scope.included) {
+    predicate += predicate.empty() ? L"(" : L" OR ";
+    predicate +=
+        L"(" + searchablePredicate(folderPredicate(directory), scope.excludedInside(directory)) + L")";
+  }
+
+  return predicate + L")";
+}
+
 struct QuerySql {
   std::wstring text;
   bool listing = false;
@@ -103,12 +138,16 @@ QuerySql buildQuerySql(const std::string &query, const IndexerQueryParams &param
   std::optional<std::wstring> const categoryFilter =
       params.category ? categoryPredicate(*params.category) : std::nullopt;
   std::wstring const columns = L" System.ItemPathDisplay, System.MIMEType, System.FileAttributes"
-                               L" FROM SystemIndex WHERE SCOPE='file:' AND ";
+                               L" FROM SystemIndex WHERE " +
+                               scopePredicate(params.scope) +
+                               patternPredicate(params.scope.excludedPatterns) + L" AND ";
 
   if (predicate.empty()) {
     if (!categoryFilter) { return {}; }
 
-    return {.text = L"SELECT TOP " + std::to_wstring(params.limit) + columns + *categoryFilter +
+    int const limit = params.scope.excludedPatterns.empty() ? params.limit : candidateLimit(params.limit);
+
+    return {.text = L"SELECT TOP " + std::to_wstring(limit) + columns + *categoryFilter +
                     L" ORDER BY System.DateModified DESC",
             .listing = true};
   }
@@ -262,6 +301,8 @@ std::vector<IndexerFileResult> rankCandidates(std::vector<WinFileCandidate> cand
   scored.reserve(candidates.size());
 
   for (WinFileCandidate &candidate : candidates) {
+    if (!params.scope.contains(candidate.path)) { continue; }
+
     auto const category = winFileCategory(candidate);
 
     if (params.category && *params.category != category) { continue; }

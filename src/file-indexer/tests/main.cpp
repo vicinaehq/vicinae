@@ -219,3 +219,42 @@ TEST_CASE("normalizePaths drops trailing separators") {
   CHECK(file_indexer::normalizePaths({"/a/b/", "/a/b", "/c//d/./"}) == std::vector<fs::path>{"/a/b", "/c/d"});
   CHECK(file_indexer::normalizePath("/") == fs::path{"/"});
 }
+
+TEST_CASE("isSearchable follows the closest configured parent") {
+  using file_indexer::isSearchable;
+
+  CHECK(isSearchable("/a/b/c", {"/a/b"}, {"/a"}));
+  CHECK_FALSE(isSearchable("/a/b/c", {"/a"}, {"/a/b"}));
+  CHECK(isSearchable("/a/b/c", {"/a", "/a/b/c"}, {"/a/b"}));
+  CHECK(isSearchable("/a", {"/a"}, {"/a"}));
+  CHECK_FALSE(isSearchable("/ab", {"/a"}, {}));
+}
+
+TEST_CASE("buildReconcilePlan keeps roots inside of excluded directories") {
+  using file_indexer::buildReconcilePlan;
+  using Paths = std::vector<std::filesystem::path>;
+
+  SECTION("excluding the parent of a root rescans that root") {
+    auto const plan = buildReconcilePlan({"/a"}, {}, {"/a", "/a/b/c"}, {"/a/b"});
+    CHECK(plan.deleteSubtrees == Paths{"/a/b"});
+    CHECK(plan.scanRoots == Paths{"/a/b/c"});
+  }
+
+  SECTION("removing a root that is inside of an excluded directory deletes it") {
+    auto const plan = buildReconcilePlan({"/a", "/a/b/c"}, {"/a/b"}, {"/a"}, {"/a/b"});
+    CHECK(plan.deleteSubtrees == Paths{"/a/b/c"});
+    CHECK(plan.scanRoots.empty());
+  }
+
+  SECTION("removing an exclusion scans it") {
+    auto const plan = buildReconcilePlan({"/a"}, {"/a/b"}, {"/a"}, {});
+    CHECK(plan.deleteSubtrees.empty());
+    CHECK(plan.scanRoots == Paths{"/a/b"});
+  }
+
+  SECTION("a new root that is already indexed is left alone") {
+    auto const plan = buildReconcilePlan({"/a"}, {}, {"/a", "/a/b"}, {});
+    CHECK(plan.deleteSubtrees.empty());
+    CHECK(plan.scanRoots.empty());
+  }
+}

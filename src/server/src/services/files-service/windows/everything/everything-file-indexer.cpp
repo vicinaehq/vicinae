@@ -11,6 +11,7 @@
 namespace {
 
 constexpr char REGEX_PREFIX = '@';
+constexpr int SCOPED_LIMIT_MULTIPLIER = 20;
 
 std::optional<std::wstring> categoryFilter(vicinae::FileCategory category) {
   using vicinae::FileCategory;
@@ -37,6 +38,31 @@ std::optional<std::wstring> categoryFilter(vicinae::FileCategory category) {
   return filter;
 }
 
+std::wstring folderTerm(QString directory) {
+  return L"path:\"" + directory.replace(u'/', u'\\').toStdWString() + L"\"";
+}
+
+std::wstring exclusionTerms(const std::vector<QString> &directories) {
+  std::wstring terms;
+  for (const auto &directory : directories) {
+    terms += L"!" + folderTerm(directory) + L" ";
+  }
+  return terms;
+}
+
+std::wstring scopeFilter(const FileSearchScope &scope) {
+  if (scope.included.empty()) { return exclusionTerms(scope.excluded); }
+
+  std::wstring filter;
+
+  for (const auto &directory : scope.included) {
+    filter += filter.empty() ? L"<" : L"|";
+    filter += L"<" + exclusionTerms(scope.excludedInside(directory)) + folderTerm(directory) + L">";
+  }
+
+  return filter + L"> ";
+}
+
 EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &params) {
   EverythingSearch search{.maxResults = params.limit};
 
@@ -55,6 +81,26 @@ EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &p
       search.text = search.text.empty() ? *filter : *filter + L' ' + search.text;
     }
   }
+
+  if (search.text.empty() || params.scope.isUnrestricted()) { return search; }
+
+  static QRegularExpression const plainExtension{QStringLiteral("^\\*\\.(\\w+)$")};
+  bool dropsResults = search.regex;
+  std::wstring filter;
+
+  for (const auto &pattern : params.scope.excludedPatterns) {
+    auto const match = plainExtension.match(pattern);
+    if (match.hasMatch()) { filter += L"!ext:" + match.captured(1).toStdWString() + L" "; }
+    dropsResults |= !match.hasMatch();
+  }
+
+  // regex searches take no other term and only plain extensions are excluded by Everything itself: fetch more
+  // results as those out of scope are dropped afterwards
+  if (dropsResults) { search.maxResults *= SCOPED_LIMIT_MULTIPLIER; }
+  if (search.regex) { return search; }
+
+  // prefixed so that an unfinished query (open quote, trailing operator) cannot swallow the scope
+  search.text = filter + scopeFilter(params.scope) + search.text;
 
   return search;
 }
@@ -75,7 +121,11 @@ bool EverythingFileIndexer::ensureClient() const {
 }
 
 bool EverythingFileIndexer::isAvailable() const {
-  std::scoped_lock lock(m_mutex);
+  std::unique_lock lock(m_mutex, std::try_to_lock);
+
+  // called from the UI thread for every keystroke: a search in progress must not block it
+  if (!lock) { return true; }
+
   return ensureClient();
 }
 
@@ -88,8 +138,9 @@ void EverythingFileIndexer::setInstanceName(std::wstring name) {
   m_client.reset();
 }
 
-std::vector<IndexerFileResult> EverythingFileIndexer::runQuery(const std::string &query,
-                                                               const IndexerQueryParams &params) {
+std::vector<IndexerFileResult>
+EverythingFileIndexer::runQuery(const std::string &query, const IndexerQueryParams &params,
+                                const QPromise<std::vector<IndexerFileResult>> &promise) {
   if (params.limit <= 0) { return {}; }
 
   EverythingSearch const search = buildSearch(query, params);
@@ -101,7 +152,8 @@ std::vector<IndexerFileResult> EverythingFileIndexer::runQuery(const std::string
   {
     std::scoped_lock lock(m_mutex);
 
-    if (!ensureClient()) { return {}; }
+    // a canceled query was superseded by a newer one while waiting for its turn
+    if (promise.isCanceled() || !ensureClient()) { return {}; }
 
     auto found = m_client->search(search);
 
@@ -118,5 +170,8 @@ std::vector<IndexerFileResult> EverythingFileIndexer::runQuery(const std::string
 
 QFuture<std::vector<IndexerFileResult>> EverythingFileIndexer::queryAsync(std::string_view query,
                                                                           const IndexerQueryParams &params) {
-  return QtConcurrent::run([this, params, q = std::string(query)]() { return runQuery(q, params); });
+  return QtConcurrent::run(
+      [this, params, q = std::string(query)](QPromise<std::vector<IndexerFileResult>> &promise) {
+        promise.addResult(runQuery(q, params, promise));
+      });
 }
