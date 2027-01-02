@@ -109,9 +109,7 @@ Item {
         id: deleteDialog
         property bool _uninstalled: false
 
-        // Navigate only once the popup has fully closed (after its exit transition).
-        // Navigating earlier destroys this page while the popup is still visible, which
-        // skips ModalGuard's unblock and leaves the window content disabled.
+        // Navigating destroys this page, so wait for the exit transition to finish.
         onClosed: {
             if (_uninstalled)
                 Settings.currentPage = "general";

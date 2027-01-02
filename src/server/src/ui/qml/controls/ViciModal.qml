@@ -11,6 +11,12 @@ Popup {
 
     onVisibleChanged: visible ? ModalGuard.block(root.Overlay.overlay) : ModalGuard.unblock(root.Overlay.overlay)
 
+    // A modal destroyed while open never emits visibleChanged, which would leave the window content disabled.
+    Component.onDestruction: {
+        if (root.visible)
+            ModalGuard.unblock(root.Overlay.overlay);
+    }
+
     // Focused editors handle Escape themselves, which would keep the built-in policy from closing the modal.
     Shortcut {
         sequences: [StandardKey.Cancel]

@@ -251,8 +251,8 @@ void ExtensionSettingsModel::activate() {
 }
 
 void ExtensionSettingsModel::rebuild(const QString &filter) {
-  // Capture before clearing: the selection is restored by provider id below, not by row index.
   const QString prevProviderId = selectedProviderId();
+  const int prevRow = m_selectedRow;
 
   beginResetModel();
   m_allEntries.clear();
@@ -342,18 +342,19 @@ void ExtensionSettingsModel::rebuild(const QString &filter) {
 
   endResetModel();
 
-  // Restore the previously selected provider wherever it now sits; if it is gone
-  // (e.g. the extension was just uninstalled), fall back to the first row, or no
-  // selection when the model is empty.
-  m_selectedRow = -1;
-  for (int i = 0; i < static_cast<int>(m_visibleIndices.size()); ++i) {
-    if (m_allEntries[m_visibleIndices[i]].providerId == prevProviderId) {
-      m_selectedRow = i;
-      break;
-    }
+  // itemsChanged() also fires for unrelated providers, so a selection that survived is only re-pointed:
+  // reloading its models would reset the form the user may be typing in.
+  const auto it = std::ranges::find_if(m_visibleIndices, [&](int idx) {
+    return m_allEntries[idx].isProvider && m_allEntries[idx].providerId == prevProviderId;
+  });
+  if (it != m_visibleIndices.end()) {
+    m_selectedRow = static_cast<int>(std::distance(m_visibleIndices.begin(), it));
+    if (m_selectedRow != prevRow) emit selectedChanged();
+    return;
   }
-  if (m_selectedRow < 0) m_selectedRow = m_visibleIndices.empty() ? -1 : 0;
-  select(m_selectedRow);
+
+  m_selectedRow = -1;
+  select(0);
 }
 
 void ExtensionSettingsModel::rebuildVisible() {
