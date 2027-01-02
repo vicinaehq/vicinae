@@ -5,8 +5,6 @@
 #include <qlogging.h>
 #include <qstringview.h>
 #include <qtypes.h>
-#include <string>
-#include <system_error>
 #include <utility>
 #include "pid-file/pid-file.hpp"
 #include "generated/version.h"
@@ -114,8 +112,7 @@ bool ExtensionManager::start() {
   QString const managerPathStr = QString::fromStdString(managerPath.string());
 
   // A live node process holds the bundle open on Windows, blocking the overwrite; kill it first.
-  PidFile pidFile("extension-manager");
-  if (pidFile.exists() && pidFile.kill()) { qInfo() << "Killed existing extension manager instance"; }
+  if (m_pidFile.exists() && m_pidFile.kill()) { qInfo() << "Killed existing extension manager instance"; }
 
   QFile managerFile(managerPath);
   if (managerFile.exists()) {
@@ -138,7 +135,7 @@ bool ExtensionManager::start() {
     return false;
   }
 
-  pidFile.write(m_process.processId());
+  m_pidFile.write(m_process.processId());
   qInfo() << "Started extension manager" << managerPath.c_str() << "with" << node->c_str();
 
   return true;
@@ -155,6 +152,9 @@ bool ExtensionManager::hasDevelopmentSession(const QString &id) const {
 void ExtensionManager::processStarted() { emit started(); }
 
 void ExtensionManager::finished(int exitCode, QProcess::ExitStatus status) {
+  // A stale PID may be reused by an unrelated process, which the next start() would kill.
+  m_pidFile.remove();
+
   if (m_stopping) {
     m_stopping = false;
     return;

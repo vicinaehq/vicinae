@@ -6,6 +6,7 @@ class PidFile {
 public:
   bool kill();
   void write(int pid);
+  bool remove();
   std::filesystem::path path() const;
   bool exists();
 
