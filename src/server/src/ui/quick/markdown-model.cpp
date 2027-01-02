@@ -28,6 +28,7 @@
 #include "ui/quick/syntax-highlighter.hpp"
 #include "service-registry.hpp"
 #include "services/app-service/app-service.hpp"
+#include "services/asset-resolver/asset-resolver.hpp"
 #include "theme/theme-file.hpp"
 #include "theme/theme.hpp"
 
@@ -121,7 +122,12 @@ QString imageProviderUrl(const QString &rawUrl) {
 
   if (scheme == "file") return ImageURL::local(url.toLocalFile()).toString();
 
-  if (scheme.isEmpty()) return ImageURL::local(rawUrl).toString();
+  if (scheme.isEmpty()) {
+    if (auto resolved = RelativeAssetResolver::instance()->resolve(rawUrl.toStdString())) {
+      return ImageURL::local(*resolved).toString();
+    }
+    return ImageURL::local(rawUrl).toString();
+  }
 
   return {};
 }
