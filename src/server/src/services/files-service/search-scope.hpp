@@ -11,8 +11,9 @@ struct FilePreferences;
  * Paths without any listed parent are only searched if no directory is included.
  */
 struct FileSearchScope {
-  std::vector<std::filesystem::path> included;
-  std::vector<std::filesystem::path> excluded;
+  // separated and terminated by slashes on every platform
+  std::vector<QString> included;
+  std::vector<QString> excluded;
 
   // names to skip at any depth, * and ? being wildcards. Set through setExcludedPatterns.
   std::vector<QString> excludedPatterns;
@@ -22,7 +23,7 @@ struct FileSearchScope {
   void setExcludedPatterns(QStringView commaSeparated);
   bool isUnrestricted() const { return included.empty() && excluded.empty() && excludedPatterns.empty(); }
   bool contains(const std::filesystem::path &path) const;
-  std::vector<std::filesystem::path> excludedInside(const std::filesystem::path &directory) const;
+  std::vector<QString> excludedInside(const QString &directory) const;
 
 private:
   QRegularExpression m_excludedNames;

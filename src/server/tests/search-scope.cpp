@@ -3,8 +3,8 @@
 
 TEST_CASE("the closest listed directory decides", "[search-scope]") {
   FileSearchScope scope;
-  scope.included = {"/a", "/a/b/c"};
-  scope.excluded = {"/a/b"};
+  scope.included = {"/a/", "/a/b/c/"};
+  scope.excluded = {"/a/b/"};
 
   CHECK(scope.contains("/a/x"));
   CHECK_FALSE(scope.contains("/a/b/x"));
@@ -14,8 +14,8 @@ TEST_CASE("the closest listed directory decides", "[search-scope]") {
 
 TEST_CASE("excluded patterns apply at any depth", "[search-scope]") {
   FileSearchScope scope;
-  scope.included = {"/a"};
-  scope.setExcludedPatterns(u" *.cmake, .pdf,node_modules/ , , draft?.txt, x[1]");
+  scope.included = {"/a/"};
+  scope.setExcludedPatterns(u" *.cmake, .pdf,/node_modules/ , /, draft?.txt, x[1]");
 
   CHECK(scope.contains("/a/main.cpp"));
   CHECK(scope.contains("/a/cmake"));

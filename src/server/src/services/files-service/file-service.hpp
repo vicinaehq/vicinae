@@ -16,10 +16,9 @@ public:
 
   void rebuildIndex();
 
-  QFuture<std::vector<IndexerFileResult>> queryAsync(std::string_view query,
-                                                     const IndexerQueryParams &params = {});
+  QFuture<std::vector<IndexerFileResult>> queryAsync(std::string_view query, IndexerQueryParams params = {});
 
-  QFuture<std::vector<std::filesystem::path>> recentFilesAsync(const RecentFilesParams &params = {});
+  QFuture<std::vector<std::filesystem::path>> recentFilesAsync(RecentFilesParams params = {});
   void recordAccess(const std::filesystem::path &path);
 
   void preferencesChanged(const FilePreferences &preferences);

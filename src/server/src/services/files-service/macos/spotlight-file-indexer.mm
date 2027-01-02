@@ -133,24 +133,13 @@ std::string buildPredicate(std::string_view query) {
   return predicate;
 }
 
-std::string excludedNamesPredicate(const std::vector<QString> &patterns) {
-  std::string predicate;
-
-  for (const auto &pattern : patterns) {
-    // left to the filtering of results
-    if (pattern.contains(u'?') || pattern.contains(u'"')) continue;
-    predicate += " && !(kMDItemFSName == \"" + pattern.toStdString() + "\"cd)";
-  }
-
-  return predicate;
-}
-
 std::string buildPredicate(std::string_view query, const IndexerQueryParams &params) {
   std::string predicate = buildPredicate(query);
 
-  if (auto const excluded = excludedNamesPredicate(params.scope.excludedPatterns);
-      !predicate.empty() && !excluded.empty()) {
-    predicate = "(" + predicate + ")" + excluded;
+  for (const auto &pattern : params.scope.excludedPatterns) {
+    // the others are left to the filtering of results
+    if (predicate.empty() || pattern.contains(u'?') || pattern.contains(u'"')) continue;
+    predicate = "(" + predicate + ") && !(kMDItemFSName == \"" + pattern.toStdString() + "\"cd)";
   }
 
   if (predicate.empty() || !params.category) { return predicate; }

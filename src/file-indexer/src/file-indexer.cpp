@@ -135,7 +135,7 @@ void FileIndexer::markFullScanRootsPending(const std::vector<fs::path> &roots) {
     m_pendingFullScanRoots.emplace_back(file_indexer::normalizePath(root));
   }
 
-  m_pendingFullScanRoots = file_indexer::compactScanRoots(std::move(m_pendingFullScanRoots), m_excludedPaths);
+  m_pendingFullScanRoots = file_indexer::compactSubtrees(std::move(m_pendingFullScanRoots), m_excludedPaths);
 }
 
 void FileIndexer::markFullScanSucceeded(const fs::path &root) {
@@ -174,7 +174,7 @@ std::vector<fs::path> FileIndexer::pendingFullScanRootsFor(const std::vector<fs:
     }
   }
 
-  return file_indexer::compactScanRoots(std::move(pendingRoots), exclusions);
+  return file_indexer::compactSubtrees(std::move(pendingRoots), exclusions);
 }
 
 void FileIndexer::setConfig(std::vector<fs::path> paths, std::vector<fs::path> excludedPaths) {
@@ -199,7 +199,7 @@ void FileIndexer::applyConfig(std::vector<fs::path> paths, std::vector<fs::path>
   for (auto &pendingRoot : pendingRoots) {
     plan.scanRoots.emplace_back(std::move(pendingRoot));
   }
-  plan.scanRoots = file_indexer::compactScanRoots(std::move(plan.scanRoots), newExcludedPaths);
+  plan.scanRoots = file_indexer::compactSubtrees(std::move(plan.scanRoots), newExcludedPaths);
 
   m_entrypoints = std::move(newEntryPoints);
   {

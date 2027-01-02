@@ -87,36 +87,24 @@ std::optional<std::wstring> categoryPredicate(vicinae::FileCategory category) {
   return L"(" + predicate + L")";
 }
 
-std::wstring folderPredicate(const std::filesystem::path &directory) {
-  std::wstring predicate = L"SCOPE='file:";
-
-  for (wchar_t const c : (directory / "").generic_wstring()) {
-    if (c == L'\'') { predicate += L'\''; }
-    predicate += c;
-  }
-
-  return predicate + L"'";
+std::wstring folderPredicate(QString directory) {
+  return L"SCOPE='file:" + directory.replace(u'\'', QStringLiteral("''")).toStdWString() + L"'";
 }
 
-std::wstring searchablePredicate(std::wstring predicate, const std::vector<std::filesystem::path> &excluded) {
+std::wstring searchablePredicate(std::wstring predicate, const std::vector<QString> &excluded) {
   for (const auto &directory : excluded) {
     predicate += L" AND NOT " + folderPredicate(directory);
   }
-
   return predicate;
 }
 
 std::wstring patternPredicate(const std::vector<QString> &patterns) {
   std::wstring predicate;
-
   for (const auto &pattern : patterns) {
-    predicate += L" AND NOT System.FileName LIKE '";
-    for (QChar const c : pattern) {
-      predicate += c == u'*' ? L"%" : c == u'?' ? L"_" : escapeLikeTerm(QStringView{&c, 1});
-    }
-    predicate += L"'";
+    predicate += L" AND NOT System.FileName LIKE '" + escapeLikeTerm(pattern) + L"'";
   }
-
+  std::ranges::replace(predicate, L'*', L'%');
+  std::ranges::replace(predicate, L'?', L'_');
   return predicate;
 }
 

@@ -24,9 +24,8 @@ struct FilePreferences {
 #elif defined(Q_OS_WIN)
   FileSearchBackend searchBackend = FileSearchBackend::Auto;
   std::string everythingInstance;
-  std::vector<std::string> includedPaths;
-  std::vector<std::string> excludedPaths;
-#elif defined(Q_OS_MACOS)
+#endif
+#ifndef Q_OS_LINUX
   std::vector<std::string> includedPaths;
   std::vector<std::string> excludedPaths;
 #endif

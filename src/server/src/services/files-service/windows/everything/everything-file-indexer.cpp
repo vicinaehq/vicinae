@@ -1,6 +1,5 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <qstring.h>
-#include <algorithm>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -39,41 +38,20 @@ std::optional<std::wstring> categoryFilter(vicinae::FileCategory category) {
   return filter;
 }
 
-std::wstring folderTerm(const std::filesystem::path &directory) {
-  return L"path:\"" + (directory / "").wstring() + L"\"";
+std::wstring folderTerm(QString directory) {
+  return L"path:\"" + directory.replace(u'/', u'\\').toStdWString() + L"\"";
 }
 
-std::wstring exclusionTerms(const std::vector<std::filesystem::path> &directories) {
+std::wstring exclusionTerms(const std::vector<QString> &directories) {
   std::wstring terms;
-
   for (const auto &directory : directories) {
     terms += L"!" + folderTerm(directory) + L" ";
   }
-
   return terms;
 }
 
-const QRegularExpression &plainExtensionPattern() {
-  static QRegularExpression const pattern{QStringLiteral("^\\*\\.(\\w+)$")};
-  return pattern;
-}
-
-// other patterns are applied to the results
-std::wstring extensionFilter(const std::vector<QString> &patterns) {
-  QStringList extensions;
-
-  for (const auto &pattern : patterns) {
-    if (auto const match = plainExtensionPattern().match(pattern); match.hasMatch()) {
-      extensions.emplace_back(match.captured(1));
-    }
-  }
-
-  return extensions.isEmpty() ? std::wstring{} : L"!ext:" + extensions.join(u';').toStdWString() + L" ";
-}
-
 std::wstring scopeFilter(const FileSearchScope &scope) {
-  auto const extensions = extensionFilter(scope.excludedPatterns);
-  if (scope.included.empty()) { return extensions + exclusionTerms(scope.excluded); }
+  if (scope.included.empty()) { return exclusionTerms(scope.excluded); }
 
   std::wstring filter;
 
@@ -82,7 +60,7 @@ std::wstring scopeFilter(const FileSearchScope &scope) {
     filter += L"<" + exclusionTerms(scope.excludedInside(directory)) + folderTerm(directory) + L">";
   }
 
-  return extensions + filter + L"> ";
+  return filter + L"> ";
 }
 
 EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &params) {
@@ -106,19 +84,23 @@ EverythingSearch buildSearch(std::string_view query, const IndexerQueryParams &p
 
   if (search.text.empty() || params.scope.isUnrestricted()) { return search; }
 
+  static QRegularExpression const plainExtension{QStringLiteral("^\\*\\.(\\w+)$")};
+  bool dropsResults = search.regex;
+  std::wstring filter;
+
+  for (const auto &pattern : params.scope.excludedPatterns) {
+    auto const match = plainExtension.match(pattern);
+    if (match.hasMatch()) { filter += L"!ext:" + match.captured(1).toStdWString() + L" "; }
+    dropsResults |= !match.hasMatch();
+  }
+
   // regex searches take no other term and only plain extensions are excluded by Everything itself: fetch more
   // results as those out of scope are dropped afterwards
-  bool const hasOtherPatterns =
-      std::ranges::any_of(params.scope.excludedPatterns, [](const QString &pattern) {
-        return !plainExtensionPattern().match(pattern).hasMatch();
-      });
-
-  if (search.regex || hasOtherPatterns) { search.maxResults *= SCOPED_LIMIT_MULTIPLIER; }
-
+  if (dropsResults) { search.maxResults *= SCOPED_LIMIT_MULTIPLIER; }
   if (search.regex) { return search; }
 
   // prefixed so that an unfinished query (open quote, trailing operator) cannot swallow the scope
-  search.text = scopeFilter(params.scope) + search.text;
+  search.text = filter + scopeFilter(params.scope) + search.text;
 
   return search;
 }
@@ -156,37 +138,40 @@ void EverythingFileIndexer::setInstanceName(std::wstring name) {
   m_client.reset();
 }
 
-void EverythingFileIndexer::runQuery(QPromise<std::vector<IndexerFileResult>> &promise,
-                                     const std::string &query, const IndexerQueryParams &params) {
+std::vector<IndexerFileResult>
+EverythingFileIndexer::runQuery(const std::string &query, const IndexerQueryParams &params,
+                                const QPromise<std::vector<IndexerFileResult>> &promise) {
+  if (params.limit <= 0) { return {}; }
+
   EverythingSearch const search = buildSearch(query, params);
 
-  if (params.limit <= 0 || search.text.empty()) {
-    promise.addResult(std::vector<IndexerFileResult>{});
-    return;
-  }
+  if (search.text.empty()) { return {}; }
 
-  std::optional<std::vector<WinFileCandidate>> candidates;
+  std::vector<WinFileCandidate> candidates;
 
   {
     std::scoped_lock lock(m_mutex);
 
-    // superseded by a newer query while waiting for its turn
-    if (promise.isCanceled()) { return; }
+    // a canceled query was superseded by a newer one while waiting for its turn
+    if (promise.isCanceled() || !ensureClient()) { return {}; }
 
-    if (ensureClient()) {
-      candidates = m_client->search(search);
-      if (!candidates) { m_client.reset(); }
+    auto found = m_client->search(search);
+
+    if (!found) {
+      m_client.reset();
+      return {};
     }
+
+    candidates = std::move(*found);
   }
 
-  promise.addResult(
-      orderedWinFileResults(std::move(candidates).value_or(std::vector<WinFileCandidate>{}), params));
+  return orderedWinFileResults(std::move(candidates), params);
 }
 
 QFuture<std::vector<IndexerFileResult>> EverythingFileIndexer::queryAsync(std::string_view query,
                                                                           const IndexerQueryParams &params) {
   return QtConcurrent::run(
       [this, params, q = std::string(query)](QPromise<std::vector<IndexerFileResult>> &promise) {
-        runQuery(promise, q, params);
+        promise.addResult(runQuery(q, params, promise));
       });
 }

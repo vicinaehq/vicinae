@@ -21,8 +21,8 @@ public:
 
 private:
   bool ensureClient() const;
-  void runQuery(QPromise<std::vector<IndexerFileResult>> &promise, const std::string &query,
-                const IndexerQueryParams &params);
+  std::vector<IndexerFileResult> runQuery(const std::string &query, const IndexerQueryParams &params,
+                                          const QPromise<std::vector<IndexerFileResult>> &promise);
 
   mutable std::mutex m_mutex;
   mutable std::unique_ptr<EverythingClient> m_client;

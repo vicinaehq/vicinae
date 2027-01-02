@@ -1,7 +1,7 @@
 #include "services/files-service/search-scope.hpp"
 #include "services/files-service/file-preferences.hpp"
 #include <algorithm>
-#include <iterator>
+#include <ranges>
 
 namespace fs = std::filesystem;
 
@@ -25,26 +25,19 @@ QString comparablePath(const fs::path &path) {
   return text;
 }
 
-qsizetype closestParentLength(const QString &target, const std::vector<fs::path> &directories) {
-  qsizetype length = 0;
-
-  for (const auto &directory : directories) {
-    auto const prefix = comparablePath(directory);
-    if (target.startsWith(prefix, PATH_CASE_SENSITIVITY)) length = std::max(length, prefix.size());
-  }
-
-  return length;
+std::vector<QString> toDirectories(const std::vector<std::string> &paths) {
+  return paths | std::views::filter([](const auto &path) { return !path.empty(); }) |
+         std::views::transform(
+             [](const auto &path) { return comparablePath(fs::path(path).lexically_normal()); }) |
+         std::ranges::to<std::vector>();
 }
 
-std::vector<fs::path> toPaths(const std::vector<std::string> &values) {
-  std::vector<fs::path> paths;
-  paths.reserve(values.size());
-
-  for (const auto &value : values) {
-    if (!value.empty()) paths.emplace_back(fs::path(value).lexically_normal());
+qsizetype closestParentLength(const QString &target, const std::vector<QString> &directories) {
+  qsizetype length = 0;
+  for (const auto &directory : directories) {
+    if (target.startsWith(directory, PATH_CASE_SENSITIVITY)) length = std::max(length, directory.size());
   }
-
-  return paths;
+  return length;
 }
 
 } // namespace
@@ -53,13 +46,13 @@ FileSearchScope FileSearchScope::fromPreferences(const FilePreferences &preferen
   FileSearchScope scope;
 
 #if defined(Q_OS_LINUX)
-  scope.included = toPaths(preferences.indexingPaths);
+  scope.included = toDirectories(preferences.indexingPaths);
   // the indexer only crawls the included directories, but recent files may come from anywhere
-  scope.included.emplace_back("/");
-  scope.excluded = toPaths(preferences.excludedIndexingPaths);
-#elif defined(Q_OS_WIN) || defined(Q_OS_MACOS)
-  scope.included = toPaths(preferences.includedPaths);
-  scope.excluded = toPaths(preferences.excludedPaths);
+  scope.included.emplace_back(u"/");
+  scope.excluded = toDirectories(preferences.excludedIndexingPaths);
+#else
+  scope.included = toDirectories(preferences.includedPaths);
+  scope.excluded = toDirectories(preferences.excludedPaths);
 #endif
   scope.setExcludedPatterns(QString::fromStdString(preferences.excludedPatterns));
 
@@ -67,13 +60,12 @@ FileSearchScope FileSearchScope::fromPreferences(const FilePreferences &preferen
 }
 
 void FileSearchScope::setExcludedPatterns(QStringView commaSeparated) {
+  static QRegularExpression const surroundings{QStringLiteral("^[\\s/]+|[\\s/]+$")};
   QStringList expressions;
   excludedPatterns.clear();
 
   for (QStringView part : commaSeparated.tokenize(u',')) {
-    auto pattern = part.trimmed().toString().replace(u'\\', u'/');
-    while (pattern.endsWith(u'/'))
-      pattern.chop(1);
+    auto pattern = part.toString().replace(u'\\', u'/').remove(surroundings);
     if (pattern.isEmpty()) continue;
 
     // ".pdf" is understood as "*.pdf"
@@ -93,23 +85,16 @@ bool FileSearchScope::contains(const fs::path &path) const {
   if (isUnrestricted()) return true;
 
   auto const target = comparablePath(path);
-  if (!excludedPatterns.empty() && m_excludedNames.match(target).hasMatch()) return false;
-
   auto const includedLength = closestParentLength(target, included);
   auto const excludedLength = closestParentLength(target, excluded);
 
-  if (includedLength == 0 && excludedLength == 0) return included.empty();
-  return includedLength >= excludedLength;
+  if (includedLength < excludedLength || (includedLength == 0 && !included.empty())) return false;
+  return excludedPatterns.empty() || !m_excludedNames.match(target).hasMatch();
 }
 
-std::vector<fs::path> FileSearchScope::excludedInside(const fs::path &directory) const {
-  auto const parent = comparablePath(directory);
-  std::vector<fs::path> inside;
-
-  std::ranges::copy_if(excluded, std::back_inserter(inside), [&](const fs::path &path) {
-    auto const child = comparablePath(path);
-    return child.size() > parent.size() && child.startsWith(parent, PATH_CASE_SENSITIVITY);
-  });
-
-  return inside;
+std::vector<QString> FileSearchScope::excludedInside(const QString &directory) const {
+  return excluded | std::views::filter([&](const QString &path) {
+           return path.size() > directory.size() && path.startsWith(directory, PATH_CASE_SENSITIVITY);
+         }) |
+         std::ranges::to<std::vector>();
 }

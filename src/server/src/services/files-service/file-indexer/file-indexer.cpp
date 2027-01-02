@@ -256,13 +256,12 @@ QFuture<std::vector<IndexerFileResult>> FileIndexer::queryAsync(std::string_view
                                                                 const IndexerQueryParams &params) {
   if (!isRunning()) { return QtFuture::makeReadyValueFuture(std::vector<IndexerFileResult>{}); }
 
-  bool const hasPatterns = !params.scope.excludedPatterns.empty();
-  int const limit = hasPatterns ? params.limit * PATTERN_LIMIT_MULTIPLIER : params.limit;
+  int const limit = params.limit * (params.scope.excludedPatterns.empty() ? 1 : PATTERN_LIMIT_MULTIPLIER);
   file_indexer_gen::QueryRequest req{.text = std::string{view}, .limit = limit};
   if (params.category) { req.category = toFileCategory(*params.category); }
 
   return m_client.fileindexer()->query(req).then(
-      [params, hasPatterns](std::expected<file_indexer_gen::QueryResponse, std::string> result) {
+      [params](std::expected<file_indexer_gen::QueryResponse, std::string> result) {
         std::vector<IndexerFileResult> results;
         if (!result) { return results; }
 
@@ -270,7 +269,7 @@ QFuture<std::vector<IndexerFileResult>> FileIndexer::queryAsync(std::string_view
 
         for (const auto &match : result->matches) {
           if (std::cmp_greater_equal(results.size(), params.limit)) break;
-          if (hasPatterns && !params.scope.contains(match.path)) continue;
+          if (!params.scope.contains(match.path)) continue;
 
           results.emplace_back(IndexerFileResult{.path = std::filesystem::path(match.path),
                                                  .rank = match.rank,

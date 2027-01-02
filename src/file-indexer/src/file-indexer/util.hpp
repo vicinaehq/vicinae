@@ -66,7 +66,31 @@ inline bool isCoveredByAny(const std::filesystem::path &path,
       roots, [&](const std::filesystem::path &root) { return isSameOrDescendantOf(path, root); });
 }
 
-inline std::vector<std::filesystem::path> compactSubtrees(std::vector<std::filesystem::path> paths) {
+// the closest configured parent decides, roots win ties
+inline bool isSearchable(const std::filesystem::path &path, const std::vector<std::filesystem::path> &roots,
+                         const std::vector<std::filesystem::path> &exclusions) {
+  auto closestLength = [&](const std::vector<std::filesystem::path> &parents) {
+    std::size_t length = 0;
+    for (const auto &parent : parents) {
+      if (isSameOrDescendantOf(path, parent)) { length = std::max(length, parent.native().size()); }
+    }
+    return length;
+  };
+
+  auto const rootLength = closestLength(roots);
+  return rootLength > 0 && rootLength >= closestLength(exclusions);
+}
+
+// whether walking `root` gets to `path`, or stops at an exclusion in between
+inline bool isReachedFrom(const std::filesystem::path &root, const std::filesystem::path &path,
+                          const std::vector<std::filesystem::path> &exclusions) {
+  return isSameOrDescendantOf(path, root) && isSearchable(path, {root}, exclusions);
+}
+
+// drops the paths that are reached from another one
+inline std::vector<std::filesystem::path>
+compactSubtrees(std::vector<std::filesystem::path> paths,
+                const std::vector<std::filesystem::path> &exclusions = {}) {
   std::ranges::sort(paths, [](const std::filesystem::path &lhs, const std::filesystem::path &rhs) {
     auto const lhsSize = std::ranges::distance(lhs);
     auto const rhsSize = std::ranges::distance(rhs);
@@ -78,45 +102,10 @@ inline std::vector<std::filesystem::path> compactSubtrees(std::vector<std::files
   compacted.reserve(paths.size());
 
   for (const auto &path : paths) {
-    if (!isCoveredByAny(path, compacted)) { compacted.emplace_back(path); }
-  }
-
-  return compacted;
-}
-
-// the closest configured parent decides, roots win ties
-inline bool isSearchable(const std::filesystem::path &path, const std::vector<std::filesystem::path> &roots,
-                         const std::vector<std::filesystem::path> &exclusions) {
-  auto closestDepth = [&](const std::vector<std::filesystem::path> &parents) {
-    std::ptrdiff_t depth = 0;
-    for (const auto &parent : parents) {
-      if (isSameOrDescendantOf(path, parent)) { depth = std::max(depth, std::ranges::distance(parent)); }
+    if (std::ranges::none_of(compacted,
+                             [&](const auto &root) { return isReachedFrom(root, path, exclusions); })) {
+      compacted.emplace_back(path);
     }
-    return depth;
-  };
-
-  auto const rootDepth = closestDepth(roots);
-  return rootDepth > 0 && rootDepth >= closestDepth(exclusions);
-}
-
-// whether walking `root` gets to `path`, or stops at an exclusion in between
-inline bool isReachedFrom(const std::filesystem::path &root, const std::filesystem::path &path,
-                          const std::vector<std::filesystem::path> &exclusions) {
-  return isSameOrDescendantOf(path, root) && isSearchable(path, {root}, exclusions);
-}
-
-inline std::vector<std::filesystem::path>
-compactScanRoots(std::vector<std::filesystem::path> paths,
-                 const std::vector<std::filesystem::path> &exclusions) {
-  std::ranges::sort(paths);
-
-  std::vector<std::filesystem::path> compacted;
-  compacted.reserve(paths.size());
-
-  for (const auto &path : paths) {
-    auto const reached = std::ranges::any_of(
-        compacted, [&](const std::filesystem::path &root) { return isReachedFrom(root, path, exclusions); });
-    if (!reached) { compacted.emplace_back(path); }
   }
 
   return compacted;
@@ -150,7 +139,7 @@ inline ReconcilePlan buildReconcilePlan(const std::vector<std::filesystem::path>
     if (isCoveredByAny(root, plan.deleteSubtrees)) { plan.scanRoots.emplace_back(root); }
   }
 
-  plan.scanRoots = compactScanRoots(std::move(plan.scanRoots), newExclusions);
+  plan.scanRoots = compactSubtrees(std::move(plan.scanRoots), newExclusions);
 
   return plan;
 }

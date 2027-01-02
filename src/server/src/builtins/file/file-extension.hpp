@@ -97,17 +97,8 @@ public:
                         "instance, the Everything 1.5 alpha runs as \"1.5a\"."),
       .required = false,
   };
-  PreferenceMeta includedPaths{
-      .title = tr("Directories to include"),
-      .description = tr("Only search these directories. Leave empty to search everywhere."),
-      .kind = PreferenceMeta::Kind::Directories,
-  };
-  PreferenceMeta excludedPaths{
-      .title = tr("Directories to exclude"),
-      .description = tr("Skip these directories, except for subdirectories explicitly included."),
-      .kind = PreferenceMeta::Kind::Directories,
-  };
-#elif defined(Q_OS_MACOS)
+#endif
+#ifndef Q_OS_LINUX
   PreferenceMeta includedPaths{
       .title = tr("Directories to include"),
       .description = tr("Only search these directories. Leave empty to search everywhere."),
