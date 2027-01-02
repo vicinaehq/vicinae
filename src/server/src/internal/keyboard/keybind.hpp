@@ -26,5 +26,6 @@ enum class Keybind : uint8_t {
   MoveDownAction,
   RefreshAction,
 
+  ToggleClipboardSelection,
   KeybindEnd,
 };

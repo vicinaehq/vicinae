@@ -1950,6 +1950,7 @@ if (BUILD_TESTS AND UNIX AND NOT APPLE)
 		tests/pactl-audio-control.cpp
 		tests/fish-audio-transcript.cpp
 		tests/clipboard-mime.cpp
+		tests/clipboard-selection.cpp
 		tests/extension-manifest.cpp
 		tests/preference.cpp
 		tests/render-tree.cpp

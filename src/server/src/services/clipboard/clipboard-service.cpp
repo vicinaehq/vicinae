@@ -427,7 +427,7 @@ ClipboardService::getMainOfferData(const QString &selectionId) const {
 }
 
 std::expected<fs::path, ClipboardService::OfferDecryptionError>
-ClipboardService::exportMainOffer(const QString &selectionId, std::string_view fileName) {
+ClipboardService::exportMainOffer(const QString &selectionId, std::string_view fileName, ExportMode mode) {
   auto data = getMainOfferData(selectionId);
 
   if (!data) return std::unexpected(data.error());
@@ -449,7 +449,11 @@ ClipboardService::exportMainOffer(const QString &selectionId, std::string_view f
   }
 
   file.close();
-  watchExport(selectionId, path);
+  if (mode == ExportMode::Edit) {
+    watchExport(selectionId, path);
+  } else {
+    m_exports.try_emplace(selectionId, path);
+  }
 
   return path;
 }

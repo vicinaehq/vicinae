@@ -21,6 +21,8 @@ Item {
 
     default property alias contentData: contentItem.data
 
+    property bool multiSelectable: false
+    signal selectionRequested(int modifiers)
     signal clicked
     signal activated
     signal dragRequested(var source)
@@ -30,12 +32,20 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         draggable: root.draggable
-        onItemClicked: {
+        onItemClicked: function (modifiers) {
+            if (root.multiSelectable) {
+                root.selectionRequested(modifiers);
+                if (modifiers & (Qt.ControlModifier | Qt.ShiftModifier))
+                    return;
+            }
             root.clicked();
             if (Config.activateOnSingleClick)
                 root.activated();
         }
-        onItemActivated: root.activated()
+        onItemActivated: function (modifiers) {
+            if (!root.multiSelectable || !(modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))
+                root.activated();
+        }
         onDragRequested: root.dragRequested(root)
     }
 

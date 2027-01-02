@@ -7,8 +7,8 @@ MouseArea {
     property bool draggable: false
     readonly property bool dragging: dragStarted
 
-    signal itemClicked
-    signal itemActivated
+    signal itemClicked(int modifiers)
+    signal itemActivated(int modifiers)
     signal dragRequested
 
     property bool dragStarted: false
@@ -26,13 +26,13 @@ MouseArea {
             dragRequested();
         }
     }
-    onClicked: {
+    onClicked: function (mouse) {
         if (!dragStarted)
-            itemClicked();
+            itemClicked(mouse.modifiers);
     }
-    onDoubleClicked: {
+    onDoubleClicked: function (mouse) {
         if (!dragStarted)
-            itemActivated();
+            itemActivated(mouse.modifiers);
     }
 
     Item {

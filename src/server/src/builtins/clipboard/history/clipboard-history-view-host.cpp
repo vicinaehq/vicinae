@@ -3,6 +3,7 @@
 #include "builtins/clipboard/history/clipboard-history-controller.hpp"
 #include "ui/views/view-utils.hpp"
 #include "service-registry.hpp"
+#include "navigation-controller.hpp"
 #include "services/clipboard/clipboard-service.hpp"
 #include "services/paste/paste-service.hpp"
 #include "utils/utils.hpp"
@@ -12,6 +13,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QKeyEvent>
+#include "internal/keyboard/keybind.hpp"
+#include "internal/keyboard/keyboard.hpp"
 #include <QUrl>
 
 static QString kindLabel(ClipboardOfferKind kind) {
@@ -98,6 +102,19 @@ void ClipboardHistoryViewHost::initialize() {
 
   m_section.setOnEntrySelected([this](const ClipboardHistoryEntry &e) { loadDetail(e); });
   m_model.addSource(&m_section);
+  connect(
+      context()->navigation.get(), &NavigationController::windowVisiblityChanged, this,
+      [this](bool visible) {
+        if (!visible) clearSelection();
+      },
+      Qt::QueuedConnection);
+
+  connect(m_clipman, &ClipboardService::selectionRemoved, this, [this](const QString &id) {
+    m_section.removeSelection(id);
+    emit selectionChanged();
+  });
+  connect(m_clipman, &ClipboardService::allSelectionsRemoved, this,
+          &ClipboardHistoryViewHost::clearSelection);
 
   m_controller = new ClipboardHistoryController(m_clipman, this);
 
@@ -126,6 +143,8 @@ void ClipboardHistoryViewHost::initialize() {
             m_section.setEntries(page);
             m_model.setSelectFirstOnReset(false);
             if (incremental) m_model.refreshActionPanel();
+            m_section.restoreHiddenActions();
+            emit selectionChanged();
             if (std::exchange(m_detailStale, false)) reloadDetail();
             handleDataRetrieved(page.totalCount);
           });
@@ -157,7 +176,49 @@ void ClipboardHistoryViewHost::loadInitialData() {
   updateSearchTerms(searchText());
 }
 
+bool ClipboardHistoryViewHost::inputFilter(QKeyEvent *event) {
+  const auto key = event->key();
+  const auto mods = event->modifiers();
+  if (key == Qt::Key_Escape && mods == Qt::NoModifier && m_section.hasSelection()) {
+    clearSelection();
+    return true;
+  }
+  if (key == Qt::Key_Up || key == Qt::Key_Down) {
+    if (mods == Qt::ShiftModifier) {
+      const int current = m_model.selectedIndex();
+      const int next = current + (key == Qt::Key_Up ? -1 : 1);
+      if (current >= 0 && next >= 0 && next < m_section.count()) {
+        selectEntry(next, mods);
+        m_model.setSelectedIndex(next);
+      }
+      return true;
+    }
+    m_section.endRange();
+  }
+  if ((key == Qt::Key_M && mods == Qt::ControlModifier) ||
+      Keyboard::KeyPress(*event).matches(Keyboard::Shortcut(Keybind::ToggleClipboardSelection))) {
+    if (!event->isAutoRepeat()) selectEntry(m_model.selectedIndex(), Qt::ControlModifier);
+    return true;
+  }
+  return ViewHostBase::inputFilter(event);
+}
+
+void ClipboardHistoryViewHost::selectEntry(int row, Qt::KeyboardModifiers modifiers) {
+  if (modifiers & (Qt::ControlModifier | Qt::ShiftModifier)) {
+    m_section.select(m_model.selectedIndex(), row, modifiers);
+    emit selectionChanged();
+  } else {
+    m_section.endRange();
+  }
+}
+
+void ClipboardHistoryViewHost::clearSelection() {
+  m_section.clearSelection();
+  emit selectionChanged();
+}
+
 void ClipboardHistoryViewHost::textChanged(const QString &text) {
+  m_section.endRange();
   m_model.setSelectFirstOnReset(true);
   m_controller->setFilter(text);
   updateSearchTerms(text);
@@ -180,6 +241,7 @@ void ClipboardHistoryViewHost::toggleMonitoring() {
 
 void ClipboardHistoryViewHost::setKindFilter(int kind) {
   if (m_currentKindFilter == kind) return;
+  m_section.endRange();
   m_currentKindFilter = kind;
   emit currentKindFilterChanged();
 
@@ -206,7 +268,7 @@ void ClipboardHistoryViewHost::handleMonitoringChanged(bool monitoring) {
 }
 
 void ClipboardHistoryViewHost::handleDataRetrieved(int totalCount) {
-  m_itemCountText = tr("%n Items", nullptr, totalCount);
+  m_itemCountText = totalCount == 1 ? tr("1 item") : tr("%n items", nullptr, totalCount);
   emit itemCountTextChanged();
 }
 
@@ -223,6 +285,7 @@ void ClipboardHistoryViewHost::loadDetail(const ClipboardHistoryEntry &entry) {
   m_detailCopiedAt = QDateTime::fromSecsSinceEpoch(entry.updatedAt).toString();
   m_detailMd5 = entry.md5sum;
   m_detailEntryId = entry.id;
+  emit selectionChanged();
 
   if (entry.encryption != ClipboardEncryptionType::None) {
     m_detailEncryptionIcon =

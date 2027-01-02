@@ -79,13 +79,15 @@ public:
 
   std::expected<QByteArray, OfferDecryptionError> getMainOfferData(const QString &selectionId) const;
 
+  enum class ExportMode { Edit, Snapshot };
+
   /**
    * Writes the decrypted main offer to a file that can be handed to another application.
    * The file lives in the runtime directory and does not outlive the selection or the session.
-   * Changes made to it are written back to the selection.
+   * Only edits to an Edit export are written back to the selection.
    */
-  std::expected<std::filesystem::path, OfferDecryptionError> exportMainOffer(const QString &selectionId,
-                                                                             std::string_view fileName);
+  std::expected<std::filesystem::path, OfferDecryptionError>
+  exportMainOffer(const QString &selectionId, std::string_view fileName, ExportMode mode = ExportMode::Edit);
 
   /**
    * Replaces the content of the selection's main offer. The other offers are dropped, as they would no

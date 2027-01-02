@@ -19,6 +19,9 @@ class ClipboardHistoryViewHost : public ViewHostBase {
   Q_OBJECT
   QML_NAMED_ELEMENT(ClipboardHistoryViewHost)
   QML_UNCREATABLE("")
+  Q_PROPERTY(QStringList selectedTitles READ selectedTitles NOTIFY selectionChanged)
+  Q_PROPERTY(int focusedOrder READ focusedOrder NOTIFY selectionChanged)
+  Q_PROPERTY(int hiddenCount READ hiddenCount NOTIFY selectionChanged)
   Q_PROPERTY(QString itemCountText READ itemCountText NOTIFY itemCountTextChanged)
   Q_PROPERTY(QString clipboardStatusText READ clipboardStatusText NOTIFY clipboardStatusChanged)
   Q_PROPERTY(QString clipboardStatusIcon READ clipboardStatusIcon NOTIFY clipboardStatusChanged)
@@ -51,6 +54,12 @@ public:
   void onReactivated() override;
   void beforePop() override;
 
+  bool inputFilter(QKeyEvent *event) override;
+  Q_INVOKABLE void selectEntry(int row, Qt::KeyboardModifiers modifiers);
+  Q_INVOKABLE void clearSelection();
+  QStringList selectedTitles() const { return m_section.selectedTitles(); }
+  int focusedOrder() const { return m_section.orderOf(m_detailEntryId); }
+  int hiddenCount() const { return m_section.hiddenCount(); }
   Q_INVOKABLE void toggleMonitoring();
   Q_INVOKABLE void setKindFilter(int kind);
 
@@ -75,6 +84,7 @@ public:
   QStringList searchTerms() const { return m_searchTerms; }
 
 signals:
+  void selectionChanged();
   void itemCountTextChanged();
   void clipboardStatusChanged();
   void currentKindFilterChanged();

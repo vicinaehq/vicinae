@@ -100,6 +100,13 @@ static const std::unordered_map<Keybind, KeybindInfo> &keybindInfos() {
 			 .icon = BuiltinIcon::ArrowDown,
 			.dflt = Keyboard::Shortcut(Qt::Key_Down, Qt::ControlModifier | Qt::ShiftModifier)
 	}},
+	{Keybind::ToggleClipboardSelection, KeybindInfo{
+		.id = "clipboard.toggle-selection",
+		.name = QCoreApplication::translate("keybind-manager", "Toggle clipboard selection"),
+		.description = QCoreApplication::translate("keybind-manager", "Add or remove the focused clipboard item from the selection"),
+		.icon = BuiltinIcon::CopyClipboard,
+		.dflt = Keyboard::Shortcut(Qt::Key_Space, Qt::ControlModifier),
+	},},
 	{Keybind::RefreshAction, KeybindInfo{
 			.id = "action.refresh",
 			.name = QCoreApplication::translate("keybind-manager", "Generic Refresh Action"),
