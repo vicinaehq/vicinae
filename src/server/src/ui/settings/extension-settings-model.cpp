@@ -381,17 +381,13 @@ QString ExtensionSettingsModel::selectedProvenance() const {
   return m_allEntries[m_visibleIndices[m_selectedRow]].provenance;
 }
 
-// Only extensions installed from a store can be removed here; built-ins ship with Vicinae and
-// local extensions are managed by dropping their bundle in the extensions directory.
 bool ExtensionSettingsModel::selectedIsDeletable() const {
   if (!hasSelection()) return false;
   auto *provider =
       ServiceRegistry::instance()->rootItemManager()->provider(selectedProviderId().toStdString());
   auto *ext = dynamic_cast<ExtensionRootProvider *>(provider);
   if (!ext || ext->isBuiltin()) return false;
-  auto *extension = dynamic_cast<const Extension *>(ext->repository().get());
-  if (!extension) return false;
-  return extension->manifest().isFromVicinaeStore() || extension->manifest().isFromRaycastStore();
+  return dynamic_cast<const Extension *>(ext->repository().get()) != nullptr;
 }
 
 // ExtensionRegistry keys installations by the directory name (manifest id), not by the
