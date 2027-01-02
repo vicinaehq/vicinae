@@ -11,6 +11,13 @@ public:
   enum ExtraRole { IsPinned = 100, IsTagged, SelectionOrder };
   void select(int current, int target, Qt::KeyboardModifiers modifiers);
   void clearSelection();
+  void endRange() { m_selection.endRange(); }
+  void removeSelection(const QString &id);
+  QStringList selectedTitles() const;
+  int orderOf(const QString &id) const { return static_cast<int>(m_selection.ids().indexOf(id) + 1); }
+  int hiddenCount() const;
+  bool hasSelection() const { return !m_selection.ids().isEmpty(); }
+  void restoreHiddenActions() const;
   enum class DefaultAction { Copy, Paste };
 
   void setEntries(const PaginatedResponse<ClipboardHistoryEntry> &page);
@@ -33,7 +40,7 @@ public:
   }
 
   QVariant customData(int i, int role) const override {
-    if (role == SelectionOrder) return static_cast<int>(m_selection.ids().indexOf(itemId(i)) + 1);
+    if (role == SelectionOrder) return orderOf(itemId(i));
     if (role == IsPinned) return m_entries[i].pinnedAt != 0;
     if (role == IsTagged) return !m_entries[i].keywords.isEmpty() && !m_entries[i].keywordsGenerated;
     return {};
@@ -56,6 +63,8 @@ private:
   ImageURL iconForEntry(const ClipboardHistoryEntry &entry) const;
 
   QStringList visibleIds() const;
+  void syncSelectedEntries();
+  QHash<QString, ClipboardHistoryEntry> m_selected;
   ClipboardHistorySelection m_selection;
   std::vector<ClipboardHistoryEntry> m_entries;
   DefaultAction m_defaultAction = DefaultAction::Copy;

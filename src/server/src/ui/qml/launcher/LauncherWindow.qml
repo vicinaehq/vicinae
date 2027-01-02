@@ -437,7 +437,13 @@ LauncherWindowBase {
     Shortcut {
         sequence: "Escape"
         enabled: !Launcher.alertModel.visible && !Launcher.actionPanel.open && !Launcher.footerPanel.open && !Launcher.hasOverlay
-        onActivated: Launcher.handleEscape()
+        onActivated: {
+            const history = Launcher.commandViewHost as ClipboardHistoryViewHost;
+            if (history && history.selectedTitles.length > 0)
+                history.clearSelection();
+            else
+                Launcher.handleEscape();
+        }
     }
 
     Shortcut {

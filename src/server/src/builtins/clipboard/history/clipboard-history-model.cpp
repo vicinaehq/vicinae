@@ -59,7 +59,7 @@ static SaveAsAction *saveFileAction(std::filesystem::path path) {
 
 void ClipboardHistorySection::setEntries(const PaginatedResponse<ClipboardHistoryEntry> &page) {
   m_entries = page.data;
-  m_selection.reconcile(visibleIds());
+  syncSelectedEntries();
   notifyChanged();
 }
 
@@ -74,6 +74,7 @@ QStringList ClipboardHistorySection::visibleIds() const {
 void ClipboardHistorySection::clearSelection() {
   const bool refresh = !m_selection.ids().isEmpty();
   m_selection = {};
+  m_selected.clear();
   if (refresh) notifyItemsRefreshed();
 }
 
@@ -84,7 +85,43 @@ void ClipboardHistorySection::select(int current, int target, Qt::KeyboardModifi
   } else {
     m_selection.toggle(itemId(target));
   }
+  syncSelectedEntries();
   notifyItemsRefreshed();
+}
+
+void ClipboardHistorySection::syncSelectedEntries() {
+  const auto &ids = m_selection.ids();
+  const QSet<QString> wanted(ids.cbegin(), ids.cend());
+  m_selected.removeIf([&](auto it) { return !wanted.contains(it.key()); });
+  for (const auto &entry : m_entries) {
+    if (wanted.contains(entry.id)) m_selected.insert(entry.id, entry);
+  }
+}
+
+void ClipboardHistorySection::removeSelection(const QString &id) {
+  m_selection.remove(id);
+  if (m_selected.remove(id)) notifyItemsRefreshed();
+}
+
+QStringList ClipboardHistorySection::selectedTitles() const {
+  QStringList titles;
+  for (const auto &id : m_selection.ids()) {
+    const auto it = m_selected.constFind(id);
+    if (it != m_selected.cend()) titles.append(it->textPreview.isEmpty() ? it->mimeType : it->textPreview);
+  }
+  return titles;
+}
+
+int ClipboardHistorySection::hiddenCount() const {
+  int hidden = static_cast<int>(m_selected.size());
+  for (const auto &entry : m_entries) {
+    if (m_selected.contains(entry.id)) --hidden;
+  }
+  return hidden;
+}
+
+void ClipboardHistorySection::restoreHiddenActions() const {
+  if (hasSelection() && m_entries.empty()) scope().setActions(actionPanel(-1));
 }
 
 QString ClipboardHistorySection::itemId(int i) const { return m_entries[i].id; }
@@ -162,7 +199,6 @@ static std::optional<Clipboard::Content> combinedContent(ClipboardService &servi
 }
 
 std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) const {
-  const auto &entry = m_entries[i];
   auto panel = std::make_unique<ListActionPanelState>();
   auto clipman = scope().services()->clipman();
   auto mainSection = panel->createSection();
@@ -170,8 +206,8 @@ std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) co
     std::vector<SelectedClip> clips;
     clips.reserve(m_selection.ids().size());
     for (const auto &id : m_selection.ids()) {
-      const auto it = std::ranges::find(m_entries, id, &ClipboardHistoryEntry::id);
-      if (it == m_entries.end()) return panel;
+      const auto it = m_selected.constFind(id);
+      if (it == m_selected.cend()) return panel;
       clips.emplace_back(id, it->kind, "paste-" + id.toStdString() + "-" + suggestedFileName(*it));
     }
 
@@ -202,18 +238,21 @@ std::unique_ptr<ActionPanelState> ClipboardHistorySection::actionPanel(int i) co
     const auto size = static_cast<int>(m_selection.ids().size());
     if (scope().services()->pasteService()->supportsPaste()) {
       auto paste = new StaticAction(
-          QCoreApplication::translate("ClipboardHistorySection", "Paste %n selected item(s)", nullptr, size),
+          size == 1 ? QCoreApplication::translate("ClipboardHistorySection", "Paste 1 item")
+                    : QCoreApplication::translate("ClipboardHistorySection", "Paste %n items", nullptr, size),
           BuiltinIcon::CopyClipboard, [run](ApplicationContext *ctx) { run(ctx, true); });
       paste->addShortcut(Keybind::PasteAction);
       mainSection->addAction(paste);
     }
     auto copy = new StaticAction(
-        QCoreApplication::translate("ClipboardHistorySection", "Copy %n selected item(s)", nullptr, size),
+        size == 1 ? QCoreApplication::translate("ClipboardHistorySection", "Copy 1 item")
+                  : QCoreApplication::translate("ClipboardHistorySection", "Copy %n items", nullptr, size),
         BuiltinIcon::CopyClipboard, [run](ApplicationContext *ctx) { run(ctx, false); });
     copy->addShortcut(Keybind::CopyAction);
     mainSection->addAction(copy);
     return panel;
   }
+  const auto &entry = m_entries.at(i);
   auto appDb = scope().services()->appDb();
   bool const isCopyable = entry.encryption == ClipboardEncryptionType::None || clipman->isEncryptionReady();
 
