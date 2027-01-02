@@ -5,6 +5,7 @@
 #include <ios>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include "pid-file.hpp"
 #include "vicinae.hpp"
 
@@ -49,6 +50,11 @@ std::optional<int> PidFile::pid() {
 bool PidFile::exists() { return fs::exists(path()); }
 
 void PidFile::write(int pid) { std::ofstream(path()) << std::to_string(pid); }
+
+bool PidFile::remove() {
+  std::error_code ec;
+  return fs::remove(path(), ec);
+}
 
 fs::path PidFile::path() const { return Omnicast::runtimeDir() / std::format("{}.pid", m_name); }
 

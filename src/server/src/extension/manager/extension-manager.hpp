@@ -4,10 +4,10 @@
 #include <QString>
 #include "generated/manager.hpp"
 #include "extension/node-runtime/node-runtime.hpp"
+#include "pid-file/pid-file.hpp"
 #include <QUuid>
 #include <QtCore>
 #include <cstdint>
-#include "command/command-types.hpp"
 #include <qdebug.h>
 #include <qdir.h>
 #include <qfuturewatcher.h>
@@ -76,6 +76,7 @@ public:
   void readError();
 
 private:
+  PidFile m_pidFile{"extension-manager"};
   QProcess m_process;
   Bus m_bus;
   manager::RpcTransport m_rpc;
